@@ -1,5 +1,20 @@
 # powermeta4 - estado de tareas
 
+## Comprobaciones de las tres vistas de PeopleNet — 2026-11-30
+
+- [x] `npx tsc --noEmit` y `npm run build` pasan. `oxfmt --check` da por correctos
+      los 27 archivos tocados y `oxlint` no añade avisos: los que quedan son de
+      archivos ajenos a esta tarea. `npm run lint` sigue fallando en global por
+      el formato pendiente del resto del repositorio. `git diff --check` limpio.
+- [x] `npm test` aprueba 1.860 pruebas y omite 36. Quedan cuatro fallos en
+      `hire-path`, `readonly-audit-regression` y `readonly-audit-runner`: son
+      inestables por tiempo bajo la suite completa —tres agotan justo los 5 s de
+      su límite y el conjunto que falla cambia en cada pasada—, y sus 41 pruebas
+      pasan al ejecutar esos tres ficheros aislados. Ninguna toca el código de
+      estas vistas.
+- [ ] Falta el recorrido en la VM con una cuenta Meta4 autorizada y resolver en
+      el diccionario el catálogo de `ID_USER_TYPE` y los enumerados de acceso.
+
 ## Usuarios de aplicación desde PeopleNet — 2026-11-30
 
 - [x] Abrir la cuenta real en consulta con los 21 campos de la ficha, el alias
