@@ -13,8 +13,12 @@ import type { CompanyId } from "@/types/workspace";
 
 type SavedPeopleResult = ActionResult<string[]>;
 
-/** Número de personas que devuelve la búsqueda; el resto se acota escribiendo. */
-export const IMPERSONATION_SEARCH_LIMIT = 25;
+/**
+ * Número de personas que devuelve la búsqueda; el resto se acota escribiendo.
+ * Un módulo `"use server"` solo puede exportar funciones asíncronas, así que
+ * esta constante se queda dentro.
+ */
+const IMPERSONATION_SEARCH_LIMIT = 25;
 
 const workspaceChanged = {
   ok: false,
