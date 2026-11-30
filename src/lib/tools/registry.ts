@@ -13,6 +13,7 @@ import {
   FileSpreadsheet,
   History,
   Landmark,
+  PanelsTopLeft,
   Play,
   ReceiptText,
   Scale,
@@ -28,7 +29,7 @@ import {
 
 import type { ToolVisit } from "@/types/workspace";
 
-export type ToolModuleId = "users" | "companies" | "payroll" | "reports" | "processes";
+export type ToolModuleId = "users" | "companies" | "payroll" | "reports" | "processes" | "views";
 
 export type ToolIconName =
   | "users"
@@ -61,6 +62,8 @@ export type ToolIconName =
   | "process-status"
   | "process-errors"
   | "process-history"
+  | "views"
+  | "impersonation"
   | "registro-retributivo"
   | "cuadre-nomina"
   | "desglose-retributivo";
@@ -85,6 +88,7 @@ export type ToolModuleDefinition = {
   route: string;
   icon: ToolIconName;
   tools: readonly ToolDefinition[];
+  local?: true;
 };
 
 export type StandaloneToolDefinition = {
@@ -138,6 +142,8 @@ export const TOOL_ICONS: Record<ToolIconName, LucideIcon> = {
   "process-status": ChartNoAxesCombined,
   "process-errors": CircleAlert,
   "process-history": History,
+  views: PanelsTopLeft,
+  impersonation: UserRoundCog,
   "registro-retributivo": TableProperties,
   "cuadre-nomina": FileSpreadsheet,
   "desglose-retributivo": FileChartColumn,
@@ -526,6 +532,49 @@ export const TOOL_MODULES = [
       }),
     ],
   },
+  {
+    id: "views",
+    name: "Vistas",
+    description: "Vistas de powermeta4.",
+    route: "/tools/views",
+    icon: "views",
+    local: true,
+    tools: [
+      tool({
+        id: "views.impersonate",
+        moduleId: "views",
+        name: "Impersonarse",
+        description: "Simula una impersonación y guarda personas para volver a seleccionarlas.",
+        route: "/tools/views/impersonarse",
+        icon: "impersonation",
+        keywords: ["impersonar", "impersonación", "suplantar", "suplantación"],
+        aiPrompt: "Quiero abrir la vista Impersonarse",
+        implemented: true,
+      }),
+      tool({
+        id: "views.user-maintenance",
+        moduleId: "views",
+        name: "Mantenimiento de usuarios",
+        description: "Edita fichas de ejemplo, perfiles y accesos por sociedad.",
+        route: "/tools/views/mantenimiento-usuarios",
+        icon: "user-settings",
+        keywords: ["mantenimiento", "usuarios de aplicación", "perfiles", "accesos", "SSE", "SSM"],
+        aiPrompt: "Quiero abrir Mantenimiento de usuarios",
+        implemented: true,
+      }),
+      tool({
+        id: "views.application-users",
+        moduleId: "views",
+        name: "Usuarios de aplicación",
+        description: "Edita cuentas de ejemplo, alias y opciones de acceso.",
+        route: "/tools/views/usuarios-de-aplicacion",
+        icon: "user-settings",
+        keywords: ["cuentas", "alias", "dominio", "caducidad", "autenticación"],
+        aiPrompt: "Quiero abrir Usuarios de aplicación",
+        implemented: true,
+      }),
+    ],
+  },
 ] as const satisfies readonly ToolModuleDefinition[];
 
 export const STANDALONE_TOOLS = [
@@ -569,6 +618,9 @@ export const SIDEBAR_TOOL_ITEMS: readonly SidebarToolItem[] = STANDALONE_TOOLS.m
 }));
 
 export const TOOL_REGISTRY = TOOL_MODULES.flatMap((module) => module.tools);
+export const ERP_TOOL_MODULES = TOOL_MODULES.filter(
+  (module: ToolModuleDefinition) => !module.local,
+);
 
 const normalize = (value: string) =>
   value
@@ -587,7 +639,7 @@ export const getTool = (toolId: string) => TOOL_REGISTRY.find((tool) => tool.id 
 export const getStandaloneTool = (toolId: string) =>
   STANDALONE_TOOLS.find((tool) => tool.id === toolId);
 
-export const getToolModule = (moduleId: ToolModuleId) =>
+export const getToolModule = (moduleId: string) =>
   TOOL_MODULES.find((module) => module.id === moduleId);
 
 export const getModuleTools = (moduleId: ToolModuleId) => getToolModule(moduleId)?.tools ?? [];

@@ -1,5 +1,72 @@
 # powermeta4 - estado de tareas
 
+## Usuarios de aplicación — 2026-11-30
+
+- [x] Abrir la demo en Acciones → Vistas, después de Mantenimiento de
+      usuarios. Buscar por nombre, ID de persona o ID de usuario y abrir la ficha.
+- [x] Editar datos de usuario, alias y dominio, caducidad y opciones de
+      acceso ficticias. Validar fechas e intervalos numéricos al guardar.
+- [x] Conservar cada ficha guardada durante la visita, confirmar el descarte
+      al cambiar de persona y restaurar los ejemplos al salir, recargar o
+      cambiar de empresa.
+- [x] Comprobar en el navegador integrado con sesión DEBUG la navegación,
+      la búsqueda, el teclado, el alias, la validación, el guardado y el
+      descarte. Verificar el reinicio al salir y recargar y la disposición en
+      temas claro y oscuro a 320, 390, 768, 1024 y 1440 px.
+- [x] Pasaron `npm run typecheck`, `npm run build` y `git diff --check`.
+      `npm test` aprobó 1.859 pruebas y omitió dos. La prueba de pantalla
+      confirma el reinicio al cambiar de empresa y volver a la anterior.
+      Las comprobaciones de código y formato de la vista pasan. El lint
+      global sigue señalando los 748 archivos con formato pendiente.
+      `git status --short` muestra los cambios de la vista, sus pruebas y spec.
+
+## Mantenimiento de usuarios — 2026-11-30
+
+- [x] Abrir la vista desde Acciones → Vistas. Buscar usuarios de ejemplo
+      por nombre, ID de persona o ID de usuario y abrir su ficha.
+- [x] Editar bloqueo, nombre de aplicación, vigencia, sociedad por defecto
+      y perfiles SSE/SSM y de RRHH. Gestionar comentarios, perfil por defecto
+      y fechas de acceso por sociedad desde la ficha.
+- [x] Validar rangos y solapamientos. Mantener los cambios guardados
+      durante la visita y reiniciar la demo al salir, recargar o cambiar
+      de empresa.
+- [x] Verificar en Chrome el guardado, el descarte, las fechas, el teclado,
+      la recarga y la salida de la vista. Revisar los temas claro y oscuro
+      y la disposición en escritorio y a 320, 360 y 768 px.
+- [x] Comprobar con una prueba de la pantalla que cambiar de empresa
+      reinicia el listado y la ficha incluso al regresar a la anterior.
+- [x] Pasaron `npm run typecheck`, `npm run build` y `git diff --check`.
+      `npm test` aprobó 1.848 pruebas y omitió dos. Los archivos nuevos
+      pasan el chequeo de formato. El lint global sigue fallando por
+      formato pendiente en 748 archivos.
+
+## Vistas e Impersonarse — 2026-11-30
+
+- [x] Añadir Vistas después de Procesos en Acciones y abrir Impersonarse
+      desde el filtro y la búsqueda.
+- [x] Elegir personas ficticias y ejecutar con guardado opcional. La lista
+      se conserva en SQLite por cuenta y empresa activa y permite reactivar
+      o eliminar personas.
+- [x] Mostrar la simulación en la cabecera y permitir volver desde otra
+      pantalla. Al recargar se recupera la lista y termina la simulación.
+- [x] Verificar el flujo en Chrome con sesión de desarrollo, teclado y
+      anchos de 320 y 360 px, incluido el regreso desde el chat.
+- [x] Comprobar en Chrome el marcador con teclado, la ejecución temporal de
+      una persona nueva o ya guardada, el cierre sin ejecutar y el reintento
+      tras un fallo de guardado.
+- [x] Pasaron `npm run typecheck`, `npm run build` y `git diff --check`.
+      `npm test` aprobó 1.841 pruebas y omitió dos. `npm run lint` sigue
+      señalando formato pendiente en 748 archivos.
+
+## Sincronización de ramas — 2026-11-30
+
+- [x] Confirmar que `main` y `davidev` son ancestros de `salvadev` y que el
+      avance directo de ambas se admite en la simulación del push atómico.
+- [x] Completar con `changeReason` los datos de prueba del formulario de alta.
+      Pasaron el typecheck, el build y 1.838 pruebas, con dos omitidas.
+- [x] Comprobar que el SHA-256 del puntero LFS coincide con el ZIP del RAG
+      disponible en GitHub.
+
 ## Distribución del RAG para nuevas instalaciones — 2026-11-30
 
 - [x] Preparar `data/powermeta4-rag.zip` para Git LFS y cotejar el puntero con

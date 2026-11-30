@@ -38,6 +38,7 @@ export const MODULE_TONES: Record<ToolModuleId, IconTone> = {
   payroll: "green",
   reports: "violet",
   processes: "orange",
+  views: "slate",
 };
 
 export const STANDALONE_TOOL_TONES: Record<string, IconTone> = {

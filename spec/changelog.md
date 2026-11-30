@@ -85,6 +85,67 @@
   lee ese parámetro (`payroll-lock.ts`) y solo se avisa si está activado; en la
   instalación actual la sección no existe, así que el plan ya no arrastra un
   aviso que no aplica.
+## 2026-11-30 - Vista de usuarios de aplicación
+
+- Acciones → Vistas incorpora Usuarios de aplicación después de
+  Mantenimiento de usuarios, en `/tools/views/usuarios-de-aplicacion`.
+  Ambas vistas comparten el listado de personas y su búsqueda.
+- La ficha de ejemplo identifica la cuenta y la persona y permite editar
+  la vigencia, el correo de autenticación, los valores por defecto, el
+  alias y los parámetros de contraseña y acceso. Guardar valida fechas y
+  números. Los valores de caducidad se guardan vacíos si se desactiva la
+  expiración.
+- Guardar conserva la ficha en memoria durante la visita. Cambiar persona
+  confirma el descarte de un borrador. Salir, recargar o cambiar de empresa
+  restaura los ejemplos.
+- Verificado en el navegador integrado con sesión DEBUG, teclado, temas
+  claro y oscuro y anchos de 320, 390, 768, 1024 y 1440 px. Pasaron typecheck,
+  build y revisión del diff. La suite aprobó 1.859 pruebas y omitió dos.
+  El lint global conserva los 748 avisos de formato.
+
+## 2026-11-30 - Vista de mantenimiento de usuarios
+
+- Acciones → Vistas incorpora Mantenimiento de usuarios con un listado
+  buscable y una ficha editable de usuarios ficticios. Información avanzada
+  reúne nombre de aplicación, vigencia y sociedad por defecto.
+- SSE/SSM tienen periodos propios, con validación de solapamientos. Los
+  perfiles activos admiten comentarios y acceso por sociedad con fechas.
+  La selección de perfiles abarca RRHH y Administración y la ficha admite
+  un único perfil por defecto.
+- Aceptar en los diálogos aplica cambios al borrador. Guardar actualiza la
+  ficha en memoria durante la visita. Salir, recargar o cambiar de empresa
+  vuelve a los datos de ejemplo.
+- Verificado en Chrome con teclado, temas claro y oscuro, escritorio y
+  anchos de 320, 360 y 768 px. Una prueba de pantalla cubre la separación
+  entre empresas.
+- Typecheck, build y revisión del diff correctos. La suite aprobó 1.848
+  pruebas y omitió dos. El lint global sigue fallando por formato
+  preexistente en 748 archivos.
+
+## 2026-11-30 - Vista local de impersonación
+
+- Acciones incorpora Vistas después de Procesos. Impersonarse abre un listado
+  de personas guardadas y un diálogo con usuario de depuración ficticio y
+  búsqueda de la persona por nombre o código.
+- El marcador de Guardar impersonación empieza marcado y se aplica al pulsar
+  Ejecutar. Si se desmarca, la persona queda activa en la cabecera y se quita
+  de la lista de guardados si ya figuraba en ella. Volver a mi usuario termina
+  la simulación. Cerrar el diálogo descarta la elección del marcador.
+- SQLite conserva los identificadores ficticios por cuenta y empresa.
+  Recargar termina la simulación y conserva la lista.
+- Comprobado en Chrome con sesión de desarrollo, teclado, vista móvil y
+  regreso desde el chat. Pasaron el typecheck, el build y 1.841 pruebas,
+  con dos omitidas. El lint general conserva los 748 avisos de formato.
+
+## 2026-11-30 - Validación para sincronizar las ramas
+
+- La prueba del formulario de alta ya incluye el catálogo `changeReason`,
+  exigido por el tipo compartido con el plan de cambio de puesto.
+- `main` y `davidev` admiten un avance directo desde `salvadev`. Se verificó
+  el ZIP del RAG en GitHub contra el puntero Git LFS.
+- Pasaron `npm run typecheck`, `npm run build` y `git diff --check`.
+  `npm test` completó 1.838 pruebas aprobadas y dos omitidas en 240 archivos.
+  `npm run lint` sigue señalando problemas de formato en 748 archivos.
 
 ## 2026-11-30 - Paquete del RAG en Git LFS
 
