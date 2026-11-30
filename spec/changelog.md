@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-11-30 - Vista de usuarios de aplicación
+
+- Acciones → Vistas incorpora Usuarios de aplicación después de
+  Mantenimiento de usuarios, en `/tools/views/usuarios-de-aplicacion`.
+  Ambas vistas comparten el listado de personas y su búsqueda.
+- La ficha de ejemplo identifica la cuenta y la persona y permite editar
+  la vigencia, el correo de autenticación, los valores por defecto, el
+  alias y los parámetros de contraseña y acceso. Guardar valida fechas y
+  números. Los valores de caducidad se guardan vacíos si se desactiva la
+  expiración.
+- Guardar conserva la ficha en memoria durante la visita. Cambiar persona
+  confirma el descarte de un borrador. Salir, recargar o cambiar de empresa
+  restaura los ejemplos.
+- Verificado en el navegador integrado con sesión DEBUG, teclado, temas
+  claro y oscuro y anchos de 320, 390, 768, 1024 y 1440 px. Pasaron typecheck,
+  build y revisión del diff. La suite aprobó 1.859 pruebas y omitió dos.
+  El lint global conserva los 748 avisos de formato.
+
 ## 2026-11-30 - Vista de mantenimiento de usuarios
 
 - Acciones → Vistas incorpora Mantenimiento de usuarios con un listado

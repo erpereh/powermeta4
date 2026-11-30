@@ -6,12 +6,14 @@ export function DateRangeFields({
   dates,
   context,
   onChange,
+  errors,
   optionalEnd = false,
   disabled = false,
 }: {
   dates: DateRange;
   context: string;
   onChange: (dates: DateRange) => void;
+  errors?: Partial<Record<keyof DateRange, string>>;
   optionalEnd?: boolean;
   disabled?: boolean;
 }) {
@@ -23,6 +25,7 @@ export function DateRangeFields({
         aria-label={`Fecha de inicio de ${context}`}
         value={dates.start}
         onChange={(start) => onChange({ ...dates, start })}
+        error={errors?.start}
         disabled={disabled}
         className="min-w-0"
         classNames={{ label: "text-xs", field: "h-9 rounded-lg", input: "min-w-0 px-2.5" }}
@@ -33,6 +36,7 @@ export function DateRangeFields({
         aria-label={`Fecha de fin de ${context}${optionalEnd ? " (opcional)" : ""}`}
         value={dates.end}
         onChange={(end) => onChange({ ...dates, end })}
+        error={errors?.end}
         disabled={disabled}
         className="min-w-0"
         classNames={{ label: "text-xs", field: "h-9 rounded-lg", input: "min-w-0 px-2.5" }}

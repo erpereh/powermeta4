@@ -562,6 +562,17 @@ export const TOOL_MODULES = [
         aiPrompt: "Quiero abrir Mantenimiento de usuarios",
         implemented: true,
       }),
+      tool({
+        id: "views.application-users",
+        moduleId: "views",
+        name: "Usuarios de aplicación",
+        description: "Edita cuentas de ejemplo, alias y opciones de acceso.",
+        route: "/tools/views/usuarios-de-aplicacion",
+        icon: "user-settings",
+        keywords: ["cuentas", "alias", "dominio", "caducidad", "autenticación"],
+        aiPrompt: "Quiero abrir Usuarios de aplicación",
+        implemented: true,
+      }),
     ],
   },
 ] as const satisfies readonly ToolModuleDefinition[];

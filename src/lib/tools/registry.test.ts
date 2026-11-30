@@ -22,7 +22,7 @@ describe("tool registry", () => {
       "processes",
       "views",
     ]);
-    expect(TOOL_MODULES.map((module) => module.tools.length)).toEqual([5, 4, 4, 9, 4, 2]);
+    expect(TOOL_MODULES.map((module) => module.tools.length)).toEqual([5, 4, 4, 9, 4, 3]);
   });
 
   it("keeps action IDs, prompts and icons configured", () => {
@@ -60,6 +60,7 @@ describe("tool registry", () => {
       "Quiero ver los procesos recientes",
       "Quiero abrir la vista Impersonarse",
       "Quiero abrir Mantenimiento de usuarios",
+      "Quiero abrir Usuarios de aplicación",
     ]);
   });
 
@@ -243,5 +244,20 @@ describe("tool registry", () => {
     expect(searchTools("registro").modules).toEqual([]);
     expect(searchTools("retributivo").tools).toEqual([]);
     expect(searchTools("usuario").tools.some((tool) => tool.moduleId === "users")).toBe(true);
+  });
+
+  it("finds application users in Vistas immediately after maintenance", () => {
+    const { tools } = searchTools("usuarios de aplicacion");
+    const localViews = tools.filter(({ moduleId }) => moduleId === "views");
+    expect(localViews.map(({ id }) => id)).toEqual([
+      "views.user-maintenance",
+      "views.application-users",
+    ]);
+    expect(localViews[1]).toMatchObject({
+      name: "Usuarios de aplicación",
+      route: "/tools/views/usuarios-de-aplicacion",
+      implemented: true,
+    });
+    expect(localViews.every(isToolRouteNavigable)).toBe(true);
   });
 });

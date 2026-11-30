@@ -42,6 +42,8 @@ export type DemoUser = {
   readonly profiles: DemoAssignments;
 };
 
+export type DemoUserIdentity = Pick<DemoUser, "personId" | "personName" | "userId" | "displayName">;
+
 export const EXAMPLE_RANGE: DateRange = { start: "2024-01-01", end: "2030-12-31" };
 
 export const EMPTY_ASSIGNMENT: DemoAssignment = {
@@ -110,7 +112,7 @@ function normalizeSearch(text: string): string {
     .toLocaleLowerCase("es");
 }
 
-export function matchesDemoUser(user: DemoUser, query: string): boolean {
+export function matchesDemoUser(user: DemoUserIdentity, query: string): boolean {
   const fields = normalizeSearch(
     [user.personName, user.displayName, user.personId, user.userId].join(" "),
   );
@@ -168,7 +170,7 @@ export function updateAssignment(
   return { ...user, profiles: { ...user.profiles, [id]: { ...assignment, ...changes } } };
 }
 
-function isCalendarDate(day: string): boolean {
+export function isCalendarDate(day: string): boolean {
   if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(day)) return false;
   const date = new Date(`${day}T00:00:00Z`);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;

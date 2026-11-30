@@ -1,5 +1,25 @@
 # powermeta4 - estado de tareas
 
+## Usuarios de aplicación — 2026-11-30
+
+- [x] Abrir la demo en Acciones → Vistas, después de Mantenimiento de
+      usuarios. Buscar por nombre, ID de persona o ID de usuario y abrir la ficha.
+- [x] Editar datos de usuario, alias y dominio, caducidad y opciones de
+      acceso ficticias. Validar fechas e intervalos numéricos al guardar.
+- [x] Conservar cada ficha guardada durante la visita, confirmar el descarte
+      al cambiar de persona y restaurar los ejemplos al salir, recargar o
+      cambiar de empresa.
+- [x] Comprobar en el navegador integrado con sesión DEBUG la navegación,
+      la búsqueda, el teclado, el alias, la validación, el guardado y el
+      descarte. Verificar el reinicio al salir y recargar y la disposición en
+      temas claro y oscuro a 320, 390, 768, 1024 y 1440 px.
+- [x] Pasaron `npm run typecheck`, `npm run build` y `git diff --check`.
+      `npm test` aprobó 1.859 pruebas y omitió dos. La prueba de pantalla
+      confirma el reinicio al cambiar de empresa y volver a la anterior.
+      Las comprobaciones de código y formato de la vista pasan. El lint
+      global sigue señalando los 748 archivos con formato pendiente.
+      `git status --short` muestra los cambios de la vista, sus pruebas y spec.
+
 ## Mantenimiento de usuarios — 2026-11-30
 
 - [x] Abrir la vista desde Acciones → Vistas. Buscar usuarios de ejemplo
