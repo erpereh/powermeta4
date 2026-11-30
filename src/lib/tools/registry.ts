@@ -567,7 +567,8 @@ export const TOOL_MODULES = [
         id: "views.application-users",
         moduleId: "views",
         name: "Usuarios de aplicación",
-        description: "Edita cuentas de ejemplo, alias y opciones de acceso.",
+        description:
+          "Consulta la cuenta de aplicación, su alias y sus opciones de acceso en PeopleNet.",
         route: "/tools/views/usuarios-de-aplicacion",
         icon: "user-settings",
         keywords: ["cuentas", "alias", "dominio", "caducidad", "autenticación"],

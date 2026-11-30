@@ -1,5 +1,21 @@
 # powermeta4 - estado de tareas
 
+## Usuarios de aplicación desde PeopleNet — 2026-11-30
+
+- [x] Abrir la cuenta real en consulta con los 21 campos de la ficha, el alias
+      con su dominio y los indicadores de contraseña y acceso, sin leer nunca
+      la contraseña.
+- [x] Distinguir «Sin alias» de una lectura de alias pendiente y mostrar el
+      código de los indicadores enumerados en lugar de afirmar su equivalencia.
+- [x] Conservar la maqueta editable en la sesión DEBUG.
+- [x] Pasaron `npm run typecheck` y las pruebas de la vista, incluida la que
+      comprueba que la ficha real no tiene Guardar ni casillas. `oxlint` y
+      `oxfmt` pasan sobre los archivos tocados.
+- [ ] Resolver en la VM el catálogo de `ID_USER_TYPE` y los enumerados
+      `SSOWEB_TYPE`, `ID_VERIFICATION_METHOD` y `LOGON_TYPES_FORBIDDEN` con
+      `npm run portal:discover`, y probar la vista con una cuenta Meta4
+      autorizada. Falta la cuenta para hacerlo.
+
 ## Mantenimiento de usuarios desde PeopleNet — 2026-11-30
 
 - [x] Listar las cuentas de las personas de la sociedad activa y abrir su ficha

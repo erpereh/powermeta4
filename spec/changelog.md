@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-11-30 - Usuarios de aplicación lee PeopleNet
+
+- Con una sesión Meta4 la vista abre la cuenta real de `M4RSC_APPUSER` en **solo
+  lectura**: nombre, vigencia, tipo, rol y sociedad por defecto, correo,
+  comentario, alias con su dominio (`M4RSC_USER_ALIAS` y `M4RSC_DOMAINS`) y los
+  indicadores y parámetros administrativos de contraseña y acceso. `N_PASSWORD`
+  no se lee nunca.
+- «Sin alias» solo cuando la lectura devolvió cero filas; si la lectura falla la
+  ficha dice que está pendiente, y lo mismo con los indicadores que la columna
+  deja vacíos.
+- Los indicadores que Meta4 guarda como enumerado (SSO Web, doble factor,
+  acceso al portal) muestran su código a la vista —«Sí (3)»— y se declaran
+  pendientes de confirmar en lugar de afirmar una equivalencia.
+- La maqueta editable con alias, caducidad y validación numérica sigue intacta
+  en la sesión DEBUG.
+
 ## 2026-11-30 - Mantenimiento de usuarios lee PeopleNet
 
 - Con una sesión Meta4 la vista lista las cuentas de las personas de la sociedad
