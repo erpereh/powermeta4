@@ -83,10 +83,26 @@ La 012 conserva las referencias a manuales antiguos y retira el índice
 anterior. Ambas conservan las conversaciones, los mensajes, los adjuntos y
 las ramas presentes en la base que se migra.
 
-El clip y el arrastre admiten PDF con texto, TXT, Markdown, CSV y XLSX.
-Los archivos se conservan localmente con el mensaje y el servidor comparte
-su texto con el proveedor de IA cuando el turno usa ese archivo. El panel «Fuentes»
-muestra los manuales y adjuntos usados en cada respuesta.
+El clip y el arrastre admiten PDF con texto, TXT, Markdown, CSV, XLSX, PNG,
+JPEG y WebP. También puedes pegar capturas directamente en el campo del
+mensaje. Puedes mezclar hasta tres adjuntos de 5 MiB cada uno y ver las
+miniaturas encima del compositor y de los mensajes del historial. Pulsa una
+imagen para ampliarla y recorre las del mismo mensaje con los botones o las
+flechas del teclado. Puedes quitar una imagen con la X en el borrador o desde
+«Editar mensaje». El panel «Fuentes» muestra los manuales y adjuntos usados
+en cada respuesta.
+
+Los adjuntos se guardan en local con la conversación. Al borrar el chat se
+eliminan sus mensajes y los archivos de todas sus ramas. Las copias ZIP ya
+exportadas conservan la instantánea de su fecha de creación.
+
+El servidor envía el texto extraído de los documentos y una copia de las
+imágenes pertinentes al proveedor de IA configurado. El modelo puede usar
+ambos para orientar búsquedas en manuales y lecturas autorizadas de PeopleNet
+en el mismo turno. Las imágenes anteriores se recuperan dentro de la rama
+activa cuando la pregunta se refiere a ellas. Para usar visión, configura un
+modelo global que admita imágenes, Function Calling y streaming. En OpenRouter
+se ha comprobado `nvidia/nemotron-3.5-super-vl:free` con una imagen ficticia.
 `npm run kb:ingest` prepara el índice de manuales y reanuda los embeddings
 pendientes. La generación publicada se puede trasladar mediante los comandos
 `kb:export` y `kb:import`.

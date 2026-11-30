@@ -2,8 +2,7 @@ import type { MessageStatus as RuntimeMessageStatus } from "@assistant-ui/react"
 
 import type { PersistedMessageStatus } from "@/types/chat";
 
-export const DEFAULT_ASSISTANT_ERROR_MESSAGE =
-  "No se pudo completar la respuesta del asistente.";
+export const DEFAULT_ASSISTANT_ERROR_MESSAGE = "No se pudo completar la respuesta del asistente.";
 
 const ERROR_CODE_MESSAGES: Readonly<Record<string, string>> = {
   CHAT_CONFIG_UNAVAILABLE: "La IA no está configurada en el servidor.",
@@ -11,6 +10,8 @@ const ERROR_CODE_MESSAGES: Readonly<Record<string, string>> = {
   CHAT_MODEL_NOT_FOUND: "El modelo configurado no está disponible.",
   CHAT_RATE_LIMITED: "El proveedor de chat ha limitado las solicitudes.",
   CHAT_NETWORK_ERROR: "No se pudo conectar con el proveedor de chat.",
+  CHAT_IMAGE_UNAVAILABLE:
+    "No se pudieron analizar las imágenes. Puedes volver a generar la respuesta.",
   CHAT_INVALID_RESPONSE: "La respuesta del proveedor de chat no es válida.",
 };
 

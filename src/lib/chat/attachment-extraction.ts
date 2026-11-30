@@ -4,7 +4,7 @@ import { Uint8ArrayReader, ZipReader } from "@zip.js/zip.js";
 import ExcelJS from "exceljs";
 import { extractText, getDocumentProxy } from "unpdf";
 
-import { ATTACHMENT_MIME_TYPES, MAX_FILE_BYTES } from "./chat-data";
+import { ATTACHMENT_FORMATS_LABEL, ATTACHMENT_MIME_TYPES, MAX_FILE_BYTES } from "./chat-data";
 
 export class ChatAttachmentError extends Error {
   constructor(
@@ -44,12 +44,13 @@ export const getAttachmentFormat = (name: string) => {
     case "md":
     case "csv":
     case "xlsx":
+    case "png":
+    case "jpg":
+    case "jpeg":
+    case "webp":
       if (name.includes(".")) return { extension, mimeType: ATTACHMENT_MIME_TYPES[extension] };
   }
-  throw new ChatAttachmentError(
-    "Formato incompatible. Usa PDF con texto, TXT, Markdown, CSV o XLSX.",
-    415,
-  );
+  throw new ChatAttachmentError(`Formato incompatible. Usa ${ATTACHMENT_FORMATS_LABEL}.`, 415);
 };
 
 async function readPdf(bytes: Uint8Array): Promise<ExtractedAttachment> {
@@ -131,6 +132,8 @@ export async function extractChatAttachment(
   if (bytes.byteLength > MAX_FILE_BYTES)
     throw new ChatAttachmentError("Cada archivo admite hasta 5 MiB.", 413);
   const { extension } = getAttachmentFormat(name);
+  if (extension === "png" || extension === "jpg" || extension === "jpeg" || extension === "webp")
+    throw new ChatAttachmentError("Las imágenes se procesan con el modelo de visión.", 415);
   try {
     const document =
       extension === "pdf"

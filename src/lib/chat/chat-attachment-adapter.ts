@@ -7,18 +7,29 @@ import {
   MAX_FILE_BYTES,
   attachmentDownloadUrl,
   attachmentSchema,
+  isChatImage,
+  isChatImageName,
   type ChatAttachment,
 } from "./chat-data";
 
 const FILE_REFERENCE = "powermeta4-attachment";
 
-export const toRuntimeAttachment = (attachment: ChatAttachment): CompleteAttachment => ({
+export const toRuntimeAttachment = (
+  attachment: ChatAttachment,
+  preview?: string | File,
+): CompleteAttachment => ({
   id: attachment.id,
-  type: "document",
+  type: isChatImage(attachment.mimeType) ? "image" : "document",
   name: attachment.name,
   contentType: attachment.mimeType,
+  ...(typeof preview === "object" ? { file: preview } : {}),
   status: { type: "complete" },
-  content: [{ type: "data", name: FILE_REFERENCE, data: attachment }],
+  content: [
+    { type: "data", name: FILE_REFERENCE, data: attachment },
+    ...(typeof preview === "string" && isChatImage(attachment.mimeType)
+      ? [{ type: "image" as const, image: preview }]
+      : []),
+  ],
 });
 
 export const getRuntimeAttachments = (
@@ -40,22 +51,29 @@ export function createChatAttachmentAdapter(
   conversationId: string,
 ): AttachmentAdapter & {
   release: (ids: readonly string[]) => void;
+  pendingImage: (id: string) => File | undefined;
 } {
-  const pending = new Map<string, ChatAttachment | null>();
+  const pending = new Map<string, { file: File; attachment: ChatAttachment | null }>();
   const url = (id: string) => attachmentDownloadUrl(companyId, conversationId, id);
   const discard = (id: string) => fetch(url(id), { method: "DELETE" }).catch(() => undefined);
   return {
     accept: ATTACHMENT_ACCEPT,
     release: (ids) => ids.forEach((id) => pending.delete(id)),
+    pendingImage(id) {
+      const staged = pending.get(id);
+      return staged?.attachment && isChatImage(staged.attachment.mimeType)
+        ? staged.file
+        : undefined;
+    },
     async *add({ file }) {
       if (file.size > MAX_FILE_BYTES) throw new Error("Cada archivo admite hasta 5 MiB.");
       if (pending.size >= MAX_ATTACHMENTS)
         throw new Error("Puedes adjuntar hasta tres archivos por mensaje.");
       const id = crypto.randomUUID();
-      pending.set(id, null);
+      pending.set(id, { file, attachment: null });
       const initial = {
         id,
-        type: "document",
+        type: isChatImageName(file.name) ? "image" : "document",
         name: file.name,
         file,
         contentType: file.type,
@@ -77,7 +95,7 @@ export function createChatAttachmentAdapter(
           await discard(id);
           return;
         }
-        pending.set(id, parsed.data);
+        pending.set(id, { file, attachment: parsed.data });
         yield {
           ...initial,
           name: parsed.data.name,
@@ -90,9 +108,13 @@ export function createChatAttachmentAdapter(
       }
     },
     async send(attachment) {
-      const file = pending.get(attachment.id);
-      if (!file) throw new Error("Completa o retira los adjuntos con error antes de enviar.");
-      return toRuntimeAttachment(file);
+      const staged = pending.get(attachment.id);
+      if (!staged?.attachment)
+        throw new Error("Completa o retira los adjuntos con error antes de enviar.");
+      return toRuntimeAttachment(
+        staged.attachment,
+        isChatImage(staged.attachment.mimeType) ? staged.file : undefined,
+      );
     },
     async remove(attachment) {
       pending.delete(attachment.id);

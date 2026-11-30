@@ -399,8 +399,13 @@ El estado vacío mantiene el welcome y el composer a una altura estable. Las
 recomendaciones tienen su propio desplazamiento bajo el composer. Al iniciar
 una conversación el footer se vuelve sticky dentro del viewport.
 
-El clip y el arrastre añaden archivos al composer. La lista usa las filas
-de carga de beUI a través de la fachada y el indicador «Escribiendo…» usa
+El clip y el arrastre añaden documentos e imágenes al composer. El pegado
+admite capturas. Los documentos usan las filas de beUI a través de la fachada.
+Las imágenes forman una fila de miniaturas cuadradas por encima del compositor,
+del editor y de la burbuja del mensaje. Cada miniatura abre un visor que muestra
+la imagen completa y permite recorrer las del mismo mensaje. La X retira una
+imagen del borrador o de la nueva rama al confirmar la edición. El indicador
+«Escribiendo…» usa
 `Loader` con tres puntos. El foco de teclado usa un contorno neutro.
 El botón «Fuentes» en la cabecera abre el panel derecho en escritorio y el
 `Drawer` en móvil. Las referencias se muestran por turno de la rama activa.
@@ -427,7 +432,8 @@ El historial pintado en el Thread es el transcript SQLite real. Cada ejecución
 reconstruye la rama exacta desde el `parentMessageId` del mensaje asistente en
 curso. Los turnos documentales envían al modelo el texto correspondiente,
 las instrucciones del asistente y los fragmentos de manuales y adjuntos
-elegidos en el servidor.
+elegidos en el servidor. Las imágenes de la rama pertinentes al turno llegan
+al planificador y al redactor como datos de entrada visual.
 Se conservan streaming, cancelación, estados persistidos, edición,
 regeneración, ramas y `headMessageId`.
 

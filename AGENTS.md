@@ -8,7 +8,8 @@ los datos de producto viven en SQLite local. El chat usa una única configuraci�
 OpenAI-compatible global y server-side mediante `AI_BASE_URL`, `AI_API_KEY` y
 `AI_MODEL`; no hay configuración por empresa ni picker interactivo. El modelo
 recibe texto de la rama seleccionada, referencias de manuales y texto
-extraído de los archivos que adjunta el usuario en los turnos documentales.
+extraído de los archivos que adjunta el usuario en los turnos documentales y
+las imágenes pertinentes de la rama en los turnos con visión.
 Las consultas operativas del chat se ejecutan con los lectores de Inicio. El
 modelo global configurado en el servidor puede seleccionar y encadenar esas lecturas.
 
@@ -115,11 +116,15 @@ van en bloques delimitados como datos. Excluye el placeholder actual, las
 partes internas de la UI y los turnos operativos anteriores del historial
 general y del RAG.
 
-Los adjuntos del chat se guardan localmente por conversación y mensaje y se
-resuelven solo en la rama activa. El texto extraído queda fuera del índice de
-manuales y del proveedor de embeddings. Las fuentes persistidas por turno
-las genera el servidor a partir de los datos enviados al modelo. Los endpoints
-de adjuntos y fuentes requieren sesión y resuelven rutas gestionadas en servidor.
+Los adjuntos del chat se guardan localmente por conversación y mensaje, se
+resuelven solo en la rama activa y se eliminan en disco al borrar la conversación.
+El texto extraído y las imágenes quedan fuera del índice de manuales y del
+proveedor de embeddings. El proveedor de chat recibe una copia de las imágenes
+pertinentes sin metadatos como partes `image_url` en planificación y redacción.
+Los documentos conservan su tratamiento como texto extraído. Las fuentes
+persistidas por turno las genera el servidor a partir de los datos enviados al
+modelo. Los endpoints de adjuntos y fuentes requieren sesión y resuelven rutas
+gestionadas en servidor.
 
 El cliente server-only normaliza `AI_BASE_URL` a `/chat/completions`, envía
 `model`, `messages` y `stream: true`, y procesa solo deltas textuales SSE.
@@ -137,7 +142,7 @@ minimizadas. Las consultas locales siguen disponibles cuando falta la
 configuración o el modelo rechaza o ignora las Tools. Antes de cada lectura
 se valida sesión, conversación y sociedad activa.
 El proveedor configurado recibe métricas mínimas, estados y referencias opacas.
-Identidades obtenidas de PeopleNet, tablas completas, archivos y enlaces
+Identidades, tablas completas, archivos y enlaces obtenidos de PeopleNet
 permanecen en servidor. Los importes de las métricas pedidas en una lectura de
 una sola persona y el valor de un análisis sí llegan al modelo, que puede
 escribirlos en su respuesta; decisión del usuario del 2026-11-27, para que el

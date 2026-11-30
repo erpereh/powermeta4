@@ -1,5 +1,38 @@
 # powermeta4 - estado de tareas
 
+## Galería de imágenes del chat — 2026-11-30
+
+- [x] Mostrar miniaturas cuadradas encima del compositor, del editor y del
+      mensaje enviado. Abrir un visor que recorre las imágenes del mismo mensaje.
+- [x] Quitar imágenes en el borrador o en edición. Confirmar el cambio con
+      «Actualizar» y conservar los adjuntos de la rama original.
+- [x] Verificar en Chrome las tres miniaturas, el visor, los controles con
+      ratón y teclado, y la vista táctil de 320 px. Comprobar la recarga y
+      el regreso a la rama original después de editar.
+- [x] Ejecutar 134 pruebas del chat, typecheck, build y `git diff --check`.
+      El lint global sigue detectando formato pendiente en 741 archivos ajenos
+      al cambio.
+- [x] Confirmar en Chrome el cambio de la miniatura local a la autenticada
+      con el guardado demorado. La suite global pasó con 1.876 pruebas y dos
+      omitidas.
+
+## Imágenes en el chat — 2026-11-30
+
+- [x] Adjuntar PNG, JPEG y WebP junto con documentos por el compositor y
+      mostrar miniaturas en el borrador y en el historial.
+- [x] Enviar las imágenes pertinentes de la rama al modelo global en la
+      planificación y la redacción. Combinar visión, archivos, manuales y
+      las lecturas autorizadas de PeopleNet.
+- [x] Mantener los originales en los adjuntos locales del chat y en las
+      copias ZIP. Eliminar sus archivos al borrar la conversación.
+- [x] Comprobar en OpenRouter con una captura ficticia que el modelo obtiene
+      el código visual en una llamada de herramienta y en streaming.
+- [x] Verificar compositor, turno mixto, aislamiento, restauración y borrado
+      con 124 pruebas del chat. Typecheck, build y `git diff --check` correctos.
+      El lint global detectó formato pendiente en 741 archivos ajenos al cambio.
+- [x] Ejecutar la suite completa. Pasaron 1.875 pruebas en 250 archivos, con
+      dos pruebas omitidas.
+
 ## Informes y relación de informes/conceptos — 2026-11-30
 
 - [x] Añadir ambas vistas después de Usuarios de aplicación en Acciones →

@@ -4,14 +4,26 @@ import type { Message, MessageContent } from "@/types/chat";
 import { PEOPLENET_ACTIONS } from "./peoplenet-query";
 
 export const MAX_ATTACHMENTS = 3;
+export const MAX_CHAT_SOURCES = 24;
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
+export const CHAT_IMAGE_MIME_TYPES = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+} as const;
 export const ATTACHMENT_MIME_TYPES = {
   pdf: "application/pdf",
   txt: "text/plain",
   md: "text/markdown",
   csv: "text/csv",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ...CHAT_IMAGE_MIME_TYPES,
 } as const;
+export const ATTACHMENT_FORMATS_LABEL = "PDF con texto, TXT, Markdown, CSV, XLSX, PNG, JPEG o WebP";
+export const isChatImage = (mimeType?: string) =>
+  mimeType === "image/png" || mimeType === "image/jpeg" || mimeType === "image/webp";
+export const isChatImageName = (name: string) => /\.(?:png|jpe?g|webp)$/i.test(name);
 export const ATTACHMENT_ACCEPT = Object.keys(ATTACHMENT_MIME_TYPES)
   .map((type) => `.${type}`)
   .join(",");
@@ -61,7 +73,7 @@ export const sourcesSchema = z
       }),
     ]),
   )
-  .max(24);
+  .max(MAX_CHAT_SOURCES);
 export type ChatSource = z.infer<typeof sourcesSchema>[number];
 export const isPeopleNetSource = (source: ChatSource) =>
   source.kind === "peoplenet" ||
@@ -120,8 +132,13 @@ function appendPart(
   return data.length ? [...parts, { type: "data", name, data }] : parts;
 }
 
-export const attachmentDownloadUrl = (companyId: string, conversationId: string, id: string) =>
-  `/api/chat/attachments?${new URLSearchParams({ companyId, conversationId, id })}`;
+export const attachmentDownloadUrl = (
+  companyId: string,
+  conversationId: string,
+  id: string,
+  preview = false,
+) =>
+  `/api/chat/attachments?${new URLSearchParams({ companyId, conversationId, id, ...(preview ? { preview: "1" } : {}) })}`;
 
 export const attachmentRefsFromBranch = (branch: readonly Message[]): ChatAttachment[] => {
   const byId = new Map<string, ChatAttachment>();

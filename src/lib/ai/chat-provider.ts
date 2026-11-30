@@ -9,10 +9,14 @@ import "server-only";
 
 export type ChatRole = "system" | "user" | "assistant";
 
-export type ChatMessage = {
-  role: ChatRole;
-  content: string;
-};
+export type ChatVisionImage = { name: string; url: string };
+export type ChatUserContentPart =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string } };
+
+export type ChatMessage =
+  | { role: ChatRole; content: string }
+  | { role: "user"; content: readonly ChatUserContentPart[] };
 
 export type ChatStatus = {
   configured: boolean;

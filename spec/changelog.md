@@ -1,5 +1,41 @@
 # Changelog
 
+## 2026-11-30 - Galería de imágenes del chat
+
+- Las imágenes se muestran en una fila de miniaturas cuadradas separada del
+  compositor, del editor y de la burbuja. El visor muestra la imagen completa
+  y permite recorrer los adjuntos del mismo mensaje por botones y teclado.
+- La X de cada miniatura aparece al pasar el ratón o al recibir foco y está
+  visible en pantallas táctiles. Desde «Editar mensaje», retirar una imagen y
+  pulsar «Actualizar» crea una rama que conserva los otros adjuntos.
+- Al enviar, la miniatura usa la imagen local hasta guardar el mensaje y
+  después se sirve desde la vista autenticada.
+- Verificado en Chrome de escritorio y en emulación táctil a 320 px, incluida
+  la edición de mensajes y la recuperación de la rama original. Pasaron 134
+  pruebas del chat, typecheck, build y `git diff --check`. El lint global
+  mantiene problemas de formato en 741 archivos ajenos al cambio.
+- Chrome confirmó la vista local durante un guardado demorado y la carga de la
+  vista autenticada después de guardar. La suite global pasó con 1.876 pruebas
+  en 250 archivos y dos omitidas.
+
+## 2026-11-30 - Imágenes en el chat
+
+- El compositor acepta PNG, JPEG y WebP por clip, arrastre y pegado.
+  Permite combinarlos con documentos dentro de los tres adjuntos de 5 MiB y
+  muestra una miniatura antes y después de enviar.
+- Las imágenes quedan vinculadas a su conversación, se recuperan en la rama
+  activa y se borran del almacenamiento local al eliminar el chat. Las copias
+  ZIP incluyen los originales con sus mensajes.
+- El modelo global usa imágenes en la decisión de herramientas y al redactar.
+  Un mismo turno puede combinar visión, documentos, citas de manuales y tarjetas
+  de PeopleNet. Se comprobó visión con Function Calling y streaming directos
+  en OpenRouter usando una captura ficticia y Nemotron 3.5 Super VL.
+- Pasaron 124 pruebas del chat, incluidos el turno mixto con datos ficticios,
+  la recuperación desde ZIP y el borrado del original en disco. Typecheck,
+  build y `git diff --check` correctos. El lint global detectó formato pendiente
+  en 741 archivos ajenos al cambio.
+- La suite completa pasó con 1.875 pruebas en 250 archivos y dos omitidas.
+
 ## 2026-11-30 - Informes y relación de informes/conceptos en DEBUG
 
 - Acciones → Vistas incorpora Informes (`/tools/views/informes`) y Relación

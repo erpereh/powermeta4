@@ -19,8 +19,9 @@ import {
   getAttachmentFormat,
   sanitizeAttachmentName,
 } from "./attachment-extraction";
-import { type ChatAttachment, type ChatSource } from "./chat-data";
+import { isChatImage, type ChatAttachment, type ChatSource } from "./chat-data";
 import { managedChatPath, removeManagedChatFiles, resolveManagedFile } from "./file-storage";
+import { validateChatImage } from "./image-attachment";
 
 const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_TURN_CHARS = 24_000;
@@ -35,7 +36,8 @@ export async function stageChatAttachment(
   const fileName = sanitizeAttachmentName(file.name);
   const { mimeType } = getAttachmentFormat(fileName);
   const bytes = new Uint8Array(await file.arrayBuffer());
-  await extractChatAttachment(fileName, bytes);
+  if (isChatImage(mimeType)) await validateChatImage(bytes, mimeType);
+  else await extractChatAttachment(fileName, bytes);
 
   const relativePath = `uploads/chat/${id}`;
   const filePath = managedChatPath(relativePath, "chat");

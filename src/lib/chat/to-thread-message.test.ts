@@ -83,7 +83,7 @@ describe("toThreadMessage", () => {
       baseAssistantMessage,
       { ...baseUserMessage, id: "user-2", createdAt: "2026-08-14T10:00:02.000Z" },
     ];
-    expect(() => history.map(toThreadMessage)).not.toThrow();
+    expect(() => history.map((message) => toThreadMessage(message))).not.toThrow();
   });
 
   it.each([
