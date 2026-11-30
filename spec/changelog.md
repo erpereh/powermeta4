@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-11-30 - Vista local de impersonación
+
+- Acciones incorpora Vistas después de Procesos. Impersonarse abre un listado
+  de personas guardadas y un diálogo con usuario de depuración ficticio y
+  búsqueda de la persona por nombre o código.
+- El marcador de Guardar impersonación empieza marcado y se aplica al pulsar
+  Ejecutar. Si se desmarca, la persona queda activa en la cabecera y se quita
+  de la lista de guardados si ya figuraba en ella. Volver a mi usuario termina
+  la simulación. Cerrar el diálogo descarta la elección del marcador.
+- SQLite conserva los identificadores ficticios por cuenta y empresa.
+  Recargar termina la simulación y conserva la lista.
+- Comprobado en Chrome con sesión de desarrollo, teclado, vista móvil y
+  regreso desde el chat. Pasaron el typecheck, el build y 1.841 pruebas,
+  con dos omitidas. El lint general conserva los 748 avisos de formato.
+
 ## 2026-11-30 - Validación para sincronizar las ramas
 
 - La prueba del formulario de alta ya incluye el catálogo `changeReason`,

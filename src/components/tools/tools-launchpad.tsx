@@ -76,9 +76,7 @@ export function ToolsLaunchpad() {
               Acciones
             </h1>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Busca una operación de Meta4 o elígela por módulo.
-          </p>
+          <p className="text-sm text-muted-foreground">Busca una acción o elígela por módulo.</p>
         </section>
 
         <ToolsSearchTrigger />

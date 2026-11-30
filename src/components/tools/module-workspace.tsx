@@ -81,13 +81,15 @@ export function ModuleWorkspace({ module }: { module: ToolModuleDefinition }) {
           tone={MODULE_TONES[module.id]}
           title={module.name}
           badge={
-            <span data-development-only>
-              <Badge status="neutral" size="sm" showIcon={false}>
-                Sin conexión ERP
-              </Badge>
-            </span>
+            module.local ? undefined : (
+              <span data-development-only>
+                <Badge status="neutral" size="sm" showIcon={false}>
+                  Sin conexión ERP
+                </Badge>
+              </span>
+            )
           }
-          description={hideDevelopmentText ? undefined : module.description}
+          description={module.local || hideDevelopmentText ? undefined : module.description}
         />
 
         <Section title="Acciones disponibles" headingId={headingId}>
@@ -106,26 +108,28 @@ export function ModuleWorkspace({ module }: { module: ToolModuleDefinition }) {
           </Surface>
         </Section>
 
-        <Section title="Estado" headingId={`${module.id}-status-heading`} data-development-only>
-          <PropertyList
-            aria-label={`Estado de ${module.name}`}
-            items={[
-              { id: "scope", label: "Alcance", value: scopeLabel, icon: Building2 },
-              {
-                id: "available",
-                label: "Acciones disponibles",
-                value: `${available} de ${module.tools.length}`,
-                icon: ListChecks,
-              },
-              { id: "erp", label: "Conexión ERP", value: "Pendiente", icon: PlugZap },
-            ]}
-            footer={
-              <p className="text-muted-foreground">
-                Las acciones se conectarán a sistemas ERP externos en una futura fase.
-              </p>
-            }
-          />
-        </Section>
+        {!module.local && (
+          <Section title="Estado" headingId={`${module.id}-status-heading`} data-development-only>
+            <PropertyList
+              aria-label={`Estado de ${module.name}`}
+              items={[
+                { id: "scope", label: "Alcance", value: scopeLabel, icon: Building2 },
+                {
+                  id: "available",
+                  label: "Acciones disponibles",
+                  value: `${available} de ${module.tools.length}`,
+                  icon: ListChecks,
+                },
+                { id: "erp", label: "Conexión ERP", value: "Pendiente", icon: PlugZap },
+              ]}
+              footer={
+                <p className="text-muted-foreground">
+                  Las acciones se conectarán a sistemas ERP externos en una futura fase.
+                </p>
+              }
+            />
+          </Section>
+        )}
 
         <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
           {feedback}

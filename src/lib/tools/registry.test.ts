@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ERP_TOOL_MODULES,
   SIDEBAR_TOOL_ITEMS,
   STANDALONE_TOOLS,
   TOOL_ICONS,
@@ -12,15 +13,16 @@ import {
 } from "@/lib/tools/registry";
 
 describe("tool registry", () => {
-  it("contains five modules with their actions, plus the implemented reports", () => {
+  it("orders the six modules, with Vistas after Procesos", () => {
     expect(TOOL_MODULES.map((module) => module.id)).toEqual([
       "users",
       "companies",
       "payroll",
       "reports",
       "processes",
+      "views",
     ]);
-    expect(TOOL_MODULES.map((module) => module.tools.length)).toEqual([5, 4, 4, 9, 4]);
+    expect(TOOL_MODULES.map((module) => module.tools.length)).toEqual([5, 4, 4, 9, 4, 1]);
   });
 
   it("keeps action IDs, prompts and icons configured", () => {
@@ -56,6 +58,7 @@ describe("tool registry", () => {
       "Quiero consultar el estado de un proceso",
       "Quiero revisar los errores de un proceso",
       "Quiero ver los procesos recientes",
+      "Quiero abrir la vista Impersonarse",
     ]);
   });
 
@@ -167,6 +170,7 @@ describe("tool registry", () => {
       "Nóminas",
       "Informes",
       "Procesos",
+      "Vistas",
     ]);
     expect(SIDEBAR_TOOL_ITEMS.map((item) => item.name)).toEqual([
       "Cuadre de nómina",
@@ -196,7 +200,7 @@ describe("tool registry", () => {
     expect(registro && TOOL_ICONS[registro.icon]).toBeTruthy();
     expect(registro && isStandaloneTool(registro)).toBe(true);
     expect(registro && isToolRouteNavigable(registro)).toBe(true);
-    expect(TOOL_MODULES).toHaveLength(5);
+    expect(TOOL_MODULES).toHaveLength(6);
     expect(TOOL_REGISTRY.every((tool) => tool.id !== "registro-retributivo")).toBe(true);
     expect(isToolRouteNavigable(TOOL_REGISTRY.find((tool) => tool.id === "users.create")!)).toBe(
       true,
@@ -204,6 +208,19 @@ describe("tool registry", () => {
     expect(isToolRouteNavigable(TOOL_REGISTRY.find((tool) => tool.id === "users.consult")!)).toBe(
       true,
     );
+  });
+
+  it("finds the local impersonation view from Acciones and keeps ERP recommendations scoped", () => {
+    const { tools } = searchTools("suplantación");
+    expect(tools).toMatchObject([
+      {
+        id: "views.impersonate",
+        route: "/tools/views/impersonarse",
+        name: "Impersonarse",
+        implemented: true,
+      },
+    ]);
+    expect(ERP_TOOL_MODULES.map(({ id }) => id)).not.toContain("views");
   });
 
   it("does not include standalone tools in Acciones search", () => {

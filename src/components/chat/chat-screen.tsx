@@ -86,7 +86,7 @@ export function ChatScreen({ requestedChatId, chatStatus }: ChatScreenProps) {
   if (!hydrated || !companyId || !activeChat || !workspace) return null;
 
   return (
-    <main className="flex h-svh min-h-0 flex-col">
+    <main className="flex h-[calc(100svh-var(--impersonation-header-height,0px))] min-h-0 flex-col">
       <PageHeader
         className="pb-1 sm:pt-3"
         title={

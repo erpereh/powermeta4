@@ -7,7 +7,7 @@ import { ChevronRight } from "lucide-react";
 
 import { Button, IconChip } from "@/components/system";
 import { MODULE_TONES } from "@/lib/theme/icon-tones";
-import { TOOL_ICONS, TOOL_MODULES, type ToolModuleId } from "@/lib/tools/registry";
+import { ERP_TOOL_MODULES, TOOL_ICONS, type ToolModuleId } from "@/lib/tools/registry";
 import { cn } from "@/lib/utils";
 
 type ErpRecommendationsProps = {
@@ -16,7 +16,7 @@ type ErpRecommendationsProps = {
 
 export function ErpRecommendations({ inputRef }: ErpRecommendationsProps) {
   const [activeCategoryId, setActiveCategoryId] = useState<ToolModuleId | null>(null);
-  const activeCategory = TOOL_MODULES.find((module) => module.id === activeCategoryId);
+  const activeCategory = ERP_TOOL_MODULES.find((module) => module.id === activeCategoryId);
 
   const focusComposer = () => {
     requestAnimationFrame(() => {
@@ -38,7 +38,7 @@ export function ErpRecommendations({ inputRef }: ErpRecommendationsProps) {
         role="group"
         aria-label="Categorías de herramientas"
       >
-        {TOOL_MODULES.map((module) => {
+        {ERP_TOOL_MODULES.map((module) => {
           const Icon = TOOL_ICONS[module.icon];
           const isActive = module.id === activeCategoryId;
 

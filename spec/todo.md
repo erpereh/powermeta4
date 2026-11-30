@@ -1,5 +1,23 @@
 # powermeta4 - estado de tareas
 
+## Vistas e Impersonarse — 2026-11-30
+
+- [x] Añadir Vistas después de Procesos en Acciones y abrir Impersonarse
+      desde el filtro y la búsqueda.
+- [x] Elegir personas ficticias y ejecutar con guardado opcional. La lista
+      se conserva en SQLite por cuenta y empresa activa y permite reactivar
+      o eliminar personas.
+- [x] Mostrar la simulación en la cabecera y permitir volver desde otra
+      pantalla. Al recargar se recupera la lista y termina la simulación.
+- [x] Verificar el flujo en Chrome con sesión de desarrollo, teclado y
+      anchos de 320 y 360 px, incluido el regreso desde el chat.
+- [x] Comprobar en Chrome el marcador con teclado, la ejecución temporal de
+      una persona nueva o ya guardada, el cierre sin ejecutar y el reintento
+      tras un fallo de guardado.
+- [x] Pasaron `npm run typecheck`, `npm run build` y `git diff --check`.
+      `npm test` aprobó 1.841 pruebas y omitió dos. `npm run lint` sigue
+      señalando formato pendiente en 748 archivos.
+
 ## Sincronización de ramas — 2026-11-30
 
 - [x] Confirmar que `main` y `davidev` son ancestros de `salvadev` y que el
