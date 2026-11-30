@@ -1,5 +1,12 @@
 # powermeta4 - estado de tareas
 
+## Distribución del RAG para nuevas instalaciones — 2026-11-30
+
+- [x] Preparar `data/powermeta4-rag.zip` para Git LFS y cotejar el puntero con
+      el SHA-256 del ZIP. El resto del directorio de datos queda excluido de Git.
+- [x] Importar el paquete en una raíz vacía y comprobar la activación del índice
+      con 439 PDF y 24.150 fragmentos.
+
 ## Cambiar puesto o categoría (solo plan) — 2026-11-27
 
 - [x] Investigar cómo lo hace PeopleNet: tipo de modificación del empleado `02`

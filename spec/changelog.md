@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-30 - Paquete del RAG en Git LFS
+
+- El ZIP del índice validado se distribuye mediante Git LFS en
+  `data/powermeta4-rag.zip`. Se importa con `npm run kb:import -- data/powermeta4-rag.zip`
+  y se activa al terminar.
+- Comprobados el SHA-256 del objeto LFS y la importación en una raíz vacía.
+  El estado activo mostró 439 PDF y 24.150 fragmentos.
+- Pasó `npm run build`. `npm run lint` señaló formato pendiente en 748 archivos
+  y `npm run typecheck` detectó que faltaba `changeReason` en pruebas del alta.
+
 ## 2026-11-28 - El texto del chat deja de contradecir a sus tarjetas
 
 - La respuesta afirmaba que no había importes mientras la tarjeta los estaba

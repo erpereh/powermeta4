@@ -6,3 +6,4 @@ clon_portal/** -text -whitespace
 docs/portal/implementacion/evidencias-vm/*.json text eol=lf
 docs/portal/implementacion/evidencias-vm/*.md text eol=lf
 docs/portal/implementacion/evidencias-vm/dictionary.json filter=lfs diff=lfs merge=lfs -text
+data/powermeta4-rag.zip filter=lfs diff=lfs merge=lfs -text
