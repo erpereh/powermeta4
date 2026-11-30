@@ -9,7 +9,9 @@ import type { HireModel } from "../hire/direct/model-types";
 import { JOB_CHANGE_HISTORY_SPECS, ROLE_TABLE } from "./fields";
 
 /** El modelo del alta, sin arrastrar su servicio server-only. */
-const HIRE_MODEL = modelJson as HireModel;
+export const JOB_CHANGE_MODEL = modelJson as HireModel;
+
+const HIRE_MODEL = JOB_CHANGE_MODEL;
 
 /** Tablas que toca el cambio, en el orden en el que se presentan. */
 export const JOB_CHANGE_TABLES: readonly string[] = [

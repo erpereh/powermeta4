@@ -1,5 +1,91 @@
 # Changelog
 
+## 2026-11-30 - Cambio de puesto: varias filas con la misma fecha de inicio
+
+- La agrupación de categoría y la equivalencia llevan el puesto en la clave, así
+  que pueden tener más de una fila con la misma fecha de inicio. El plan solo
+  miraba una, y al volver a un puesto que ya tenía fila ese día el `INSERT`
+  chocaba contra la clave primaria. Ahora las mira todas: actualiza la que ya
+  tiene la clave de destino —corrigiéndole la vigencia— y borra las demás de esa
+  fecha.
+- Lo detectó el ensayo, con el error de clave primaria de SQL Server a la vista.
+
+## 2026-11-30 - Cambio de puesto: tramos que se sustituyen y pantalla más corta
+
+- Un tramo que empieza justo en la fecha de corte y cuya clave cambia ya no se
+  cierra: se borra y se vuelve a insertar. Cerrarlo dejaba el fin **antes** del
+  inicio (un tramo invertido que SQL Server acepta sin rechistar), y es lo que
+  explica los registros `D` que Meta4 deja en la auditoría. Pasaba con la
+  agrupación de categoría y con la equivalencia, cuya clave lleva el puesto.
+- La escritura guarda la fila que lee antes de borrarla: el `INSERT` que la
+  sustituye la clona, y dentro de la misma transacción ya no estaba.
+- La pantalla deja de pintar la tabla de filas del plan: enseña los cambios
+  (valor anterior → valor nuevo) y un resumen con el modo, el rol y cuántas
+  filas en cuántas tablas. El detalle solo sale cuando PeopleNet rechaza algo.
+- Grabar ya no pide escribir una palabra de confirmación: basta elegir entre
+  ensayar y grabar, y lo que decide si se puede escribir sigue siendo
+  `META4_JOB_CHANGE_MODE` en el servidor.
+
+## 2026-11-30 - El cambio de puesto ya graba en PeopleNet
+
+- «Grabar en PeopleNet» confirma la transacción y el cambio queda escrito.
+  Segunda escritura ERP aprobada por el usuario, después de ver el ensayo
+  limpio. Va detrás de `META4_JOB_CHANGE_MODE=directo` —`ensayo` sigue siendo
+  el valor por defecto, y entonces la transacción se deshace siempre— y de una
+  confirmación que la pantalla pide por escrito.
+- Antes de escribir se comprueba la máscara del rol (`M4RDC_SEC_LOBJ`), como
+  hace el alta, y el primer fallo en cualquier paso deshace el cambio entero:
+  la transacción es única, como en Meta4.
+- Probado en PRE con una persona de CYC: 20 operaciones, 0 rechazadas. El rol
+  anterior queda cerrado el día antes de la fecha de corte, el rol nuevo
+  abierto con el puesto y la categoría nuevos y el nombre `J-<puesto>`, y la
+  auditoría con una sola ejecución de `M4RDC_SEQUENCE`: orden 1 tipo `I` para
+  el tramo nuevo y orden 2 tipo `U` para el cierre, la misma forma que las
+  ejecuciones de Meta4.
+
+## 2026-11-30 - Ensayo del cambio de puesto en PeopleNet, con rollback
+
+- «Ensayar en PeopleNet (sin guardar)» ejecuta de verdad los `INSERT` y
+  `UPDATE` del plan dentro de una transacción que **siempre** acaba en
+  `ROLLBACK`, y enseña fila a fila lo que PeopleNet aceptó o el error exacto
+  que devolvió. Era la forma de comprobar que el cambio funciona sin aprobar la
+  escritura: el botón de grabar sigue deshabilitado. Excepción al «solo
+  `SELECT`» aprobada por el usuario el 2026-11-30 y limitada al ensayo.
+- Cada fila se clona de la fila real de PeopleNet que el plan señala
+  (`operation.source`) y solo se le cambian el rol, la vigencia y las columnas
+  del cambio, como hace `SAVE_HIRE` al copiar los datos del rol. El nombre del
+  rol va a todas las columnas `SCO_N_ROLE*` y `ID_SECUSER`/`ID_APPROLE` se
+  sellan con el usuario de `M4RSC_APPUSER` y el rol de su conexión, igual que
+  en el alta.
+- La auditoría se midió en la base antes de reproducirla: solo tienen filas
+  `AUC_H_HR_JOB`, `AUC_H_HR_WUNIT` y `AUC_H_HR_WLOCATION` —`AUC_HR_ROLE` y
+  `AUC_H_CENT_COS` están vacías—, con un `ID_EXECUTION` por operación
+  compartido entre tablas, `ID_ORDER` 1..n por tabla e `ID_TYPE` `I` para el
+  tramo nuevo y `U` para el cierre.
+- Contraste en PRE con una persona de CYC: 20 operaciones ejecutadas, 0
+  rechazadas, y tras el `ROLLBACK` la persona conserva su único rol, sus tramos
+  y la auditoría el mismo recuento.
+
+## 2026-11-30 - El cambio de puesto escribe una fila por tramo
+
+- El plan agrupaba por dato y no por tabla, así que `M4SCO_H_HR_WLOC` salía dos
+  veces —ubicación y centro de trabajo funcional— con la misma fecha de inicio:
+  dos `INSERT` que habrían chocado contra la clave. Ahora los datos que
+  comparten tabla son un solo tramo con todas sus columnas, y cambiar uno
+  conserva el valor del otro.
+- Queda documentado por qué un rol nuevo copia también los tramos que no
+  cambian: el rol nuevo tiene su propia clave y sin esas filas se quedaría sin
+  centro de coste, estructura ni el resto de datos del rol. En una
+  actualización del rol solo se tocan los datos que cambian.
+- El aviso del bloqueo de nómina deja de ser incondicional. `SRCO_VAL_PAYROLL_LOCK`
+  no cambia ningún valor: solo impide grabar si la fecha de corte no supera la
+  fecha de bloqueo, y ese control depende del parámetro de aplicación
+  `CONFIGURATION / SCO_PAYROLL / SCO_MNG_LOCKED_PAYS`, que cuando no existe
+  vale `0` para el LN4 y deja la validación en `M4_SUCCESS` siempre. Ahora se
+  lee ese parámetro (`payroll-lock.ts`) y solo se avisa si está activado; en la
+  instalación actual la sección no existe, así que el plan ya no arrastra un
+  aviso que no aplica.
+
 ## 2026-11-30 - Paquete del RAG en Git LFS
 
 - El ZIP del índice validado se distribuye mediante Git LFS en

@@ -7,9 +7,16 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("@/app/actions/job-change", () => ({
   getJobChangeSituationAction: vi.fn(),
   getJobChangePlanAction: vi.fn(),
+  rehearseJobChangeAction: vi.fn(),
+  saveJobChangeAction: vi.fn(),
 }));
 
-import { getJobChangePlanAction, getJobChangeSituationAction } from "@/app/actions/job-change";
+import {
+  getJobChangePlanAction,
+  getJobChangeSituationAction,
+  rehearseJobChangeAction,
+  saveJobChangeAction,
+} from "@/app/actions/job-change";
 import type { HireCatalogState } from "@/lib/meta4/hire/catalogs";
 import { HIRE_TEST_CATALOGS } from "@/lib/meta4/hire/test-catalogs";
 import { END_OF_TIME } from "@/lib/meta4/job-change/fields";
@@ -19,6 +26,8 @@ import { UsersJobChange } from "./users-job-change";
 
 const situationAction = vi.mocked(getJobChangeSituationAction);
 const planAction = vi.mocked(getJobChangePlanAction);
+const rehearsalAction = vi.mocked(rehearseJobChangeAction);
+const saveAction = vi.mocked(saveJobChangeAction);
 
 const CATALOGS: HireCatalogState = {
   status: "ready",
@@ -79,8 +88,35 @@ const PLAN: JobChangePlan = {
       audit: "AUC_H_HR_JOB",
     },
   ],
-  warnings: ["El bloqueo de nómina (SRCO_PM_PAYROLL_LOCK) no se comprueba todavía."],
+  warnings: ["Meta4 controla el bloqueo de nómina (SCO_MNG_LOCKED_PAYS distinto de 0)."],
   errors: [],
+};
+
+const REPORT = {
+  rolledBack: true,
+  committed: false,
+  executed: 2,
+  failed: 0,
+  steps: [
+    {
+      table: "M4SCO_H_HR_JOB",
+      kind: "insert" as const,
+      label: "Puesto",
+      statement: "insert" as const,
+      status: "ok" as const,
+      rows: 1,
+      audit: { table: "AUC_H_HR_JOB", rows: 1 },
+    },
+    {
+      table: "M4SCO_H_HR_JOB",
+      kind: "close" as const,
+      label: "Puesto (rol anterior)",
+      statement: "update" as const,
+      status: "ok" as const,
+      rows: 1,
+    },
+  ],
+  notes: [],
 };
 
 beforeAll(() => {
@@ -124,9 +160,85 @@ describe("UsersJobChange", () => {
     expect(
       await screen.findByText(/Rol nuevo \(la fecha de corte no coincide con el inicio del rol\)/),
     ).toBeTruthy();
-    expect(screen.getByText(/SRCO_PM_PAYROLL_LOCK/)).toBeTruthy();
+    expect(screen.getByText(/SCO_MNG_LOCKED_PAYS/)).toBeTruthy();
     const save = screen.getByRole("button", { name: /grabar en peoplenet/i });
     expect(save).toHaveProperty("disabled", true);
+  });
+
+  it("ensaya el plan en PeopleNet y dice que no ha quedado nada escrito", async () => {
+    const user = userEvent.setup();
+    situationAction.mockResolvedValue({ ok: true, situation: SITUATION });
+    planAction.mockResolvedValue({ ok: true, situation: SITUATION, plan: PLAN });
+    rehearsalAction.mockResolvedValue({
+      ok: true,
+      situation: SITUATION,
+      plan: PLAN,
+      report: REPORT,
+    });
+    render(<UsersJobChange catalogs={CATALOGS} />);
+
+    await user.type(screen.getByRole("textbox", { name: /matrícula/i }), "1023");
+    await user.click(screen.getByRole("button", { name: /leer situación actual/i }));
+    await screen.findByText(/LOPEZ GARCIA, ANA/);
+    await user.click(screen.getByRole("button", { name: /preparar el cambio/i }));
+    await screen.findByText(/Rol nuevo \(la fecha de corte no coincide con el inicio del rol\)/);
+
+    await user.click(screen.getByRole("button", { name: /ensayar en peoplenet/i }));
+    await waitFor(() => expect(rehearsalAction).toHaveBeenCalled());
+    expect(await screen.findByText(/PeopleNet aceptó todas las filas/)).toBeTruthy();
+    expect(screen.getByText(/ROLLBACK/)).toBeTruthy();
+    // La grabación definitiva sigue deshabilitada.
+    expect(screen.getByRole("button", { name: /grabar en peoplenet/i })).toHaveProperty(
+      "disabled",
+      true,
+    );
+  });
+
+  it("en modo ensayo no deja grabar", async () => {
+    const user = userEvent.setup();
+    situationAction.mockResolvedValue({ ok: true, situation: SITUATION });
+    planAction.mockResolvedValue({ ok: true, situation: SITUATION, plan: PLAN });
+    render(<UsersJobChange catalogs={CATALOGS} mode="ensayo" />);
+    await user.type(screen.getByRole("textbox", { name: /matrícula/i }), "1023");
+    await user.click(screen.getByRole("button", { name: /leer situación actual/i }));
+    await screen.findByText(/LOPEZ GARCIA, ANA/);
+    await user.click(screen.getByRole("button", { name: /preparar el cambio/i }));
+    await screen.findByText(/Rol nuevo/);
+    expect(screen.getByRole("button", { name: /grabar en peoplenet/i })).toHaveProperty(
+      "disabled",
+      true,
+    );
+  });
+
+  it("en modo directo graba al pulsar el botón", async () => {
+    const user = userEvent.setup();
+    situationAction.mockResolvedValue({ ok: true, situation: SITUATION });
+    planAction.mockResolvedValue({ ok: true, situation: SITUATION, plan: PLAN });
+    saveAction.mockResolvedValue({
+      ok: true,
+      situation: SITUATION,
+      plan: PLAN,
+      report: { ...REPORT, rolledBack: false, committed: true },
+    });
+    render(<UsersJobChange catalogs={CATALOGS} mode="directo" />);
+    await user.type(screen.getByRole("textbox", { name: /matrícula/i }), "1023");
+    await user.click(screen.getByRole("button", { name: /leer situación actual/i }));
+    await screen.findByText(/LOPEZ GARCIA, ANA/);
+    await user.click(screen.getByRole("button", { name: /preparar el cambio/i }));
+    await screen.findByText(/Rol nuevo/);
+
+    const save = screen.getByRole("button", { name: /grabar en peoplenet/i });
+    expect(save).toHaveProperty("disabled", false);
+    await user.click(save);
+    await waitFor(() => expect(saveAction).toHaveBeenCalled());
+    expect(saveAction.mock.calls[0]?.[0]).toMatchObject({ employeeId: "1023" });
+
+    // Al grabar se ve el estado nuevo: resumen de lo guardado y sin plan colgando.
+    expect(await screen.findByText("Cambio guardado")).toBeTruthy();
+    expect(screen.getByText(/Grabado en PeopleNet con fecha 01\/12\/2026 · rol 2/)).toBeTruthy();
+    expect(screen.getByText(/RDCS/)).toBeTruthy();
+    expect(screen.queryByText("Plan de grabación")).toBeNull();
+    expect(screen.queryByRole("button", { name: /grabar en peoplenet/i })).toBeNull();
   });
 
   it("muestra el mensaje del servidor cuando la matrícula no tiene rol", async () => {

@@ -7,9 +7,14 @@
  * porque la única escritura ERP aprobada es el alta de personas.
  */
 import { useCallback, useId, useMemo, useState, useTransition, type FormEvent } from "react";
-import { Lock, Search } from "lucide-react";
+import { CheckCircle2, FlaskConical, Lock, Save, Search } from "lucide-react";
 
-import { getJobChangePlanAction, getJobChangeSituationAction } from "@/app/actions/job-change";
+import {
+  getJobChangePlanAction,
+  getJobChangeSituationAction,
+  rehearseJobChangeAction,
+  saveJobChangeAction,
+} from "@/app/actions/job-change";
 import {
   Button,
   Callout,
@@ -39,8 +44,10 @@ import {
   type JobChangeFieldId,
 } from "@/lib/meta4/job-change/fields";
 import type {
-  JobChangeOperation,
+  JobChangeMode,
   JobChangePlan,
+  JobChangeRehearsalReport,
+  JobChangeRehearsalStep,
   JobChangeSituation,
 } from "@/lib/meta4/job-change/types";
 
@@ -57,12 +64,6 @@ type FormState = {
   occupationHeadcount: string;
   values: Partial<Record<JobChangeFieldId, string>>;
 };
-
-const OPERATION_LABEL = {
-  insert: "Inserta",
-  update: "Actualiza",
-  close: "Cierra",
-} as const;
 
 const MODE_LABEL = {
   "new-role": "Rol nuevo (la fecha de corte no coincide con el inicio del rol)",
@@ -128,39 +129,46 @@ function CatalogSelect({
   );
 }
 
-const OPERATION_COLUMNS: TableProps<JobChangeOperation & { id: string }>["columns"] = [
+/** Solo se enseñan las filas que PeopleNet rechaza, con su error. */
+const REHEARSAL_COLUMNS: TableProps<JobChangeRehearsalStep & { id: string }>["columns"] = [
   { key: "table", header: "Tabla", width: "26%", cell: (row) => <code>{row.table}</code> },
   {
-    key: "kind",
-    header: "Operación",
+    key: "statement",
+    header: "Sentencia",
     width: "12%",
-    cell: (row) => OPERATION_LABEL[row.kind],
+    cell: (row) =>
+      row.statement === "insert" ? "INSERT" : row.statement === "delete" ? "DELETE" : "UPDATE",
   },
-  { key: "label", header: "Dato", width: "20%" },
+  { key: "label", header: "Dato", width: "22%" },
   {
-    key: "slice",
-    header: "Tramo",
-    width: "18%",
-    cell: (row) => `${formatDate(row.startDate)} – ${formatDate(row.endDate)}`,
-  },
-  {
-    key: "columns",
-    header: "Columnas",
-    cell: (row) => (
-      <span className="text-xs">
-        {row.columns.map((column) => `${column.column} = ${column.value ?? "NULL"}`).join(" · ")}
-      </span>
-    ),
+    key: "message",
+    header: "Mensaje de PeopleNet",
+    cell: (row) => <span className="text-xs">{row.message ?? EMPTY}</span>,
   },
 ];
 
-export function UsersJobChange({ catalogs }: { catalogs: HireCatalogState }) {
+export function UsersJobChange({
+  catalogs,
+  mode = "ensayo",
+}: {
+  catalogs: HireCatalogState;
+  mode?: JobChangeMode;
+}) {
   const [employeeId, setEmployeeId] = useState("");
   const [situation, setSituation] = useState<JobChangeSituation | null>(null);
   const [plan, setPlan] = useState<JobChangePlan | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [report, setReport] = useState<JobChangeRehearsalReport | null>(null);
+  /** Resumen de lo que se acaba de grabar, para que el cambio se note. */
+  const [applied, setApplied] = useState<{
+    changes: JobChangePlan["changes"];
+    roleOrder: number;
+    cutDate: string;
+  } | null>(null);
   const [reading, startReading] = useTransition();
   const [preparing, startPreparing] = useTransition();
+  const [rehearsing, startRehearsing] = useTransition();
+  const [saving, startSaving] = useTransition();
   const [form, setForm] = useState<FormState>({
     cutDate: today(),
     reason: "",
@@ -192,6 +200,8 @@ export function UsersJobChange({ catalogs }: { catalogs: HireCatalogState }) {
     event.preventDefault();
     setMessage(null);
     setPlan(null);
+    setReport(null);
+    setApplied(null);
     startReading(async () => {
       const result = await getJobChangeSituationAction(employeeId);
       if (!result.ok) {
@@ -217,6 +227,8 @@ export function UsersJobChange({ catalogs }: { catalogs: HireCatalogState }) {
   const prepare = () => {
     if (!situation) return;
     setMessage(null);
+    setReport(null);
+    setApplied(null);
     startPreparing(async () => {
       const result = await getJobChangePlanAction({ ...form, employeeId: situation.employeeId });
       if (!result.ok) {
@@ -226,6 +238,52 @@ export function UsersJobChange({ catalogs }: { catalogs: HireCatalogState }) {
       }
       setSituation(result.situation);
       setPlan(result.plan);
+    });
+  };
+
+  /** Graba el cambio en PeopleNet. */
+  const save = () => {
+    if (!situation) return;
+    setMessage(null);
+    startSaving(async () => {
+      const result = await saveJobChangeAction({ ...form, employeeId: situation.employeeId });
+      if (!result.ok) {
+        setMessage(result.message);
+        return;
+      }
+      setSituation(result.situation);
+      if (result.report.committed) {
+        // Queda la situación nueva, ya leída de PeopleNet, y el resumen de lo
+        // grabado: el plan y los valores elegidos dejan de tener sentido.
+        setApplied({
+          changes: result.plan.changes,
+          roleOrder: result.plan.roleOrder,
+          cutDate: result.plan.cutDate,
+        });
+        setPlan(null);
+        setReport(null);
+        setForm((previous) => ({ ...previous, reason: "", values: {} }));
+        return;
+      }
+      setPlan(result.plan);
+      setReport(result.report);
+    });
+  };
+
+  /** Ejecuta el plan en PeopleNet dentro de una transacción que se deshace. */
+  const rehearse = () => {
+    if (!situation) return;
+    setMessage(null);
+    startRehearsing(async () => {
+      const result = await rehearseJobChangeAction({ ...form, employeeId: situation.employeeId });
+      if (!result.ok) {
+        setReport(null);
+        setMessage(result.message);
+        return;
+      }
+      setSituation(result.situation);
+      setPlan(result.plan);
+      setReport(result.report);
     });
   };
 
@@ -247,25 +305,38 @@ export function UsersJobChange({ catalogs }: { catalogs: HireCatalogState }) {
     [form.positionChoice],
   );
 
-  const operations = useMemo(
+  const rehearsalSteps = useMemo(
     () =>
-      (plan?.operations ?? []).map((operation, index) => ({
-        ...operation,
-        id: `${operation.table}-${operation.kind}-${index}`,
+      (report?.steps ?? []).map((step, index) => ({
+        ...step,
+        id: `${step.table}-${step.statement}-${index}`,
       })),
-    [plan],
+    [report],
   );
+
+  /** Resumen del plan: cuántas filas y en cuántas tablas. */
+  const planSummary = useMemo(() => {
+    if (!plan) return "";
+    const tables = new Set(plan.operations.map((operation) => operation.table));
+    return `${plan.operations.length} filas en ${tables.size} tablas`;
+  }, [plan]);
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-5 sm:px-6">
       <Callout
-        title="Esta operación no graba en PeopleNet"
+        title={
+          mode === "directo"
+            ? "Esta operación puede grabar en PeopleNet"
+            : "Esta operación no graba en PeopleNet"
+        }
         status="info"
-        aria-label="Aviso de solo preparación"
+        aria-label="Alcance de la operación"
       >
         Reproduce el tipo de modificación del empleado <code>02</code> «Cambio de puesto/posición»
-        de Meta4 y muestra las filas que grabaría la categoría <code>SAVE_HIRE</code>. La escritura
-        todavía no está aprobada: el envío queda deshabilitado.
+        de Meta4 y escribe las mismas filas que la categoría <code>SAVE_HIRE</code>.{" "}
+        {mode === "directo"
+          ? "El ensayo deshace siempre la transacción; la grabación la confirma y exige confirmación expresa."
+          : "Solo se puede ensayar: la transacción se deshace siempre."}
       </Callout>
 
       {catalogs.status === "unavailable" ? (
@@ -331,6 +402,34 @@ export function UsersJobChange({ catalogs }: { catalogs: HireCatalogState }) {
               </dl>
             </Surface>
           </Section>
+
+          {applied ? (
+            <Section
+              title="Cambio guardado"
+              description={`Grabado en PeopleNet con fecha ${formatDate(applied.cutDate)} · rol ${applied.roleOrder}. La situación de arriba ya es la que tiene PeopleNet.`}
+            >
+              <Surface>
+                <div className="flex items-start gap-3">
+                  <CheckCircle2 aria-hidden="true" className="mt-0.5 size-5 text-primary" />
+                  <dl className="grid flex-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+                    {applied.changes.map((change) => (
+                      <div key={change.field} className="min-w-0">
+                        <dt className="text-xs font-medium text-muted-foreground">
+                          {change.label}
+                        </dt>
+                        <dd className="text-sm text-foreground">
+                          <span className="text-muted-foreground line-through">
+                            {nameOf(change.field, change.from)}
+                          </span>{" "}
+                          → <span className="font-medium">{nameOf(change.field, change.to)}</span>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              </Surface>
+            </Section>
+          ) : null}
 
           <Section
             title="Cambio"
@@ -443,7 +542,12 @@ export function UsersJobChange({ catalogs }: { catalogs: HireCatalogState }) {
       ) : null}
 
       {plan ? (
-        <Section title="Plan de grabación" description={MODE_LABEL[plan.mode]}>
+        <Section
+          title="Plan de grabación"
+          description={`${MODE_LABEL[plan.mode]} · rol ${plan.roleOrder} · ${planSummary}${
+            plan.roleName ? ` · ${plan.roleName}` : ""
+          }`}
+        >
           <div className="space-y-4">
             {plan.errors.length > 0 ? (
               <Callout status="error" title="El cambio no se puede preparar">
@@ -468,24 +572,6 @@ export function UsersJobChange({ catalogs }: { catalogs: HireCatalogState }) {
                 </dl>
               </Surface>
             ) : null}
-            {operations.length > 0 ? (
-              <Surface
-                title={`Filas que grabaría Meta4 (rol ${plan.roleOrder})`}
-                description={
-                  plan.roleName ? `Nombre del rol: ${plan.roleName}` : "El rol conserva su nombre."
-                }
-                flush
-              >
-                <Table
-                  data={operations}
-                  columns={OPERATION_COLUMNS}
-                  getRowId={(row) => row.id}
-                  autoHeight
-                  variableRowHeight
-                  emptyState="Sin filas que grabar."
-                />
-              </Surface>
-            ) : null}
             {plan.warnings.length > 0 ? (
               <Callout status="info" title="Avisos">
                 <ul className="list-disc space-y-1 pl-4">
@@ -496,15 +582,84 @@ export function UsersJobChange({ catalogs }: { catalogs: HireCatalogState }) {
               </Callout>
             ) : null}
             <div className="flex flex-wrap items-center gap-3">
-              <Button type="button" disabled aria-disabled="true">
-                <Lock aria-hidden="true" className="size-4" />
-                Grabar en PeopleNet
+              <Button
+                type="button"
+                aria-label="Ensayar en PeopleNet"
+                onClick={rehearse}
+                disabled={rehearsing || plan.errors.length > 0}
+                aria-busy={rehearsing}
+              >
+                <FlaskConical aria-hidden="true" className="size-4" />
+                {rehearsing ? "Ensayando…" : "Ensayar en PeopleNet (sin guardar)"}
               </Button>
+              {mode === "directo" ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  aria-label="Grabar en PeopleNet"
+                  onClick={save}
+                  disabled={saving || plan.errors.length > 0}
+                  aria-busy={saving}
+                >
+                  <Save aria-hidden="true" className="size-4" />
+                  {saving ? "Grabando…" : "Grabar en PeopleNet"}
+                </Button>
+              ) : (
+                <Button type="button" variant="outline" disabled aria-disabled="true">
+                  <Lock aria-hidden="true" className="size-4" />
+                  Grabar en PeopleNet
+                </Button>
+              )}
               <span className="text-xs text-muted-foreground">
-                La escritura del cambio de puesto no está aprobada: contra PeopleNet solo se
-                ejecutan consultas.
+                El ensayo ejecuta las filas en una transacción y la deshace: comprueba claves, tipos
+                y obligatorios sin dejar nada escrito.{" "}
+                {mode === "directo"
+                  ? "La grabación confirma la transacción y el cambio queda en PeopleNet."
+                  : "La grabación está desactivada en este servidor."}
               </span>
             </div>
+          </div>
+        </Section>
+      ) : null}
+
+      {report ? (
+        <Section
+          title={report.committed ? "Grabado en PeopleNet" : "Ensayo en PeopleNet"}
+          description={`${report.executed} operaciones ejecutadas, ${report.failed} rechazadas. ${
+            report.committed
+              ? "La transacción se ha confirmado: el cambio está en PeopleNet."
+              : "La transacción se ha deshecho: no hay nada escrito."
+          }`}
+        >
+          <div className="space-y-4">
+            <Callout
+              status={report.failed === 0 ? "success" : "error"}
+              title={
+                report.failed > 0
+                  ? `PeopleNet rechazó ${report.failed} de ${report.executed} filas`
+                  : report.committed
+                    ? "El cambio está grabado en PeopleNet"
+                    : "PeopleNet aceptó todas las filas"
+              }
+            >
+              {report.failed > 0
+                ? "Mira el mensaje de cada fila rechazada: es el error exacto que devolvió SQL Server. Nada se ha grabado."
+                : report.committed
+                  ? "Ábrelo en Meta4 para contrastar los tramos del rol."
+                  : "Las claves, los tipos y los obligatorios son válidos. Al terminar se ha hecho ROLLBACK, así que la persona sigue como estaba."}
+            </Callout>
+            {report.failed > 0 ? (
+              <Surface flush>
+                <Table
+                  data={rehearsalSteps.filter((step) => step.status === "error")}
+                  columns={REHEARSAL_COLUMNS}
+                  getRowId={(row) => row.id}
+                  autoHeight
+                  variableRowHeight
+                  emptyState="Sin filas rechazadas."
+                />
+              </Surface>
+            ) : null}
           </div>
         </Section>
       ) : null}

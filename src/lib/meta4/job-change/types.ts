@@ -61,7 +61,7 @@ export type JobChangeRequest = {
   values: Partial<Record<JobChangeFieldId, string>>;
 };
 
-export type JobChangeOperationKind = "insert" | "update" | "close";
+export type JobChangeOperationKind = "insert" | "update" | "close" | "delete";
 
 export type JobChangeOperation = {
   table: string;
@@ -74,6 +74,16 @@ export type JobChangeOperation = {
   columns: readonly { column: string; value: string | null }[];
   /** Tabla de auditoría que la LDB escribiría con esta fila. */
   audit?: string;
+  /**
+   * Fila de PeopleNet de la que sale la operación: la que se clona en un
+   * `insert` y la que se toca en un `update` o un `close`. Identificada por su
+   * rol, su fecha de inicio y las columnas de clave que la tabla añada.
+   */
+  source?: {
+    roleOrder: number;
+    startDate: string;
+    keys?: Readonly<Record<string, string | null>>;
+  };
 };
 
 export type JobChangeFieldChange = {
@@ -107,3 +117,40 @@ export type JobChangeSituationResult =
 export type JobChangePlanResult =
   | { ok: true; situation: JobChangeSituation; plan: JobChangePlan }
   | { ok: false; message: string };
+
+/** Una operación del plan tal y como la ejecutó el ensayo. */
+export type JobChangeRehearsalStep = {
+  table: string;
+  kind: JobChangeOperationKind;
+  label: string;
+  /** Sentencia que se ejecutó. */
+  statement: "insert" | "update" | "delete";
+  status: "ok" | "error";
+  /** Filas que PeopleNet dio por afectadas. */
+  rows: number;
+  message?: string;
+  audit?: { table: string; rows: number };
+};
+
+export type JobChangeRehearsalReport = {
+  /** La transacción se deshizo: nada quedó escrito. */
+  rolledBack: boolean;
+  /** La transacción se confirmó: el cambio está en PeopleNet. */
+  committed: boolean;
+  executed: number;
+  failed: number;
+  steps: readonly JobChangeRehearsalStep[];
+  notes: readonly string[];
+};
+
+export type JobChangeRehearsalResult =
+  | {
+      ok: true;
+      situation: JobChangeSituation;
+      plan: JobChangePlan;
+      report: JobChangeRehearsalReport;
+    }
+  | { ok: false; message: string };
+
+/** Modo de grabación del cambio, resuelto en el servidor. */
+export type JobChangeMode = "ensayo" | "directo";

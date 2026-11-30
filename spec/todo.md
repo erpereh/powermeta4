@@ -27,10 +27,28 @@
 - [ ] Contrastar en PRE con una persona a la que Meta4 ya le cambió el puesto:
       los tramos del plan deben coincidir con los reales de
       `M4SCO_H_HR_JOB` y `M4SSP_H_CATEGORIA`.
-- [ ] Traducir `SRCO_PM_PAYROLL_LOCK` (`SCO_GET_LOCKED_DATE` y los parámetros
-      `SCO_PARAM_LOCKED_PAYS` / `SCO_PARAM_CLOSED_PAYS`); hoy solo se avisa.
-- [ ] Decidir si se aprueba la escritura. Haría falta `UPDATE` para cerrar
-      tramos y rol, y permisos nuevos para `PEOPLENET_DB_WRITE_*`.
+- [x] Resolver el bloqueo de nómina: se lee su parámetro de aplicación
+      (`CONFIGURATION / SCO_PAYROLL / SCO_MNG_LOCKED_PAYS`), que sin fila vale
+      `0` y deja el control inactivo —así está hoy—, y solo se avisa cuando
+      está activado.
+- [ ] Traducir `SCO_GET_LOCKED_DATE` y sus tres lecturas de pagas si alguna vez
+      se activa ese parámetro.
+- [x] Ensayo en PeopleNet aprobado el 2026-11-30: ejecuta los `INSERT` y
+      `UPDATE` del plan en una transacción y la deshace siempre. Contrastado en
+      PRE con una persona de CYC: 20 operaciones, 0 rechazadas, y tras el
+      `ROLLBACK` la persona y la auditoría quedan igual.
+- [x] Grabación aprobada el 2026-11-30 y probada en PRE con una persona de CYC:
+      20 operaciones, 0 rechazadas, rol anterior cerrado el día antes, rol nuevo
+      con el puesto y la categoría nuevos y auditoría `I`/`U` en una sola
+      ejecución. Detrás de `META4_JOB_CHANGE_MODE=directo` (por defecto
+      `ensayo`) y de una confirmación expresa en la pantalla.
+- [x] Comprobar la máscara del rol (`M4RDC_SEC_LOBJ`) antes de escribir, como
+      el alta.
+- [ ] Abrir en la aplicación Meta4 la persona cambiada por powermeta4 y
+      contrastarla con una cambiada por PeopleNet; ver si hace falta refrescar
+      la caché de los Meta4Object.
+- [ ] Revisar si Meta4 recalcula algo tras el cambio (nómina, acumulados) que
+      powermeta4 no esté tocando.
 
 ## Chat: una sola decisión para manuales y acciones — 2026-11-27
 
