@@ -551,6 +551,17 @@ export const TOOL_MODULES = [
         aiPrompt: "Quiero abrir la vista Impersonarse",
         implemented: true,
       }),
+      tool({
+        id: "views.user-maintenance",
+        moduleId: "views",
+        name: "Mantenimiento de usuarios",
+        description: "Edita fichas de ejemplo, perfiles y accesos por sociedad.",
+        route: "/tools/views/mantenimiento-usuarios",
+        icon: "user-settings",
+        keywords: ["mantenimiento", "usuarios de aplicación", "perfiles", "accesos", "SSE", "SSM"],
+        aiPrompt: "Quiero abrir Mantenimiento de usuarios",
+        implemented: true,
+      }),
     ],
   },
 ] as const satisfies readonly ToolModuleDefinition[];

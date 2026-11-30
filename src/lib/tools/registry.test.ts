@@ -22,7 +22,7 @@ describe("tool registry", () => {
       "processes",
       "views",
     ]);
-    expect(TOOL_MODULES.map((module) => module.tools.length)).toEqual([5, 4, 4, 9, 4, 1]);
+    expect(TOOL_MODULES.map((module) => module.tools.length)).toEqual([5, 4, 4, 9, 4, 2]);
   });
 
   it("keeps action IDs, prompts and icons configured", () => {
@@ -59,6 +59,7 @@ describe("tool registry", () => {
       "Quiero revisar los errores de un proceso",
       "Quiero ver los procesos recientes",
       "Quiero abrir la vista Impersonarse",
+      "Quiero abrir Mantenimiento de usuarios",
     ]);
   });
 
@@ -221,6 +222,20 @@ describe("tool registry", () => {
       },
     ]);
     expect(ERP_TOOL_MODULES.map(({ id }) => id)).not.toContain("views");
+  });
+
+  it("finds the maintenance view and opens its private route from Acciones", () => {
+    const { tools } = searchTools("mantenimiento de usuarios");
+    expect(tools).toMatchObject([
+      {
+        id: "views.user-maintenance",
+        moduleId: "views",
+        route: "/tools/views/mantenimiento-usuarios",
+        name: "Mantenimiento de usuarios",
+        implemented: true,
+      },
+    ]);
+    expect(tools.every(isToolRouteNavigable)).toBe(true);
   });
 
   it("does not include standalone tools in Acciones search", () => {

@@ -1,5 +1,25 @@
 # powermeta4 - estado de tareas
 
+## Mantenimiento de usuarios — 2026-11-30
+
+- [x] Abrir la vista desde Acciones → Vistas. Buscar usuarios de ejemplo
+      por nombre, ID de persona o ID de usuario y abrir su ficha.
+- [x] Editar bloqueo, nombre de aplicación, vigencia, sociedad por defecto
+      y perfiles SSE/SSM y de RRHH. Gestionar comentarios, perfil por defecto
+      y fechas de acceso por sociedad desde la ficha.
+- [x] Validar rangos y solapamientos. Mantener los cambios guardados
+      durante la visita y reiniciar la demo al salir, recargar o cambiar
+      de empresa.
+- [x] Verificar en Chrome el guardado, el descarte, las fechas, el teclado,
+      la recarga y la salida de la vista. Revisar los temas claro y oscuro
+      y la disposición en escritorio y a 320, 360 y 768 px.
+- [x] Comprobar con una prueba de la pantalla que cambiar de empresa
+      reinicia el listado y la ficha incluso al regresar a la anterior.
+- [x] Pasaron `npm run typecheck`, `npm run build` y `git diff --check`.
+      `npm test` aprobó 1.848 pruebas y omitió dos. Los archivos nuevos
+      pasan el chequeo de formato. El lint global sigue fallando por
+      formato pendiente en 748 archivos.
+
 ## Vistas e Impersonarse — 2026-11-30
 
 - [x] Añadir Vistas después de Procesos en Acciones y abrir Impersonarse

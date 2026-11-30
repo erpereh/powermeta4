@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-11-30 - Vista de mantenimiento de usuarios
+
+- Acciones → Vistas incorpora Mantenimiento de usuarios con un listado
+  buscable y una ficha editable de usuarios ficticios. Información avanzada
+  reúne nombre de aplicación, vigencia y sociedad por defecto.
+- SSE/SSM tienen periodos propios, con validación de solapamientos. Los
+  perfiles activos admiten comentarios y acceso por sociedad con fechas.
+  La selección de perfiles abarca RRHH y Administración y la ficha admite
+  un único perfil por defecto.
+- Aceptar en los diálogos aplica cambios al borrador. Guardar actualiza la
+  ficha en memoria durante la visita. Salir, recargar o cambiar de empresa
+  vuelve a los datos de ejemplo.
+- Verificado en Chrome con teclado, temas claro y oscuro, escritorio y
+  anchos de 320, 360 y 768 px. Una prueba de pantalla cubre la separación
+  entre empresas.
+- Typecheck, build y revisión del diff correctos. La suite aprobó 1.848
+  pruebas y omitió dos. El lint global sigue fallando por formato
+  preexistente en 748 archivos.
+
 ## 2026-11-30 - Vista local de impersonación
 
 - Acciones incorpora Vistas después de Procesos. Impersonarse abre un listado
