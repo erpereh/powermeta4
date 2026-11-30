@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-11-30 - Impersonarse lee personas de PeopleNet
+
+- La vista busca personas reales de la sociedad activa en lugar de las cinco
+  ficticias. La sociedad la resuelve el servidor y la búsqueda reutiliza el
+  lector de Inicio (`listMeta4Users`) y su filtro, sin tocar `SELECT` nuevos.
+- `activateImpersonationAction` vuelve a comprobar en servidor que la matrícula
+  sigue siendo de la sociedad activa antes de activar la simulación, tanto en el
+  diálogo como al reactivar desde la lista. La sesión y los permisos del operador
+  no cambian: la simulación solo afecta a lo que muestra la interfaz.
+- Los marcadores de personas reales viven en el proveedor de simulación: duran la
+  visita, sobreviven a la navegación y se pierden al recargar o al cambiar de
+  empresa. El guardado en SQLite queda solo para la sesión DEBUG, con sus
+  personas ficticias y su «Usuario de depuración» intactos.
+- Base común para las tres vistas: `src/lib/meta4/app-users` lee las tablas de
+  seguridad de Meta4 (`M4RSC_APPUSER`, `M4RSC_APP_USR_ROLE`, `M4RSC_APPROLE`,
+  `M4RSC_ROLE_CATEGOR`, `M4RSC_USER_ALIAS`, `M4RSC_DOMAINS`) con
+  `runPortalSelect`, solo `SELECT` parametrizados y nunca `N_PASSWORD`. Una
+  cuenta pertenece a la sociedad activa cuando su `ID_PERSON` tiene ficha en
+  `M4ORO_EMPLEADOS`; `ID_ORGANIZATION_DEF` es un dato de la ficha.
+
 ## 2026-11-30 - Cambio de puesto: varias filas con la misma fecha de inicio
 
 - La agrupación de categoría y la equivalencia llevan el puesto en la clave, así

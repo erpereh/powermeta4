@@ -1,5 +1,22 @@
 # powermeta4 - estado de tareas
 
+## Impersonarse con personas de PeopleNet — 2026-11-30
+
+- [x] Buscar personas de la sociedad activa por nombre o matrícula con el lector
+      de Inicio, acotando a 25 resultados, y revalidar la persona en servidor al
+      ejecutar y al reactivarla desde la lista.
+- [x] Conservar los marcadores reales durante la visita en el proveedor de
+      simulación y el guardado en SQLite solo para la sesión DEBUG.
+- [x] Añadir `src/lib/meta4/app-users` como base de las tres vistas: solo
+      `SELECT` parametrizados, pertenencia por ficha en `M4ORO_EMPLEADOS` y
+      ninguna lectura de contraseña.
+- [x] Pasaron `npm run typecheck` y las 22 pruebas nuevas del lector y de la
+      pantalla, además de las que ya existían de impersonación y del registro.
+      `oxlint` y `oxfmt` pasan sobre los archivos tocados.
+- [ ] Probar en la VM con una cuenta Meta4 autorizada: búsqueda, ejecución,
+      regreso al operador desde el chat, recarga, cambio de empresa y rechazo de
+      una matrícula de otra sociedad. Falta la cuenta para hacerlo.
+
 ## Usuarios de aplicación — 2026-11-30
 
 - [x] Abrir la demo en Acciones → Vistas, después de Mantenimiento de

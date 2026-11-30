@@ -544,7 +544,7 @@ export const TOOL_MODULES = [
         id: "views.impersonate",
         moduleId: "views",
         name: "Impersonarse",
-        description: "Simula una impersonación y guarda personas para volver a seleccionarlas.",
+        description: "Simula una persona de la sociedad activa sin cambiar tu sesión ni tus permisos.",
         route: "/tools/views/impersonarse",
         icon: "impersonation",
         keywords: ["impersonar", "impersonación", "suplantar", "suplantación"],
