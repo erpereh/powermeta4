@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-11-30 - Mantenimiento de usuarios lee PeopleNet
+
+- Con una sesión Meta4 la vista lista las cuentas de las personas de la sociedad
+  activa y abre su ficha en **solo lectura**: bloqueo, nombre de usuario de
+  aplicación, vigencia, sociedad por defecto, comentarios de la cuenta y los
+  perfiles con su vigencia derivada y sus accesos por sociedad.
+- Los perfiles se agrupan por su categoría real en Meta4 (`M4RSC_ROLE_CATEGOR`)
+  en lugar de por las dos secciones fijas de la maqueta: no se afirma que un rol
+  sea SSE o SSM sin tenerlo confirmado.
+- El comentario por perfil se declara pendiente al pie de la ficha:
+  `M4RSC_APP_USR_ROLE` no guarda comentario y su origen no está confirmado.
+- La maqueta editable, su validación de fechas y su confirmación de descarte
+  siguen intactas en la sesión DEBUG.
+- `demo-user-picker` pasa a ser `user-picker` y busca sobre una identidad común
+  (`identity.ts`), la misma para los datos de ejemplo y para PeopleNet.
+
 ## 2026-11-30 - Impersonarse lee personas de PeopleNet
 
 - La vista busca personas reales de la sociedad activa en lugar de las cinco

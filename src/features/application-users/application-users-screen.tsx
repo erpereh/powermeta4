@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { useWorkspaceHydrated } from "@/components/app-shell/app-shell";
 import { ToolsPageHeader } from "@/components/tools/tools-page-header";
-import { DemoUserPicker } from "@/features/user-maintenance/demo-user-picker";
+import { UserPicker } from "@/features/user-maintenance/user-picker";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
 import { ApplicationUserForm } from "./application-user-form";
@@ -62,5 +62,12 @@ function ApplicationUsersVisit() {
     );
   }
 
-  return <DemoUserPicker users={users} onSelect={setSelected} focusHeading={returning} />;
+  return (
+    <UserPicker
+      users={users}
+      description="Los cambios se conservan mientras estás en esta vista."
+      onSelect={setSelected}
+      focusHeading={returning}
+    />
+  );
 }

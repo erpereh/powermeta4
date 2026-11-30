@@ -1,5 +1,22 @@
 # powermeta4 - estado de tareas
 
+## Mantenimiento de usuarios desde PeopleNet — 2026-11-30
+
+- [x] Listar las cuentas de las personas de la sociedad activa y abrir su ficha
+      de consulta con bloqueo, nombre, vigencia, sociedad por defecto,
+      comentarios y perfiles con sus accesos por sociedad y sus fechas.
+- [x] Agrupar los perfiles por su categoría de Meta4 y marcar el perfil por
+      defecto, sin cablear identificadores de SSE o SSM.
+- [x] Declarar pendiente el comentario por perfil y conservar la maqueta
+      editable en la sesión DEBUG.
+- [x] Pasaron `npm run typecheck` y las pruebas de la vista: la ficha real no
+      renderiza ningún control de guardado ni casilla, el listado ofrece
+      reintentar y la prueba previa de cambio de empresa en DEBUG sigue pasando.
+      `oxlint` y `oxfmt` pasan sobre los archivos tocados.
+- [ ] Probar en la VM con una cuenta Meta4 autorizada: fichas con y sin
+      perfiles, vigencias abiertas y cerradas, y rechazo de una cuenta de otra
+      sociedad. Falta la cuenta para hacerlo.
+
 ## Impersonarse con personas de PeopleNet — 2026-11-30
 
 - [x] Buscar personas de la sociedad activa por nombre o matrícula con el lector
