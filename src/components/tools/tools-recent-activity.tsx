@@ -4,18 +4,19 @@ import Link from "next/link";
 
 import { HoverList, IconChip } from "@/components/system";
 import { MODULE_TONES } from "@/lib/theme/icon-tones";
-import { TOOL_ICONS, getTool, getToolModule } from "@/lib/tools/registry";
+import { TOOL_ICONS, getTool, getToolModule, isToolVisible } from "@/lib/tools/registry";
 import type { ToolVisit } from "@/types/workspace";
 
 type ToolsRecentActivityProps = {
   recentTools: readonly ToolVisit[];
+  debugSession: boolean;
 };
 
-export function ToolsRecentActivity({ recentTools }: ToolsRecentActivityProps) {
+export function ToolsRecentActivity({ recentTools, debugSession }: ToolsRecentActivityProps) {
   const visits = recentTools
     .flatMap((visit) => {
       const tool = getTool(visit.toolId);
-      return tool ? [{ visit, tool }] : [];
+      return tool && isToolVisible(tool, debugSession) ? [{ visit, tool }] : [];
     })
     .slice(0, 5);
 

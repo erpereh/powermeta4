@@ -1,5 +1,29 @@
 # powermeta4 - estado de tareas
 
+## Informes y relación de informes/conceptos — 2026-11-30
+
+- [x] Añadir ambas vistas después de Usuarios de aplicación en Acciones →
+      Vistas. Limitar el catálogo, el buscador, la actividad reciente y las
+      rutas directas a sesiones DEBUG.
+- [x] Buscar informes ficticios de varias sociedades y empresas. Editar la
+      ficha de un informe y validar el nombre y la vigencia al guardar.
+- [x] Editar conceptos, validar el orden y la relación entre grupo y subgrupo,
+      y heredar los elementos que faltan con confirmación antes de guardar.
+- [x] Conservar los cambios guardados al volver al listado. Confirmar el
+      descarte del borrador al cambiar de informe. Restaurar los ejemplos
+      al salir, recargar, cambiar de vista o de empresa.
+- [x] Verificar en Chromium con DEBUG el acceso, la navegación, la búsqueda,
+      los IDs repetidos, el teclado y el foco, la validación, el descarte, el
+      guardado, la herencia y el reinicio al salir y recargar. Revisar temas
+      claro y oscuro a 320, 390, 768, 1024 y 1440 px. Las pruebas automatizadas
+      cubren el bloqueo de las rutas para Meta4 y el cambio de empresa.
+- [x] Pasaron `npm run typecheck`, `npm run build` y `git diff --check`.
+      `npm test` aprobó 1.868 pruebas y omitió dos en 248 archivos.
+      Los 19 archivos TypeScript del cambio pasan lint y el formato en Git.
+      El lint global conserva los nueve avisos y los 748 archivos con formato
+      pendiente. `git status --short` muestra los cambios de las vistas,
+      sus pruebas y spec.
+
 ## Usuarios de aplicación — 2026-11-30
 
 - [x] Abrir la demo en Acciones → Vistas, después de Mantenimiento de

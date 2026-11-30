@@ -39,6 +39,7 @@ export function AppCommandPaletteProvider({ children }: { children: ReactNode })
   const [mode, setMode] = useState<AppCommandPaletteMode>("chats");
 
   const activeCompanyId = useWorkspaceStore((state) => state.activeCompanyId);
+  const debugSession = useWorkspaceStore((state) => state.auth?.mode === "debug");
   const workspace = useWorkspaceStore((state) =>
     state.activeCompanyId ? state.workspaces[state.activeCompanyId] : undefined,
   );
@@ -91,6 +92,7 @@ export function AppCommandPaletteProvider({ children }: { children: ReactNode })
   const actionItems = useMemo(
     () =>
       createToolsCommandItems({
+        debugSession,
         onSelectTool: (tool) => {
           if (!activeCompanyId || !tool.implemented) return;
           recordToolVisit(tool.id, activeCompanyId);
@@ -111,7 +113,7 @@ export function AppCommandPaletteProvider({ children }: { children: ReactNode })
           });
         },
       }),
-    [activeCompanyId, recordToolVisit, router, toast, hideDevelopmentText],
+    [activeCompanyId, debugSession, recordToolVisit, router, toast, hideDevelopmentText],
   );
 
   const chatItems = useMemo<CommandItem[]>(

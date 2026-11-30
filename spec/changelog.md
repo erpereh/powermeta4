@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-11-30 - Informes y relación de informes/conceptos en DEBUG
+
+- Acciones → Vistas incorpora Informes (`/tools/views/informes`) y Relación
+  de informes/conceptos (`/tools/views/relacion-informes-conceptos`). Ambas
+  comparten un selector de informes ficticios que distingue cada registro
+  por sociedad, empresa e ID.
+- Informes permite editar la ficha y validar su vigencia. La relación permite
+  editar los conceptos y heredar los que faltan de otro informe. Guardar
+  conserva los cambios en memoria durante la visita. Cambiar informe pide
+  confirmación si hay cambios pendientes.
+- Flujos verificados en Chromium con DEBUG, teclado, temas claro y oscuro
+  y anchos de 320, 390, 768, 1024 y 1440 px. Las pruebas automatizadas
+  comprueban el acceso restringido y el reinicio al cambiar de empresa.
+- Typecheck, build y revisión del diff correctos. La suite aprobó 1.868
+  pruebas y omitió dos. El lint global mantiene nueve avisos y 748 archivos
+  con formato pendiente. El código modificado pasa la comprobación dirigida.
+
 ## 2026-11-30 - Vista de usuarios de aplicación
 
 - Acciones → Vistas incorpora Usuarios de aplicación después de

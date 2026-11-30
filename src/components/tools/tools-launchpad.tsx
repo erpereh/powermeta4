@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { PowermetaLogo } from "@/components/branding/powermeta-logo";
 import { HoverList, SidebarToggle, Surface, Switch } from "@/components/system";
 import { recordToolVisitAction } from "@/app/actions/workspace";
-import { TOOL_REGISTRY } from "@/lib/tools/registry";
+import { isToolVisible, TOOL_REGISTRY } from "@/lib/tools/registry";
 import { hydrateWorkspaceStore, useWorkspaceStore } from "@/stores/use-workspace-store";
 import { createClientMutationId } from "@/lib/client-mutation-id";
 import { ToolCard } from "@/components/tools/tool-card";
@@ -17,6 +17,7 @@ import { useDevelopmentText } from "@/hooks/use-development-text";
 export function ToolsLaunchpad() {
   const [hideDevelopmentText] = useDevelopmentText();
   const activeCompanyId = useWorkspaceStore((state) => state.activeCompanyId);
+  const debugSession = useWorkspaceStore((state) => state.auth?.mode === "debug");
   const workspace = useWorkspaceStore((state) =>
     state.activeCompanyId ? state.workspaces[state.activeCompanyId] : undefined,
   );
@@ -30,10 +31,11 @@ export function ToolsLaunchpad() {
     () =>
       TOOL_REGISTRY.filter(
         (tool) =>
+          isToolVisible(tool, debugSession) &&
           (moduleFilter === "all" || tool.moduleId === moduleFilter) &&
           (!showOnlyAvailable || tool.implemented),
       ),
-    [moduleFilter, showOnlyAvailable],
+    [debugSession, moduleFilter, showOnlyAvailable],
   );
 
   const handleToolVisit = (toolId: string) => {
@@ -105,7 +107,10 @@ export function ToolsLaunchpad() {
           </Surface>
         </div>
 
-        <ToolsRecentActivity recentTools={workspace?.recentTools ?? []} />
+        <ToolsRecentActivity
+          recentTools={workspace?.recentTools ?? []}
+          debugSession={debugSession}
+        />
 
         <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
           {feedback}

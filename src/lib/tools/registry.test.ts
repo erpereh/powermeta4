@@ -22,7 +22,7 @@ describe("tool registry", () => {
       "processes",
       "views",
     ]);
-    expect(TOOL_MODULES.map((module) => module.tools.length)).toEqual([5, 4, 4, 9, 4, 3]);
+    expect(TOOL_MODULES.map((module) => module.tools.length)).toEqual([5, 4, 4, 9, 4, 5]);
   });
 
   it("keeps action IDs, prompts and icons configured", () => {
@@ -61,6 +61,8 @@ describe("tool registry", () => {
       "Quiero abrir la vista Impersonarse",
       "Quiero abrir Mantenimiento de usuarios",
       "Quiero abrir Usuarios de aplicación",
+      "Quiero abrir la vista Informes",
+      "Quiero abrir Relación de informes/conceptos",
     ]);
   });
 
@@ -259,5 +261,25 @@ describe("tool registry", () => {
       implemented: true,
     });
     expect(localViews.every(isToolRouteNavigable)).toBe(true);
+  });
+
+  it("shows report views after the existing Vistas only in DEBUG", () => {
+    expect(searchTools("vistas").tools.map(({ id }) => id)).toEqual([
+      "views.impersonate",
+      "views.user-maintenance",
+      "views.application-users",
+    ]);
+    expect(searchTools("vistas", true).tools.slice(-2)).toMatchObject([
+      { name: "Informes", route: "/tools/views/informes", debugOnly: true },
+      {
+        name: "Relación de informes/conceptos",
+        route: "/tools/views/relacion-informes-conceptos",
+        debugOnly: true,
+      },
+    ]);
+    expect(searchTools("heredar conceptos").tools).toEqual([]);
+    expect(searchTools("heredar conceptos", true).tools.map(({ id }) => id)).toEqual([
+      "views.report-concepts",
+    ]);
   });
 });

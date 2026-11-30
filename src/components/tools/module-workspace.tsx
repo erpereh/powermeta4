@@ -22,7 +22,7 @@ import {
 import { recordToolVisitAction } from "@/app/actions/workspace";
 import { ToolCard } from "@/components/tools/tool-card";
 import { MODULE_TONES } from "@/lib/theme/icon-tones";
-import { TOOL_ICONS, type ToolModuleDefinition } from "@/lib/tools/registry";
+import { isToolVisible, TOOL_ICONS, type ToolModuleDefinition } from "@/lib/tools/registry";
 import { hydrateWorkspaceStore, useWorkspaceStore } from "@/stores/use-workspace-store";
 import { createClientMutationId } from "@/lib/client-mutation-id";
 import { getWorkspaceScopeLabel } from "@/lib/workspaces/scope-label";
@@ -37,7 +37,8 @@ export function ModuleWorkspace({ module }: { module: ToolModuleDefinition }) {
   const [feedback, setFeedback] = useState("");
   const ModuleIcon = TOOL_ICONS[module.icon];
   const headingId = `${module.id}-actions-heading`;
-  const available = module.tools.filter((tool) => tool.implemented).length;
+  const tools = module.tools.filter((tool) => isToolVisible(tool, auth?.mode === "debug"));
+  const available = tools.filter((tool) => tool.implemented).length;
 
   const handleToolVisit = (toolId: string) => {
     if (!activeCompanyId) return;
@@ -95,7 +96,7 @@ export function ModuleWorkspace({ module }: { module: ToolModuleDefinition }) {
         <Section title="Acciones disponibles" headingId={headingId}>
           <Surface flush className="p-1.5">
             <HoverList aria-labelledby={headingId}>
-              {module.tools.map((tool) => (
+              {tools.map((tool) => (
                 <li key={tool.id}>
                   <ToolCard
                     tool={tool}
@@ -117,7 +118,7 @@ export function ModuleWorkspace({ module }: { module: ToolModuleDefinition }) {
                 {
                   id: "available",
                   label: "Acciones disponibles",
-                  value: `${available} de ${module.tools.length}`,
+                  value: `${available} de ${tools.length}`,
                   icon: ListChecks,
                 },
                 { id: "erp", label: "Conexión ERP", value: "Pendiente", icon: PlugZap },

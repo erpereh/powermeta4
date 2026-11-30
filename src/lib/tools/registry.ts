@@ -79,6 +79,7 @@ export type ToolDefinition = {
   aiPrompt: string;
   implemented: boolean;
   permissions: readonly string[];
+  debugOnly?: true;
 };
 
 export type ToolModuleDefinition = {
@@ -573,6 +574,30 @@ export const TOOL_MODULES = [
         aiPrompt: "Quiero abrir Usuarios de aplicación",
         implemented: true,
       }),
+      tool({
+        id: "views.report-catalog",
+        moduleId: "views",
+        name: "Informes",
+        description: "Consulta y edita el catálogo de informes de ejemplo.",
+        route: "/tools/views/informes",
+        icon: "reports",
+        keywords: ["catálogo", "plantillas", "vigencia"],
+        aiPrompt: "Quiero abrir la vista Informes",
+        implemented: true,
+        debugOnly: true,
+      }),
+      tool({
+        id: "views.report-concepts",
+        moduleId: "views",
+        name: "Relación de informes/conceptos",
+        description: "Edita y hereda las asociaciones de conceptos de ejemplo.",
+        route: "/tools/views/relacion-informes-conceptos",
+        icon: "report-search",
+        keywords: ["conceptos", "asociación", "heredar", "grupos", "P/R"],
+        aiPrompt: "Quiero abrir Relación de informes/conceptos",
+        implemented: true,
+        debugOnly: true,
+      }),
     ],
   },
 ] as const satisfies readonly ToolModuleDefinition[];
@@ -644,10 +669,14 @@ export const getToolModule = (moduleId: string) =>
 
 export const getModuleTools = (moduleId: ToolModuleId) => getToolModule(moduleId)?.tools ?? [];
 
-export const searchTools = (query: string) => {
+export const isToolVisible = (tool: ToolDefinition, debugSession: boolean) =>
+  !tool.debugOnly || debugSession;
+
+export const searchTools = (query: string, debugSession = false) => {
+  const visibleTools = TOOL_REGISTRY.filter((tool) => isToolVisible(tool, debugSession));
   const normalizedQuery = normalize(query.trim());
   if (!normalizedQuery) {
-    return { modules: TOOL_MODULES, tools: TOOL_REGISTRY };
+    return { modules: TOOL_MODULES, tools: visibleTools };
   }
 
   const terms = normalizedQuery.split(/\s+/).filter(Boolean);
@@ -656,7 +685,7 @@ export const searchTools = (query: string) => {
     return terms.every((term) => searchableText.includes(term));
   };
 
-  const tools = TOOL_REGISTRY.filter((tool) => {
+  const tools = visibleTools.filter((tool) => {
     const module = getToolModule(tool.moduleId);
     const moduleName = module?.name ?? "";
     return matches([tool.name, tool.description, moduleName, ...tool.keywords]);

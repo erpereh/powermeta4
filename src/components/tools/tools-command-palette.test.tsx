@@ -33,6 +33,18 @@ beforeEach(() => {
 });
 
 describe("tools command palette", () => {
+  it("includes the report demos only for a DEBUG session", () => {
+    const actions = { onSelectTool: vi.fn(), onUnavailable: vi.fn() };
+    expect(createToolsCommandItems(actions).map(({ id }) => id)).not.toContain(
+      "views.report-catalog",
+    );
+    const debugItems = createToolsCommandItems({ ...actions, debugSession: true });
+    expect(debugItems.slice(-2).map(({ id }) => id)).toEqual([
+      "views.report-catalog",
+      "views.report-concepts",
+    ]);
+  });
+
   it("searches Acciones ERP and excludes Registro Retributivo", async () => {
     const user = userEvent.setup();
     const items = createToolsCommandItems({
