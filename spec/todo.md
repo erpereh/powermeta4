@@ -1,5 +1,14 @@
 # powermeta4 - estado de tareas
 
+## Sincronización de ramas — 2026-11-30
+
+- [x] Confirmar que `main` y `davidev` son ancestros de `salvadev` y que el
+      avance directo de ambas se admite en la simulación del push atómico.
+- [x] Completar con `changeReason` los datos de prueba del formulario de alta.
+      Pasaron el typecheck, el build y 1.838 pruebas, con dos omitidas.
+- [x] Comprobar que el SHA-256 del puntero LFS coincide con el ZIP del RAG
+      disponible en GitHub.
+
 ## Distribución del RAG para nuevas instalaciones — 2026-11-30
 
 - [x] Preparar `data/powermeta4-rag.zip` para Git LFS y cotejar el puntero con

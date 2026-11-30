@@ -41,6 +41,7 @@ const state = {
     workLocation: options("WORK_LOCATION_TEST"),
     category: options("CATEGORY_TEST"),
     startReason: options("REASON_TEST"),
+    changeReason: [],
     structure: options("STRUCTURE_TEST"),
     functionalWorkCenter: options("CENTER_TEST"),
     currency: options("CUR_TEST"),

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-30 - Validación para sincronizar las ramas
+
+- La prueba del formulario de alta ya incluye el catálogo `changeReason`,
+  exigido por el tipo compartido con el plan de cambio de puesto.
+- `main` y `davidev` admiten un avance directo desde `salvadev`. Se verificó
+  el ZIP del RAG en GitHub contra el puntero Git LFS.
+- Pasaron `npm run typecheck`, `npm run build` y `git diff --check`.
+  `npm test` completó 1.838 pruebas aprobadas y dos omitidas en 240 archivos.
+  `npm run lint` sigue señalando problemas de formato en 748 archivos.
+
 ## 2026-11-30 - Paquete del RAG en Git LFS
 
 - El ZIP del índice validado se distribuye mediante Git LFS en
