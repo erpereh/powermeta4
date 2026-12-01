@@ -209,6 +209,20 @@ describe("POST /api/chat/run", () => {
     expect(JSON.stringify(mocks.streamResponse.mock.calls)).not.toMatch(/90001|123 EUR/);
   });
 
+  it("asks for the person instead of claiming a payroll lookup in the local fallback", async () => {
+    mocks.getConversation.mockResolvedValue(
+      chat([
+        message("user-1", "user", null, "Consulta una nómina de octubre de 2026."),
+        message("assistant-target", "assistant", "user-1", ""),
+      ]),
+    );
+
+    const response = await POST(request(validBody));
+    expect(await response.text()).toContain("¿De quién quieres consultar la nómina?");
+    expect(mocks.setMessageSources).not.toHaveBeenCalled();
+    expect(mocks.streamResponse).not.toHaveBeenCalled();
+  });
+
   it("rejects a request without a session and clears the invalid cookie", async () => {
     mocks.getCurrentAuthContext.mockResolvedValue(null);
 

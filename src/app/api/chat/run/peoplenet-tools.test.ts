@@ -508,6 +508,33 @@ describe("Function Calling de PeopleNet con fixtures DEBUG", () => {
     expect(callSources(id)).toHaveLength(0);
   });
 
+  it("entrega al planificador la pregunta documental anterior de la misma rama", async () => {
+    const first = "¿Cómo se configura una plantilla de consulta de nómina en PeopleNet?";
+    const followup = "¿Y qué tipos de cálculo se pueden seleccionar?";
+    const previous = start(first, "previo");
+    transcript[1].status = "complete";
+    const id = start(followup, "assistant", previous);
+    const fetch = stubProvider(({ messages }, round) => {
+      if (round !== 0) return reply(undefined, "GENERAL");
+      expect(messages.slice(-2)).toEqual([
+        { role: "user", content: first },
+        { role: "user", content: followup },
+      ]);
+      return reply([
+        call("m", "consultar_manual", {
+          pregunta: "Tipos de cálculo de la plantilla de consulta de nómina",
+        }),
+      ]);
+    });
+
+    expect(await answer(id)).toContain("No tengo información suficiente");
+    expect(fetch).toHaveBeenCalled();
+    expect(fake.manuals).toHaveBeenCalledWith(
+      "Tipos de cálculo de la plantilla de consulta de nómina",
+      expect.any(Object),
+    );
+  });
+
   it("combina una captura y un XLSX con el manual y la lectura de PeopleNet", async () => {
     const id = start(
       "Usa los datos de los adjuntos para consultar el recibo y explicar su campo en el manual.",

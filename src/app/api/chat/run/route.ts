@@ -366,6 +366,7 @@ export async function POST(request: Request) {
               continuesPeopleNet && last?.needsInput && branch.at(-2)?.id === last.messageId
                 ? users.find(({ id }) => id === branch.at(-2)?.parentMessageId)
                 : undefined;
+            const previousQuestion = users.at(-2);
             planned = true;
             const plannerFiles =
               visuals.images.length && refs.length ? await loadFiles() : undefined;
@@ -378,6 +379,10 @@ export async function POST(request: Request) {
               input: latestInput,
               previous,
               pendingQuestion: pending ? textContent(pending.content) : undefined,
+              previousQuestion:
+                previousQuestion && publicIds.has(previousQuestion.id)
+                  ? textContent(previousQuestion.content)
+                  : undefined,
               attachments: refs.map(({ name }) => name),
               attachmentText: plannerFiles?.items.length
                 ? buildChatContext([], plannerFiles.items, plannerFiles.omitted)
@@ -549,6 +554,18 @@ export async function POST(request: Request) {
         // contradicen a un planificador que ya decidió conversar.
         if (turn.kind !== "general" && (!planned || turn.kind === "query")) {
           if (turn.kind === "query") {
+            if (turn.query.action === "payroll.consult" && !turn.query.person) {
+              send({
+                type: "content",
+                content: [
+                  {
+                    type: "text",
+                    text: "¿De quién quieres consultar la nómina? Indica la matrícula, el nombre o si se trata de ti.",
+                  },
+                ],
+              });
+              return;
+            }
             const sources: ChatSource[] = [
               { kind: "peoplenet", id: turn.query.action, name: "PeopleNet" },
             ];

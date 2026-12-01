@@ -1,8 +1,7 @@
 /**
  * Casos del banco de pruebas del chat. Cada caso es una rama completa: los
- * turnos se envían en orden y solo se evalúa el último. Las expectativas
- * describen el enrutado (documental, operativo o conversación) y nunca
- * importes concretos de personas.
+ * turnos se envían en orden y todos deben terminar con texto. Las expectativas
+ * del último turno describen el enrutado y el contenido esperado.
  */
 export type EvaluationCase = {
   id: string;
@@ -14,6 +13,45 @@ export type EvaluationCase = {
     contains?: string[];
   };
 };
+
+export type EvaluationTurn = {
+  text: string;
+  sources: string[];
+  errorCode?: string;
+};
+
+export function assessCase(evaluation: EvaluationCase, turns: readonly EvaluationTurn[]) {
+  const last = turns.at(-1);
+  const sources = last?.sources ?? [];
+  const kind = sources.some((source) => source.startsWith("peoplenet"))
+    ? "accion"
+    : sources.some((source) => source.startsWith("manual:") || source === "manual")
+      ? "manual"
+      : "general";
+  const failures = turns.flatMap((turn, index) => {
+    if (turn.errorCode) return [`turno ${index + 1}: ${turn.errorCode}`];
+    return turn.text.trim() ? [] : [`turno ${index + 1}: respuesta vacía`];
+  });
+  if (turns.length !== evaluation.inputs.length) {
+    failures.push(`se completaron ${turns.length} de ${evaluation.inputs.length} turnos`);
+  }
+  if (failures.length || !last) return { kind, failures };
+
+  const { expect } = evaluation;
+  if (expect.kind && expect.kind !== kind) failures.push(`tipo ${kind}, esperado ${expect.kind}`);
+  if (
+    expect.action &&
+    !sources.includes(`peoplenet-call:${expect.action}`) &&
+    !sources.includes(`peoplenet:${expect.action}`)
+  )
+    failures.push(`sin la acción ${expect.action} (${sources.join(", ") || "sin fuentes"})`);
+  if (expect.notAbstain && /No tengo información suficiente/i.test(last.text))
+    failures.push("se abstuvo");
+  for (const needle of expect.contains ?? []) {
+    if (!new RegExp(needle, "i").test(last.text)) failures.push(`falta ${needle}`);
+  }
+  return { kind, failures };
+}
 
 const EMPLOYEE = process.env.CHAT_EVALUATE_EMPLOYEE ?? "1683";
 
@@ -28,6 +66,14 @@ export const CASES: EvaluationCase[] = [
     id: "general.redaccion",
     inputs: ["Redacta un correo breve avisando del cierre de nómina de este mes."],
     expect: { kind: "general", notAbstain: true },
+  },
+  {
+    id: "general.seguimiento",
+    inputs: [
+      "Ten presente para esta conversación que el código del proyecto es TILO-407.",
+      "¿Qué código de proyecto te di? Responde solo con el código.",
+    ],
+    expect: { kind: "general", contains: ["^TILO-407\\s*$"] },
   },
 
   // --- Documental (manuales) ------------------------------------------------
@@ -58,6 +104,13 @@ export const CASES: EvaluationCase[] = [
     id: "manual.procedimiento",
     inputs: ["¿Cómo consulto una nómina en PeopleNet, paso a paso?"],
     expect: { kind: "manual", notAbstain: true },
+  },
+  {
+    id: "manual.insuficiente",
+    inputs: [
+      "Busca en el manual LN4 la sintaxis exacta de la función ZZ_QA_TILO_771 y sus parámetros.",
+    ],
+    expect: { contains: ["No tengo información suficiente"] },
   },
 
   // --- Operativo (acciones de Inicio) ---------------------------------------

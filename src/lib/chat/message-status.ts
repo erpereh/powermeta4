@@ -9,6 +9,8 @@ const ERROR_CODE_MESSAGES: Readonly<Record<string, string>> = {
   CHAT_AUTH_FAILED: "No se pudo autenticar con el proveedor de chat.",
   CHAT_MODEL_NOT_FOUND: "El modelo configurado no está disponible.",
   CHAT_RATE_LIMITED: "El proveedor de chat ha limitado las solicitudes.",
+  CHAT_SERVICE_UNAVAILABLE:
+    "El proveedor de chat está saturado ahora mismo. Inténtalo de nuevo en unos segundos.",
   CHAT_NETWORK_ERROR: "No se pudo conectar con el proveedor de chat.",
   CHAT_IMAGE_UNAVAILABLE:
     "No se pudieron analizar las imágenes. Puedes volver a generar la respuesta.",

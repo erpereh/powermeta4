@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createDpapiAdapter } from "@/lib/security/dpapi";
-import { createMeta4Client } from "@/lib/meta4/client";
+import { createMeta4Client, type Meta4Client } from "@/lib/meta4/client";
 import { getDatabase } from "@/server/database/client";
 import { createMeta4UserProfileRepository } from "@/server/database/repositories/meta4-user-profile-repository";
 
@@ -24,11 +24,16 @@ export const getAuthService = (): AuthService => {
     globalForAuth.__powermeta4AuthDatabase !== database
   ) {
     const dpapi = createDpapiAdapter();
+    let meta4: Meta4Client | undefined;
+    const soap = () => (meta4 ??= createMeta4Client());
     globalForAuth.__powermeta4AuthService = createAuthService({
       repository: createAuthRepository(database),
       profileRepository: createMeta4UserProfileRepository(database, dpapi),
       dpapi,
-      soap: createMeta4Client(),
+      soap: {
+        login: (username, password) => soap().login(username, password),
+        retrieveM4Session: (refreshSessionId) => soap().retrieveM4Session(refreshSessionId),
+      },
       logProfileLookup: safeProfileLookupLog,
     });
     globalForAuth.__powermeta4AuthDatabase = database;

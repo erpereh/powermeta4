@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-01 - Evaluación del chat con IA
+
+- DEBUG puede iniciar y resolver sesiones locales sin configurar Meta4.
+  La inicialización del cliente SOAP se pospone hasta que una operación
+  Meta4 la requiere.
+- El planificador recibe la pregunta anterior de la misma rama si pertenece
+  al historial conversacional. La redacción acota los ejemplos LN4 a la
+  evidencia recuperada, indica el resultado de un cálculo incluso si es
+  cero y dirige las solicitudes de alta al formulario de Inicio.
+- La consulta local de nómina pide identificar a la persona si falta el
+  filtro. Los mensajes fallidos conservan el código de saturación temporal
+  del proveedor.
+- `chat:evaluate` comprueba errores y respuestas vacías en todos los turnos,
+  devuelve un código de salida distinto de cero cuando falla un caso y
+  limpia las conversaciones de prueba incluso tras un error.
+- Las respuestas observadas con el modelo real y los pasos manuales para
+  PeopleNet están en [Pruebas del chat](../docs/pruebas-chat-ia.md). La cuota
+  diaria de OpenRouter se agotó durante la repetición. La recarga, las ramas,
+  la cancelación y la recuperación de errores se comprobaron con un
+  proveedor controlado.
+- Pasaron typecheck, build y 1.883 pruebas en 252 archivos, con dos
+  omitidas. El lint global conserva el formato pendiente en 741 archivos.
+
 ## 2026-11-30 - Galería de imágenes del chat
 
 - Las imágenes se muestran en una fila de miniaturas cuadradas separada del

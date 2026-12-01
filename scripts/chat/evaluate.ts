@@ -1,10 +1,11 @@
 /**
- * Banco de pruebas del chat contra el servidor de desarrollo y una sesión
- * Meta4 real. Crea la conversación y los mensajes en SQLite, llama a
+ * Banco de pruebas del chat contra el servidor de desarrollo con una sesión
+ * Meta4 o DEBUG. Crea la conversación y los mensajes en SQLite, llama a
  * `POST /api/chat/run` con la cookie de sesión y muestra el texto, las fuentes
  * y la acción elegida. Solo imprime metadatos y el texto de la respuesta.
  *
  *   npm run chat:evaluate -- [--base http://localhost:3000] [--case <id>]
+ *   npm run chat:evaluate -- --debug --case general
  *   npm run chat:evaluate -- --ask "PeopleNet: nómina de la matrícula 1683 de marzo de 2025"
  */
 import { randomUUID } from "node:crypto";
@@ -20,13 +21,10 @@ import {
   SESSION_DURATION_SECONDS,
 } from "../../src/lib/auth/token";
 import { closeDatabase, getDatabase } from "../../src/server/database/client";
-import { CASES, type EvaluationCase } from "./cases";
+import { assessCase, CASES, type EvaluationCase, type EvaluationTurn } from "./cases";
 
-type Turn = {
-  text: string;
-  sources: string[];
+type Turn = EvaluationTurn & {
   cards: { action: string; id: string }[];
-  errorCode?: string;
 };
 
 const sessionFile = join(process.env.POWERMETA4_DATA_DIR ?? "data", "temp", "chat-evaluate.json");
@@ -80,6 +78,14 @@ function adoptBrowserSession(): { sessionNonce: string; companyId: string } | un
 
 async function resolveSession(): Promise<{ sessionNonce: string; companyId: string }> {
   const service = getAuthService();
+  if (process.argv.includes("--debug")) {
+    const { sessionNonce } = await service.debugLogin();
+    const company = getDatabase()
+      .prepare("SELECT value_json FROM app_settings WHERE key = 'activeCompanyId'")
+      .get() as { value_json: string } | undefined;
+    if (!company) throw new Error("No hay empresa activa en la base local.");
+    return { sessionNonce, companyId: JSON.parse(company.value_json) as string };
+  }
   try {
     const cached = JSON.parse(readFileSync(sessionFile, "utf8")) as {
       sessionNonce: string;
@@ -91,14 +97,6 @@ async function resolveSession(): Promise<{ sessionNonce: string; companyId: stri
   }
   const adopted = adoptBrowserSession();
   if (adopted) return store(adopted);
-  if (process.argv.includes("--debug")) {
-    const { sessionNonce } = await service.debugLogin();
-    const company = getDatabase()
-      .prepare("SELECT value_json FROM app_settings WHERE key = 'activeCompanyId'")
-      .get() as { value_json: string } | undefined;
-    if (!company) throw new Error("No hay empresa activa en la base local.");
-    return store({ sessionNonce, companyId: JSON.parse(company.value_json) as string });
-  }
   const credentials = getQuickLoginCredentials();
   if (!credentials)
     throw new Error(
@@ -210,10 +208,10 @@ async function runTurn(
       };
       if (event.type === "content") turn.text = event.content?.[0]?.text ?? "";
       if (event.type === "sources") {
-        turn.sources = (event.sources ?? []).map(
-          (source) =>
-            `${source.kind}${source.action ? `:${source.action}` : ""}${source.page ? `:p${source.page}` : ""}`,
-        );
+        turn.sources = (event.sources ?? []).map((source) => {
+          const action = source.kind === "peoplenet" ? source.id : source.action;
+          return `${source.kind}${action ? `:${action}` : ""}${source.page ? `:p${source.page}` : ""}`;
+        });
         turn.cards = (event.sources ?? []).flatMap((source) =>
           source.kind === "peoplenet-call" && source.action
             ? [{ action: source.action, id: source.id }]
@@ -243,7 +241,7 @@ async function runTurn(
     .prepare("UPDATE messages SET content_json = ?, status = ?, sequence = 2 WHERE id = ?")
     .run(
       JSON.stringify(content),
-      turn.errorCode ? "failed" : "complete",
+      turn.errorCode || !turn.text.trim() ? "failed" : "complete",
       assistantMessageId,
     );
   return { turn, assistantMessageId };
@@ -254,41 +252,40 @@ async function runCase(
   evaluation: EvaluationCase,
 ): Promise<boolean> {
   const conversationId = createConversation(session.companyId);
+  try {
+    return await evaluateConversation(session, conversationId, evaluation);
+  } finally {
+    deleteConversation(conversationId);
+  }
+}
+
+async function evaluateConversation(
+  session: { sessionNonce: string; companyId: string },
+  conversationId: string,
+  evaluation: EvaluationCase,
+): Promise<boolean> {
   let parent: string | null = null;
   const turns: Turn[] = [];
   for (const input of evaluation.inputs) {
     let attempt = await runTurn(session, conversationId, parent, input);
     // El proveedor limita las ráfagas: un 429 no es un fallo del chat.
     for (let retry = 0; retry < 2 && attempt.turn.errorCode === "CHAT_RATE_LIMITED"; retry += 1) {
+      console.log(`  ~ ${evaluation.id}: CHAT_RATE_LIMITED, reintento ${retry + 1}/2`);
       await wait(pace * 4);
       attempt = await runTurn(session, conversationId, parent, input);
     }
     parent = attempt.assistantMessageId;
     turns.push(attempt.turn);
+    if (attempt.turn.errorCode || !attempt.turn.text.trim()) break;
     await wait(pace);
   }
   const last = turns.at(-1);
-  const sources = last?.sources ?? [];
-  const expectation = evaluation.expect;
-  const kind = sources.some((source) => source.startsWith("peoplenet"))
-    ? "accion"
-    : sources.some((source) => source.startsWith("manual"))
-      ? "manual"
-      : "general";
-  const failures: string[] = [];
-  if (expectation.kind && expectation.kind !== kind)
-    failures.push(`tipo ${kind}, esperado ${expectation.kind}`);
-  if (expectation.action && !sources.some((source) => source.includes(expectation.action ?? "")))
-    failures.push(`sin la acción ${expectation.action} (${sources.join(", ") || "sin fuentes"})`);
-  if (expectation.notAbstain && /No tengo información suficiente/i.test(last?.text ?? ""))
-    failures.push("se abstuvo");
-  if (expectation.contains?.some((needle) => !new RegExp(needle, "i").test(last?.text ?? "")))
-    failures.push(`falta ${expectation.contains.join(" / ")}`);
+  const { kind, failures } = assessCase(evaluation, turns);
   console.log(`\n### ${evaluation.id} [${failures.length ? "FALLA" : "ok"}] ${kind}`);
-  for (const [index, input] of evaluation.inputs.entries()) {
-    console.log(`  > ${input}`);
-    console.log(`  < ${(turns[index]?.text ?? "").replace(/\n+/g, " ").slice(0, 400)}`);
-    if (turns[index]?.sources.length) console.log(`    fuentes: ${turns[index].sources.join(", ")}`);
+  for (const [index, turn] of turns.entries()) {
+    console.log(`  > ${evaluation.inputs[index]}`);
+    console.log(`  < ${turn.text.replace(/\n+/g, " ")}`);
+    if (turn.sources.length) console.log(`    fuentes: ${turn.sources.join(", ")}`);
   }
   for (const failure of failures) console.log(`  ! ${failure}`);
   // Detalle de cada tarjeta: lo que el usuario ve bajo la respuesta.
@@ -319,13 +316,10 @@ async function runCase(
       `    tarjeta ${card.action}: total=${data.total ?? "?"}${figures ? ` · ${figures}` : ""}${data.message ? ` · ${data.message}` : ""}`,
     );
   }
-  deleteConversation(conversationId);
   return failures.length === 0;
 }
 
 async function main() {
-  const session = await resolveSession();
-  console.log(`Sesión lista para la empresa ${session.companyId.slice(0, 8)}…`);
   const ask = argument("ask");
   const only = argument("case");
   const selected: EvaluationCase[] = ask
@@ -333,15 +327,21 @@ async function main() {
     : only
       ? CASES.filter((item) => item.id === only || item.id.startsWith(only))
       : CASES;
+  if (!selected.length) throw new Error(`No hay casos que coincidan con «${only}».`);
+  const session = await resolveSession();
+  console.log(`Sesión lista para la empresa ${session.companyId.slice(0, 8)}…`);
   let passed = 0;
   for (const evaluation of selected) {
     try {
       if (await runCase(session, evaluation)) passed += 1;
     } catch (error) {
-      console.log(`\n### ${evaluation.id} [ERROR] ${(error as Error).message}`);
+      console.log(
+        `\n### ${evaluation.id} [ERROR] ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
   console.log(`\n${passed}/${selected.length} casos correctos`);
+  if (passed !== selected.length) process.exitCode = 1;
 }
 
 main()

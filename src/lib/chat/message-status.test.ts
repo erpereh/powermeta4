@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_ASSISTANT_ERROR_MESSAGE,
   assistantErrorText,
+  getCaughtErrorCode,
   getCaughtErrorMessage,
   inferFailedErrorCode,
   toAssistantUiMessageStatus,
@@ -70,6 +71,21 @@ describe("assistant message statuses", () => {
     expect(inferFailedErrorCode(getCaughtErrorMessage(new Error("fallo del chat")))).toBe(
       "CHAT_INVALID_RESPONSE",
     );
+  });
+
+  it("preserves temporary provider unavailability after the message is reloaded", () => {
+    const error = Object.assign(new Error("detalle del proveedor"), {
+      code: "CHAT_SERVICE_UNAVAILABLE",
+    });
+
+    expect(getCaughtErrorCode(error)).toBe("CHAT_SERVICE_UNAVAILABLE");
+    const message = getCaughtErrorMessage(error);
+    expect(inferFailedErrorCode(message)).toBe("CHAT_SERVICE_UNAVAILABLE");
+    expect(toAssistantUiMessageStatus("failed", error.code)).toEqual({
+      type: "incomplete",
+      reason: "error",
+      error: message,
+    });
   });
 
   it("distinguishes cancellation from generation failure", () => {

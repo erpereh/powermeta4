@@ -1,5 +1,28 @@
 # powermeta4 - estado de tareas
 
+## Evaluación del chat con IA — 2026-12-01
+
+- [x] Probar desde el navegador la conversación, el seguimiento, los manuales,
+      los adjuntos, la visión y las lecturas encadenadas con el modelo
+      configurado y las muestras DEBUG.
+- [x] Corregir el login DEBUG sin configuración Meta4, el contexto del
+      seguimiento documental, las instrucciones de ejemplos LN4 y
+      comparaciones, y la indicación del formulario de alta.
+- [x] Pedir la persona en una consulta local de nómina sin matrícula o nombre.
+      Conservar el error de saturación del proveedor al recargar.
+- [x] Hacer que `chat:evaluate` falle si hay un error o una respuesta vacía
+      en cualquier turno. Verificar los códigos de salida con respuestas
+      controladas.
+- [x] Confirmar con un proveedor controlado la recarga, las ramas, los
+      adjuntos, la cancelación y la regeneración tras un fallo.
+- [x] Ejecutar typecheck, build y la suite completa. Pasaron 1.883 pruebas
+      y se omitieron dos. El lint global sigue señalando el formato
+      pendiente en 741 archivos.
+- [ ] Repetir con el modelo real los casos de LN4, seguimiento, comparación
+      y alta. OpenRouter agotó la cuota diaria durante la repetición.
+- [ ] Ejecutar las siete lecturas reales y sus seguimientos en la VM con
+      [la guía de pruebas manuales](../docs/pruebas-chat-ia.md).
+
 ## Galería de imágenes del chat — 2026-11-30
 
 - [x] Mostrar miniaturas cuadradas encima del compositor, del editor y del
