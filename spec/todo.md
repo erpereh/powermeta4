@@ -58,8 +58,13 @@
       releer la cuenta el valor sigue como estaba. La validación rechaza dos
       campos imposibles antes de llegar a la base, y «Grabar» responde que está
       desactivada mientras el servidor esté en ensayo.
-- [ ] Sin probar todavía: la grabación con `META4_APP_USER_MODE=directo`. Hace
-      falta decidir con qué cuenta de prenómina se prueba.
+- [x] Grabación real probada el 2026-12-01 con `META4_APP_USER_MODE=directo`
+      pasado solo a esa ejecución, sin tocar `.env.local`: sobre la cuenta de
+      aplicación del propio usuario de la sesión y solo su comentario. El
+      `UPDATE` afectó a una fila, se confirmó, una relectura posterior devolvió
+      el valor nuevo, y un segundo cambio lo dejó como estaba. La fila quedó
+      sellada con usuario, rol y fecha, como hace la LDB. La base es prenómina,
+      que se recopia de producción cada día.
 - [ ] Siguen fuera, por falta de sus reglas LN4: `LOCK_UNLOCK_USER` y
       `SAVE_FORBID_PORTAL_LOGIN`. La contraseña no se podrá editar nunca desde
       aquí: la cifra Meta4.

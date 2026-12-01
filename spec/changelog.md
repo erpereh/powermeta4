@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-01 - Primera grabación real de «Usuarios de aplicación»
+
+- Probado el camino completo de escritura con `META4_APP_USER_MODE=directo`
+  pasado solo a esa ejecución: el `UPDATE` afectó a una fila, se confirmó y una
+  relectura devolvió el valor nuevo. Un segundo cambio devolvió la ficha a su
+  estado anterior.
+- La fila quedó sellada con el usuario, el rol y la fecha de la modificación,
+  que es lo único que registra el cambio: `M4RSC_APPUSER` no tiene auditoría.
+- Se hizo sobre la cuenta de aplicación del propio usuario de la sesión y solo
+  sobre su comentario. El servidor de desarrollo sigue en modo ensayo: el flag
+  no se tocó en `.env.local`.
+
 ## 2026-12-01 - «Impersonarse» se puede editar
 
 - El panel de PeopleNet pasa de consulta a formulario: los usuarios suplantados
