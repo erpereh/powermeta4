@@ -32,20 +32,29 @@ const RECORD: UserMaintenanceRecord = {
   ...IDENTITY,
   blocked: { active: false, raw: "0" },
   dates: { start: "2024-01-01", end: null },
-  defaultSociety: "CYC",
-  defaultProfileId: "ROL_A",
+  userType: "Person",
+  userTypeName: "Person",
+  society: null,
+  defaultSociety: { id: "CYC", name: "Atradius Crédito y Caución" },
+  defaultRole: { id: "ROL_A", name: "Rol A", profileId: "PERFIL_A" },
   comment: null,
+  maxSessions: "2",
+  inactivityReset: null,
+  roleTypeCode: null,
+  aliases: [],
+  logonForbidden: [],
   profiles: [
     {
       id: "ROL_A",
       name: "Rol A",
+      profileId: "PERFIL_A",
       categoryId: "CAT",
       categoryName: "Administrador",
       dates: { start: "2024-01-01", end: "2030-12-31" },
       societies: [
         {
           society: "CYC",
-          societyName: "Crédito y Caución",
+          societyName: "Atradius Crédito y Caución",
           dates: { start: "2024-01-01", end: "2030-12-31" },
         },
       ],
@@ -95,7 +104,9 @@ it("muestra la ficha real sin ningún control de guardado", async () => {
   expect(getMaintenance).toHaveBeenCalledWith("CUENTA.A");
   expect(await screen.findByRole("heading", { name: "Nombre Apellido" })).toBeTruthy();
   expect(screen.getByText("Administrador")).toBeTruthy();
-  expect(screen.getByText("Crédito y Caución · CYC")).toBeTruthy();
+  expect(screen.getAllByText("Atradius Crédito y Caución · CYC").length).toBeGreaterThan(0);
+  expect(screen.getByText("Sin alias")).toBeTruthy();
+  expect(screen.getByText("Sin tipos de conexión prohibidos")).toBeTruthy();
   expect(screen.getByText("Lecturas pendientes de confirmar")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Guardar" })).toBeNull();
   expect(screen.queryByRole("checkbox")).toBeNull();

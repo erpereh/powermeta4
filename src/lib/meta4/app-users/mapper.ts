@@ -1,16 +1,20 @@
-import { META4_SOCIETY_LEGAL_NAMES, isMeta4Society } from "@/lib/meta4/societies";
 import { buildFullName } from "@/lib/meta4/users/mapper";
 import { sqlText, type PortalSqlValue } from "@/lib/portal/peoplenet/query";
 
 import type {
   AppUserAccount,
   AppUserAlias,
+  AppUserConnection,
   AppUserDateRange,
   AppUserIdentity,
   AppUserIndicator,
+  AppUserLogonForbidden,
   AppUserProfile,
   AppUserProfileAccess,
   AppUserRoleRef,
+  AppUserRows,
+  AppUserSocietyRef,
+  ImpersonationTarget,
   UserMaintenanceRecord,
 } from "./types";
 
@@ -31,17 +35,22 @@ export type AppUserAliasRow = {
   readonly N_DOMAINESP: PortalSqlValue;
 };
 
-export type AppUserProfileRow = {
-  readonly ID_APP_ROLE: PortalSqlValue;
-  readonly ID_ORGANIZATION_US: PortalSqlValue;
-  readonly DT_START: PortalSqlValue;
-  readonly DT_END: PortalSqlValue;
-  readonly N_APP_ROLEESP: PortalSqlValue;
-  readonly ID_CATEGORY: PortalSqlValue;
-  readonly N_CATEGORYESP: PortalSqlValue;
+export type AppUserLogonForbiddenRow = {
+  readonly ID_LOGON_TYPE: PortalSqlValue;
+  readonly ID_CLIENT_TYPE_GROUP: PortalSqlValue;
 };
 
-/** Meta4 guarda los indicadores como varchar(1) o como numeric. */
+export type AppUserProfileRow = Readonly<Record<string, PortalSqlValue>>;
+
+export type ImpersonationTargetRow = AppUserIdentityRow & {
+  readonly ID_IMPERSONATE_USER: PortalSqlValue;
+  readonly ID_ORGANIZATION: PortalSqlValue;
+};
+
+/**
+ * Columnas booleanas de Meta4: `BOOL_STRING` guarda `'0'` o `'1'`,
+ * `CHK_F_BOOL` y `T_BOOL_0_1_NO_DEF` guardan 0 o 1 numéricos.
+ */
 const TRUE_VALUES: ReadonlySet<string> = new Set(["1", "Y", "S", "T", "TRUE"]);
 const FALSE_VALUES: ReadonlySet<string> = new Set(["0", "N", "F", "FALSE"]);
 
@@ -51,22 +60,38 @@ export const indicator = (value: PortalSqlValue | undefined): AppUserIndicator =
   const upper = raw.toUpperCase();
   if (TRUE_VALUES.has(upper)) return { active: true, raw };
   if (FALSE_VALUES.has(upper)) return { active: false, raw };
-  const numeric = Number(raw);
-  if (Number.isFinite(numeric)) return { active: numeric !== 0, raw };
   return { active: null, raw };
 };
 
-/** Cierto cuando el indicador trae un enumerado en lugar de un 0 o un 1. */
-export const isEnumeratedIndicator = ({ raw }: AppUserIndicator): boolean =>
-  raw !== null && raw !== "0" && raw !== "1";
+/** Columna que Meta4 tipa como número o enumerado: viaja tal cual. */
+export const code = (value: PortalSqlValue | undefined): string | null => sqlText(value ?? null);
+
+/** Marca de tiempo completa: `sqlText` recorta las fechas al día. */
+export const timestamp = (value: PortalSqlValue | undefined): string | null => {
+  if (value === null || value === undefined) return null;
+  if (value instanceof Date) return value.toISOString();
+  return sqlText(value);
+};
+
+/** Columna multiidioma: castellano y, si está vacío, inglés. */
+const localized = (
+  esp: PortalSqlValue | undefined,
+  eng: PortalSqlValue | undefined,
+): string | null => sqlText(esp ?? null) ?? sqlText(eng ?? null);
 
 const dateRange = (
   start: PortalSqlValue | undefined,
   end: PortalSqlValue | undefined,
 ): AppUserDateRange => ({ start: sqlText(start ?? null), end: sqlText(end ?? null) });
 
-const societyName = (society: string): string | null =>
-  isMeta4Society(society) ? META4_SOCIETY_LEGAL_NAMES[society] : null;
+const societyRef = (
+  id: PortalSqlValue | undefined,
+  esp: PortalSqlValue | undefined,
+  eng: PortalSqlValue | undefined,
+): AppUserSocietyRef | null => {
+  const value = sqlText(id ?? null);
+  return value === null ? null : { id: value, name: localized(esp, eng) };
+};
 
 export const mapIdentityRows = (
   rows: readonly AppUserIdentityRow[],
@@ -96,6 +121,40 @@ export const mapAliasRows = (rows: readonly AppUserAliasRow[]): readonly AppUser
     return [{ name, domainId: sqlText(row.ID_DOMAIN), domainName: sqlText(row.N_DOMAINESP) }];
   });
 
+export const mapLogonForbiddenRows = (
+  rows: readonly AppUserLogonForbiddenRow[],
+): readonly AppUserLogonForbidden[] =>
+  rows.map((row) => ({
+    logonType: code(row.ID_LOGON_TYPE),
+    clientTypeGroup: code(row.ID_CLIENT_TYPE_GROUP),
+  }));
+
+/** Usuarios autorizados a suplantar, con la persona de cada cuenta. */
+export const mapImpersonationTargets = (
+  rows: readonly ImpersonationTargetRow[],
+  society: string,
+): readonly ImpersonationTarget[] => {
+  const targets: ImpersonationTarget[] = [];
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const appUserId = sqlText(row.ID_IMPERSONATE_USER);
+    if (appUserId === null || seen.has(appUserId)) continue;
+    seen.add(appUserId);
+    targets.push({
+      appUserId,
+      displayName: sqlText(row.N_APP_USER),
+      personId: sqlText(row.ID_PERSON),
+      personName: buildFullName(
+        sqlText(row.NOMBRE) ?? "",
+        sqlText(row.APELLIDO_1) ?? "",
+        sqlText(row.APELLIDO_2) ?? "",
+      ),
+      inActiveSociety: sqlText(row.ID_ORGANIZATION) === society,
+    });
+  }
+  return targets;
+};
+
 /**
  * Perfiles de la cuenta. Hay una fila por perfil y sociedad: la vigencia del
  * perfil es el mínimo inicio y el máximo fin de sus accesos, y un fin vacío
@@ -107,6 +166,7 @@ export const mapProfileRows = (
 ): readonly AppUserProfile[] => {
   type Entry = {
     name: string | null;
+    profileId: string | null;
     categoryId: string | null;
     categoryName: string | null;
     societies: AppUserProfileAccess[];
@@ -117,16 +177,17 @@ export const mapProfileRows = (
     const id = sqlText(row.ID_APP_ROLE);
     if (id === null) continue;
     const entry: Entry = byRole.get(id) ?? {
-      name: sqlText(row.N_APP_ROLEESP),
+      name: localized(row.N_APP_ROLEESP, row.N_APP_ROLEENG),
+      profileId: sqlText(row.ID_PROFILE),
       categoryId: sqlText(row.ID_CATEGORY),
-      categoryName: sqlText(row.N_CATEGORYESP),
+      categoryName: localized(row.N_CATEGORYESP, row.N_CATEGORYENG),
       societies: [],
     };
     const society = sqlText(row.ID_ORGANIZATION_US);
     if (society !== null) {
       entry.societies.push({
         society,
-        societyName: societyName(society),
+        societyName: localized(row.NM_ORGANIZATIONESP, row.NM_ORGANIZATIONENG),
         dates: dateRange(row.DT_START, row.DT_END),
       });
     }
@@ -140,6 +201,7 @@ export const mapProfileRows = (
     return {
       id,
       name: entry.name,
+      profileId: entry.profileId,
       categoryId: entry.categoryId,
       categoryName: entry.categoryName,
       dates: {
@@ -154,59 +216,106 @@ export const mapProfileRows = (
   });
 };
 
-export const PENDING_USER_TYPE_NAME =
-  "El nombre del tipo de usuario: el catálogo de ID_USER_TYPE no está resuelto en el diccionario.";
-export const PENDING_ENUMERATED_INDICATORS =
-  "Los indicadores que muestran su código: SSO Web, doble factor y acceso al portal son enumerados en Meta4 y su equivalencia no está confirmada.";
 export const PENDING_ALIASES =
   "El alias de usuario: la lectura de M4RSC_USER_ALIAS no se ha podido completar.";
+export const PENDING_LOGON_FORBIDDEN =
+  "Los tipos de conexión prohibidos: la lectura de M4RSC_LOGON_TYPE_FORBIDDEN no se ha podido completar.";
 export const PENDING_PROFILE_COMMENT =
   "El comentario por perfil: M4RSC_APP_USR_ROLE no guarda comentario y su origen no está confirmado.";
+
+const defaultRoleRef = (row: AppUserAccountRow): AppUserRoleRef | null => {
+  const id = sqlText(row.ID_APP_ROLE_DEF);
+  if (id === null) return null;
+  return {
+    id,
+    name: localized(row.N_APP_ROLEESP, row.N_APP_ROLEENG),
+    profileId: sqlText(row.ID_PROFILE),
+  };
+};
+
+const connection = (
+  row: AppUserAccountRow,
+  keys: {
+    at: string;
+    rsm: string;
+    role: string;
+    attempts: string;
+    success: string;
+  },
+): AppUserConnection => ({
+  at: timestamp(row[keys.at]),
+  rsm: sqlText(row[keys.rsm]),
+  roleId: sqlText(row[keys.role]),
+  attempts: code(row[keys.attempts]),
+  success: indicator(row[keys.success]),
+});
 
 export const mapAccount = (
   identity: AppUserIdentity,
   row: AppUserAccountRow,
-  aliases: readonly AppUserAlias[] | null,
-  defaultRole: AppUserRoleRef | null,
+  aliases: AppUserRows<AppUserAlias>,
+  logonForbidden: AppUserRows<AppUserLogonForbidden>,
 ): AppUserAccount => {
-  const twoFactor = indicator(row.ID_VERIFICATION_METHOD);
-  const webSso = indicator(row.SSOWEB_TYPE);
-  const portalPasswordForbidden = indicator(row.LOGON_TYPES_FORBIDDEN);
-  const userType = sqlText(row.ID_USER_TYPE);
-
   const pending: string[] = [];
   if (aliases === null) pending.push(PENDING_ALIASES);
-  if (userType !== null) pending.push(PENDING_USER_TYPE_NAME);
-  if ([twoFactor, webSso, portalPasswordForbidden].some(isEnumeratedIndicator)) {
-    pending.push(PENDING_ENUMERATED_INDICATORS);
-  }
+  if (logonForbidden === null) pending.push(PENDING_LOGON_FORBIDDEN);
 
   return {
     ...identity,
     displayName: sqlText(row.N_APP_USER) ?? identity.displayName,
     dates: dateRange(row.DT_START, row.DT_END),
-    userType,
-    defaultRole,
-    defaultSociety: sqlText(row.ID_ORGANIZATION_DEF),
+    userType: sqlText(row.ID_USER_TYPE),
+    userTypeName: localized(row.N_USR_TYPEESP, row.N_USR_TYPEENG),
+    defaultRole: defaultRoleRef(row),
+    society: societyRef(row.ID_ORGANIZATION, row.NM_ORGANIZATIONESP, row.NM_ORGANIZATIONENG),
+    defaultSociety: societyRef(
+      row.ID_ORGANIZATION_DEF,
+      row.NM_ORGANIZATION_DEFESP,
+      row.NM_ORGANIZATION_DEFENG,
+    ),
     email: sqlText(row.USER_EMAIL),
     comment: sqlText(row.COMENT),
     authenticateByEmail: indicator(row.USE_EMAIL_AS_ID),
+    genericUser: indicator(row.IS_GENERIC_USER),
+    roleTypeCode: code(row.ID_ROL_TYPE),
+    hrInsightsLevel: sqlText(row.HR_INSIGHTS_AUTH_LEVEL),
     aliases,
     password: {
       expires: indicator(row.PWD_EXPIRED),
       expiryDate: sqlText(row.DATE_PWD_EXP),
-      periodDays: sqlText(row.EACH_DAYS_EXP),
-      noticeDays: sqlText(row.DAYS_TO_EXP),
-      twoFactor,
+      changedAt: sqlText(row.DATE_PWD_CHG),
+      periodDays: code(row.EACH_DAYS_EXP),
+      noticeDays: code(row.DAYS_TO_EXP),
       canChange: indicator(row.USR_CAN_CHG_PW),
+      verificationMethodCode: code(row.ID_VERIFICATION_METHOD),
     },
     access: {
       blocked: indicator(row.IS_LOCK),
-      webSso,
-      portalPasswordForbidden,
-      debuggerEnabled: indicator(row.DEBUGGER),
-      attempts: sqlText(row.TRY_CONECT),
       activated: indicator(row.ACTIVATION_CONSENT),
+      debuggerEnabled: indicator(row.DEBUGGER),
+      attempts: code(row.TRY_CONECT),
+      webAttempts: code(row.WTRY_CONNECT),
+      maxSessions: code(row.MAX_SESSIONS),
+      inactivityReset: sqlText(row.INACTIVITY_RESET),
+      webSsoTypeCode: code(row.SSOWEB_TYPE),
+      logonTypesForbiddenCode: code(row.LOGON_TYPES_FORBIDDEN),
+      logonForbidden,
+    },
+    connections: {
+      last: connection(row, {
+        at: "DATE_LAST_CON",
+        rsm: "ID_RSM_LAST_CON",
+        role: "ID_APP_RLE_LST_CN",
+        attempts: "TRY_CONCT_LST_CN",
+        success: "SUCCESS_LAST_CON",
+      }),
+      current: connection(row, {
+        at: "DATE_CON",
+        rsm: "ID_RSM_CON",
+        role: "ID_APP_ROLE_CON",
+        attempts: "TRY_CONNECT_CON",
+        success: "SUCCESS_CON",
+      }),
     },
     pending,
   };
@@ -216,14 +325,35 @@ export const mapMaintenance = (
   identity: AppUserIdentity,
   row: AppUserAccountRow,
   profiles: readonly AppUserProfile[],
-): UserMaintenanceRecord => ({
-  ...identity,
-  displayName: sqlText(row.N_APP_USER) ?? identity.displayName,
-  blocked: indicator(row.IS_LOCK),
-  dates: dateRange(row.DT_START, row.DT_END),
-  defaultSociety: sqlText(row.ID_ORGANIZATION_DEF),
-  defaultProfileId: sqlText(row.ID_APP_ROLE_DEF),
-  comment: sqlText(row.COMENT),
-  profiles,
-  pending: profiles.length > 0 ? [PENDING_PROFILE_COMMENT] : [],
-});
+  aliases: AppUserRows<AppUserAlias>,
+  logonForbidden: AppUserRows<AppUserLogonForbidden>,
+): UserMaintenanceRecord => {
+  const pending: string[] = [];
+  if (aliases === null) pending.push(PENDING_ALIASES);
+  if (logonForbidden === null) pending.push(PENDING_LOGON_FORBIDDEN);
+  if (profiles.length > 0) pending.push(PENDING_PROFILE_COMMENT);
+
+  return {
+    ...identity,
+    displayName: sqlText(row.N_APP_USER) ?? identity.displayName,
+    blocked: indicator(row.IS_LOCK),
+    dates: dateRange(row.DT_START, row.DT_END),
+    userType: sqlText(row.ID_USER_TYPE),
+    userTypeName: localized(row.N_USR_TYPEESP, row.N_USR_TYPEENG),
+    society: societyRef(row.ID_ORGANIZATION, row.NM_ORGANIZATIONESP, row.NM_ORGANIZATIONENG),
+    defaultSociety: societyRef(
+      row.ID_ORGANIZATION_DEF,
+      row.NM_ORGANIZATION_DEFESP,
+      row.NM_ORGANIZATION_DEFENG,
+    ),
+    defaultRole: defaultRoleRef(row),
+    comment: sqlText(row.COMENT),
+    maxSessions: code(row.MAX_SESSIONS),
+    inactivityReset: sqlText(row.INACTIVITY_RESET),
+    roleTypeCode: code(row.ID_ROL_TYPE),
+    profiles,
+    aliases,
+    logonForbidden,
+    pending,
+  };
+};

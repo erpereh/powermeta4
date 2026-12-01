@@ -1,10 +1,15 @@
 import type { Meta4Society } from "@/lib/meta4/societies";
 
 /**
- * Indicador administrativo de `M4RSC_APPUSER`. `active` es `null` cuando la
- * columna no trae valor: la ficha lo muestra como pendiente, nunca como «No».
- * `raw` conserva el valor leído porque algunas columnas son enumerados y no
- * booleanos (`SSOWEB_TYPE`, `ID_VERIFICATION_METHOD`, `LOGON_TYPES_FORBIDDEN`).
+ * Indicador booleano de `M4RSC_APPUSER`. Son las columnas que el diccionario
+ * tipa como booleanas (`BOOL_STRING`, `CHK_F_BOOL`, `T_BOOL_0_1_NO_DEF`).
+ * `active` es `null` cuando la columna no trae valor: la ficha lo muestra como
+ * pendiente, nunca como «No». `raw` conserva el valor leído.
+ *
+ * Las columnas que Meta4 tipa como número (`SSOWEB_TYPE`,
+ * `ID_VERIFICATION_METHOD`, `ID_ROL_TYPE`) o como enumerado
+ * (`LOGON_TYPES_FORBIDDEN`, tipo `LOGON_TYPES` con valores `0|1|2`) no son
+ * indicadores: viajan como código y la ficha muestra el código.
  */
 export type AppUserIndicator = {
   readonly active: boolean | null;
@@ -33,37 +38,77 @@ export type AppUserAlias = {
 export type AppUserRoleRef = {
   readonly id: string;
   readonly name: string | null;
+  /** `M4RSC_APPROLE.ID_PROFILE`: el perfil de seguridad del rol. */
+  readonly profileId: string | null;
 };
+
+/** Sociedad con su nombre en Meta4 (`M4RCH_ORGANIZATION`). */
+export type AppUserSocietyRef = {
+  readonly id: string;
+  readonly name: string | null;
+};
+
+/** Una conexión registrada en la cuenta: la última y la que está en curso. */
+export type AppUserConnection = {
+  readonly at: string | null;
+  readonly rsm: string | null;
+  readonly roleId: string | null;
+  readonly attempts: string | null;
+  readonly success: AppUserIndicator;
+};
+
+/** Tipo de conexión prohibido a la cuenta (`M4RSC_LOGON_TYPE_FORBIDDEN`). */
+export type AppUserLogonForbidden = {
+  readonly logonType: string | null;
+  readonly clientTypeGroup: string | null;
+};
+
+/**
+ * `null` cuando la lectura falló y la ficha debe decir «pendiente»; una lista
+ * vacía cuando PeopleNet devolvió cero filas.
+ */
+export type AppUserRows<Row> = readonly Row[] | null;
 
 /** Ficha de «Usuarios de aplicación», solo lectura. */
 export type AppUserAccount = AppUserIdentity & {
   readonly dates: AppUserDateRange;
   readonly userType: string | null;
+  readonly userTypeName: string | null;
   readonly defaultRole: AppUserRoleRef | null;
-  readonly defaultSociety: string | null;
+  readonly society: AppUserSocietyRef | null;
+  readonly defaultSociety: AppUserSocietyRef | null;
   readonly email: string | null;
   readonly comment: string | null;
   readonly authenticateByEmail: AppUserIndicator;
-  /**
-   * Vacío solo cuando la lectura de `M4RSC_USER_ALIAS` devolvió cero filas;
-   * `null` cuando esa lectura falló y la ficha debe decir «pendiente».
-   */
-  readonly aliases: readonly AppUserAlias[] | null;
+  readonly genericUser: AppUserIndicator;
+  readonly roleTypeCode: string | null;
+  readonly hrInsightsLevel: string | null;
+  readonly aliases: AppUserRows<AppUserAlias>;
   readonly password: {
     readonly expires: AppUserIndicator;
     readonly expiryDate: string | null;
+    readonly changedAt: string | null;
     readonly periodDays: string | null;
     readonly noticeDays: string | null;
-    readonly twoFactor: AppUserIndicator;
     readonly canChange: AppUserIndicator;
+    readonly verificationMethodCode: string | null;
   };
   readonly access: {
     readonly blocked: AppUserIndicator;
-    readonly webSso: AppUserIndicator;
-    readonly portalPasswordForbidden: AppUserIndicator;
+    readonly activated: AppUserIndicator;
     readonly debuggerEnabled: AppUserIndicator;
     readonly attempts: string | null;
-    readonly activated: AppUserIndicator;
+    readonly webAttempts: string | null;
+    readonly maxSessions: string | null;
+    readonly inactivityReset: string | null;
+    readonly webSsoTypeCode: string | null;
+    readonly logonTypesForbiddenCode: string | null;
+    /** Los tipos de conexión prohibidos que guarda la tabla de detalle. */
+    readonly logonForbidden: AppUserRows<AppUserLogonForbidden>;
+  };
+  readonly connections: {
+    readonly last: AppUserConnection;
+    readonly current: AppUserConnection;
   };
   /** Lecturas sin confirmar en el diccionario Meta4, nombradas en la ficha. */
   readonly pending: readonly string[];
@@ -83,6 +128,7 @@ export type AppUserProfileAccess = {
 export type AppUserProfile = {
   readonly id: string;
   readonly name: string | null;
+  readonly profileId: string | null;
   readonly categoryId: string | null;
   readonly categoryName: string | null;
   readonly dates: AppUserDateRange;
@@ -94,16 +140,51 @@ export type AppUserProfile = {
 export type UserMaintenanceRecord = AppUserIdentity & {
   readonly blocked: AppUserIndicator;
   readonly dates: AppUserDateRange;
-  readonly defaultSociety: string | null;
-  readonly defaultProfileId: string | null;
+  readonly userType: string | null;
+  readonly userTypeName: string | null;
+  readonly society: AppUserSocietyRef | null;
+  readonly defaultSociety: AppUserSocietyRef | null;
+  readonly defaultRole: AppUserRoleRef | null;
   readonly comment: string | null;
+  readonly maxSessions: string | null;
+  readonly inactivityReset: string | null;
+  readonly roleTypeCode: string | null;
   readonly profiles: readonly AppUserProfile[];
+  readonly aliases: AppUserRows<AppUserAlias>;
+  readonly logonForbidden: AppUserRows<AppUserLogonForbidden>;
   readonly pending: readonly string[];
 };
 
 export type AppUsersListResult = {
   readonly society: Meta4Society;
   readonly users: readonly AppUserIdentity[];
+};
+
+/** Un usuario que PeopleNet autoriza a suplantar a la cuenta conectada. */
+export type ImpersonationTarget = {
+  readonly appUserId: string;
+  readonly displayName: string | null;
+  readonly personId: string | null;
+  readonly personName: string | null;
+  /** Cierto cuando la persona asociada tiene ficha en la sociedad activa. */
+  readonly inActiveSociety: boolean;
+};
+
+/**
+ * Lo que PeopleNet guarda sobre la suplantación de la cuenta conectada: los
+ * usuarios autorizados, sus usuarios de depuración y la identidad en curso con
+ * su motivo.
+ */
+export type ImpersonationAuthorization = {
+  readonly society: Meta4Society;
+  readonly appUserId: string;
+  readonly targets: readonly ImpersonationTarget[];
+  readonly debugUsers: readonly string[];
+  readonly current: readonly {
+    readonly debugUser: string | null;
+    readonly impersonatedUser: string | null;
+    readonly reason: string | null;
+  }[];
 };
 
 /**
@@ -117,3 +198,4 @@ export type AppUsersView<Data> =
 export type AppUsersListView = AppUsersView<readonly AppUserIdentity[]>;
 export type AppUserAccountView = AppUsersView<AppUserAccount>;
 export type UserMaintenanceView = AppUsersView<UserMaintenanceRecord>;
+export type ImpersonationAuthorizationView = AppUsersView<ImpersonationAuthorization>;

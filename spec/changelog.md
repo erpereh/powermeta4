@@ -1,5 +1,47 @@
 # Changelog
 
+## 2026-12-01 - Las tres vistas leen lo que lee PeopleNet
+
+- Las lecturas de `src/lib/meta4/app-users/sql.ts` reproducen ahora las
+  sentencias de los Meta4Objects, resueltas del diccionario
+  (`M4RCH_SENTENCES3`, `M4RCH_ITEMS`, `M4RDC_LOGIC_OBJECT`, `M4RDC_FIELDS` y
+  `M4RDC_EXTENDED_TPS`). El mapa completo queda en
+  [docs/vistas-usuarios-peoplenet.md](../docs/vistas-usuarios-peoplenet.md).
+- El listado usa la población de `SRTC_APPUSER_PRG`: cuentas de tipo `Person`
+  con persona asociada, ordenadas por `ID_APP_USER`.
+- La ficha de «Usuarios de aplicación» añade lo que leía PeopleNet y faltaba:
+  nombre del tipo de usuario (`M4RSC_USR_TYPES`), perfil de seguridad del rol
+  (`M4RSC_APPROLE.ID_PROFILE`), sociedad de la cuenta y nombre de las dos
+  sociedades (`SCH_ORGANIZATION`), usuario genérico, tipo de rol, nivel de HR
+  Insights, último cambio de contraseña, intentos web, sesiones simultáneas,
+  reinicio por inactividad y las dos conexiones registradas (última y en
+  curso) con su modelo de seguridad, rol, intentos y resultado.
+- Los indicadores se presentan según su tipo extendido en Meta4: las columnas
+  booleanas como Sí/No y las numéricas o enumeradas (`SSOWEB_TYPE`,
+  `ID_VERIFICATION_METHOD`, `LOGON_TYPES_FORBIDDEN`, `ID_ROL_TYPE`) con su
+  código. Ya no se declaran pendientes por «equivalencia sin confirmar»: el
+  diccionario dice que son números, no casillas.
+- `ID_USER_TYPE` deja de ser un pendiente: no es una clave a un catálogo de
+  códigos (`Person`, `System`, `Extern Entity`) y `M4RSC_USR_TYPES` le pone
+  nombre.
+- Nueva lectura de `M4RSC_LOGON_TYPE_FORBIDDEN`, la tabla de detalle del nodo
+  `SRTC_LOGON_TYPES_FORBIDDEN`, en las dos fichas. Si falla, la sección queda
+  pendiente en lugar de tumbar la ficha.
+- «Mantenimiento de usuarios» añade el tipo de usuario, las dos sociedades con
+  su nombre, el perfil por defecto con su nombre, las sesiones simultáneas, el
+  reinicio por inactividad, el tipo de rol, los alias y los tipos de conexión
+  prohibidos, y el nombre de cada sociedad del acceso sale de
+  `M4RCH_ORGANIZATION` en lugar del mapa fijo de powermeta4.
+- «Impersonarse» lee lo que PeopleNet guarda sobre la suplantación: los
+  usuarios autorizados de `M4RSC_USERS_TO_IMPERSONATE`, los usuarios de
+  depuración de `M4RSC_DEBUG_USERS` y la identidad en curso de
+  `M4RSC_USER_IMPERS` con su motivo, todo acotado al usuario de la sesión. Sin
+  filas lo dice con claridad. La simulación propia de powermeta4 sobre personas
+  de la sociedad activa se conserva como lo que es, un añadido.
+- Sigue siendo solo lectura: ocho `SELECT` parametrizados que pasan
+  `assertReadOnlySql`, y `N_PASSWORD` no se lee aunque las sentencias de Meta4
+  la pidan.
+
 ## 2026-11-30 - Usuarios de aplicación lee PeopleNet
 
 - Con una sesión Meta4 la vista abre la cuenta real de `M4RSC_APPUSER` en **solo

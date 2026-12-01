@@ -6,6 +6,7 @@ import {
   organizationParam,
   runPortalSelect,
   type PortalSqlParam,
+  type PortalSqlRow,
 } from "@/lib/portal/peoplenet/query";
 
 import { Meta4AppUsersError } from "./errors";
@@ -13,26 +14,35 @@ import {
   mapAccount,
   mapAliasRows,
   mapIdentityRows,
+  mapImpersonationTargets,
+  mapLogonForbiddenRows,
   mapMaintenance,
   mapProfileRows,
   type AppUserAccountRow,
   type AppUserAliasRow,
   type AppUserIdentityRow,
+  type AppUserLogonForbiddenRow,
   type AppUserProfileRow,
+  type ImpersonationTargetRow,
 } from "./mapper";
 import {
-  APP_ROLE_NAME,
   APP_USER_ACCOUNT,
   APP_USER_ALIASES,
+  APP_USER_LOGON_FORBIDDEN,
   APP_USER_PROFILES,
   APP_USERS_BY_SOCIETY,
+  IMPERSONATION_CURRENT,
+  IMPERSONATION_DEBUG_USERS,
+  IMPERSONATION_TARGETS,
 } from "./sql";
 import type {
   AppUserAccount,
   AppUserAlias,
   AppUserIdentity,
-  AppUserRoleRef,
+  AppUserLogonForbidden,
+  AppUserRows,
   AppUsersListResult,
+  ImpersonationAuthorization,
   UserMaintenanceRecord,
 } from "./types";
 
@@ -130,23 +140,53 @@ const authorizeAccount = async (
   return { identity, row, society, select };
 };
 
-const loadDefaultRole = async (
-  { row, select }: AuthorizedAccount,
-  log: AppUsersDeps["log"],
-): Promise<AppUserRoleRef | null> => {
-  const id = row.ID_APP_ROLE_DEF === null ? null : String(row.ID_APP_ROLE_DEF).trim();
-  if (id === null || id === "") return null;
+/**
+ * Lectura secundaria de la ficha: si falla, la sección queda pendiente en
+ * lugar de tumbar la ficha completa.
+ */
+const loadOptional = async <Row extends PortalSqlRow, Mapped>(
+  { select, society }: AuthorizedAccount,
+  statement: string,
+  appUserId: string,
+  map: (rows: readonly Row[]) => readonly Mapped[],
+  deps: AppUsersDeps,
+  code: string,
+): Promise<AppUserRows<Mapped>> => {
   try {
-    const rows = await select<{ N_APP_ROLEESP: string | null }>(APP_ROLE_NAME, {
-      appRole: appUserParam(id),
-    });
-    const name = rows[0]?.N_APP_ROLEESP;
-    return { id, name: name === null || name === undefined || name.trim() === "" ? null : name };
+    return map(await select<Row>(statement, { appUser: appUserParam(appUserId) }));
   } catch {
-    log?.("meta4-app-user-detail", { code: "DEFAULT_ROLE_UNREAD" });
-    return { id, name: null };
+    deps.log?.("meta4-app-user-detail", { society, code });
+    return null;
   }
 };
+
+const loadAliases = (
+  authorized: AuthorizedAccount,
+  appUserId: string,
+  deps: AppUsersDeps,
+): Promise<AppUserRows<AppUserAlias>> =>
+  loadOptional<AppUserAliasRow, AppUserAlias>(
+    authorized,
+    APP_USER_ALIASES,
+    appUserId,
+    mapAliasRows,
+    deps,
+    "ALIASES_UNREAD",
+  );
+
+const loadLogonForbidden = (
+  authorized: AuthorizedAccount,
+  appUserId: string,
+  deps: AppUsersDeps,
+): Promise<AppUserRows<AppUserLogonForbidden>> =>
+  loadOptional<AppUserLogonForbiddenRow, AppUserLogonForbidden>(
+    authorized,
+    APP_USER_LOGON_FORBIDDEN,
+    appUserId,
+    mapLogonForbiddenRows,
+    deps,
+    "LOGON_FORBIDDEN_UNREAD",
+  );
 
 /** Ficha de «Usuarios de aplicación». Solo `SELECT`; ninguna escritura. */
 export const getAppUserAccount = async (
@@ -155,21 +195,10 @@ export const getAppUserAccount = async (
   deps: AppUsersDeps = {},
 ): Promise<AppUserAccount> => {
   const authorized = await authorizeAccount(authSession, appUserId, deps);
-  const { identity, row, society, select } = authorized;
-
-  // Un fallo de alias deja la ficha en pendiente en lugar de tumbarla.
-  let aliases: readonly AppUserAlias[] | null = null;
-  try {
-    aliases = mapAliasRows(
-      await select<AppUserAliasRow>(APP_USER_ALIASES, { appUser: appUserParam(appUserId) }),
-    );
-  } catch {
-    deps.log?.("meta4-app-user-detail", { society, code: "ALIASES_UNREAD" });
-  }
-
-  const defaultRole = await loadDefaultRole(authorized, deps.log);
-  deps.log?.("meta4-app-user-detail", { society, code: "OK" });
-  return mapAccount(identity, row, aliases, defaultRole);
+  const aliases = await loadAliases(authorized, appUserId, deps);
+  const logonForbidden = await loadLogonForbidden(authorized, appUserId, deps);
+  deps.log?.("meta4-app-user-detail", { society: authorized.society, code: "OK" });
+  return mapAccount(authorized.identity, authorized.row, aliases, logonForbidden);
 };
 
 /** Ficha de «Mantenimiento de usuarios». Solo `SELECT`; ninguna escritura. */
@@ -178,7 +207,8 @@ export const getUserMaintenanceRecord = async (
   appUserId: string,
   deps: AppUsersDeps = {},
 ): Promise<UserMaintenanceRecord> => {
-  const { identity, row, society, select } = await authorizeAccount(authSession, appUserId, deps);
+  const authorized = await authorizeAccount(authSession, appUserId, deps);
+  const { identity, row, society, select } = authorized;
 
   let profileRows: AppUserProfileRow[];
   try {
@@ -193,10 +223,72 @@ export const getUserMaintenanceRecord = async (
   const defaultProfileId =
     row.ID_APP_ROLE_DEF === null ? null : String(row.ID_APP_ROLE_DEF).trim() || null;
   const profiles = mapProfileRows(profileRows, defaultProfileId);
+  const aliases = await loadAliases(authorized, appUserId, deps);
+  const logonForbidden = await loadLogonForbidden(authorized, appUserId, deps);
   deps.log?.("meta4-user-maintenance", {
     society,
     code: "OK",
     profiles: String(profiles.length),
   });
-  return mapMaintenance(identity, row, profiles);
+  return mapMaintenance(identity, row, profiles, aliases, logonForbidden);
+};
+
+/**
+ * Lo que PeopleNet autoriza suplantar a la cuenta conectada: los usuarios de
+ * `M4RSC_USERS_TO_IMPERSONATE`, los usuarios de depuración de
+ * `M4RSC_DEBUG_USERS` y la identidad en curso de `M4RSC_USER_IMPERS` con su
+ * motivo. Cero filas significa que PeopleNet no autoriza ninguna.
+ */
+export const getImpersonationAuthorization = async (
+  authSession: ResolvedAuthSession,
+  deps: AppUsersDeps = {},
+): Promise<ImpersonationAuthorization> => {
+  const select = deps.select ?? runPortalSelect;
+  const { society, username } = await (deps.getOperationalContext ?? getMeta4OperationalContext)(
+    authSession,
+  );
+  const appUser = appUserParam(username);
+
+  try {
+    const [targetRows, debugRows, currentRows] = await Promise.all([
+      select<ImpersonationTargetRow>(IMPERSONATION_TARGETS, { appUser }),
+      select<{ ID_DEBUG_USER: string | null }>(IMPERSONATION_DEBUG_USERS, { appUser }),
+      select<{
+        ID_DEBUG_USER: string | null;
+        ID_IMPERS_USER: string | null;
+        REASON: string | null;
+      }>(IMPERSONATION_CURRENT, { appUser }),
+    ]);
+    const targets = mapImpersonationTargets(targetRows, society);
+    deps.log?.("meta4-impersonation-authorization", {
+      society,
+      code: "OK",
+      targets: String(targets.length),
+      debugUsers: String(debugRows.length),
+      current: String(currentRows.length),
+    });
+    return {
+      society,
+      appUserId: username,
+      targets,
+      debugUsers: debugRows.flatMap((row) => {
+        const id = row.ID_DEBUG_USER?.trim();
+        return id ? [id] : [];
+      }),
+      current: currentRows.map((row) => ({
+        debugUser: row.ID_DEBUG_USER?.trim() || null,
+        impersonatedUser: row.ID_IMPERS_USER?.trim() || null,
+        reason: row.REASON?.trim() || null,
+      })),
+    };
+  } catch {
+    deps.log?.("meta4-impersonation-authorization", {
+      society,
+      code: "APP_USERS_FETCH_FAILED",
+    });
+    throw new Meta4AppUsersError(
+      "APP_USERS_FETCH_FAILED",
+      "No se ha podido leer en PeopleNet qué usuarios puedes suplantar.",
+    );
+  }
 };

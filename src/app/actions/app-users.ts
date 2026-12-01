@@ -4,12 +4,14 @@ import { requireAuthContext } from "@/lib/auth/session";
 import { isMeta4AppUsersError } from "@/lib/meta4/app-users/errors";
 import {
   getAppUserAccount,
+  getImpersonationAuthorization,
   getUserMaintenanceRecord,
   listAppUserIdentities,
 } from "@/lib/meta4/app-users/service";
 import type {
   AppUserAccountView,
   AppUsersListView,
+  ImpersonationAuthorizationView,
   UserMaintenanceView,
 } from "@/lib/meta4/app-users/types";
 import { SessionExpiredError } from "@/lib/meta4/authenticated-soap-client";
@@ -48,6 +50,19 @@ export async function getUserMaintenanceAction(appUserId: string): Promise<UserM
   const authSession = await requireAuthContext();
   try {
     return { available: true, data: await getUserMaintenanceRecord(authSession, appUserId) };
+  } catch (error) {
+    return { available: false, message: resolveMessage(error) };
+  }
+}
+
+/**
+ * Lo que PeopleNet guarda sobre la suplantación del usuario conectado. No
+ * recibe nada del navegador: la cuenta y la sociedad salen de la sesión.
+ */
+export async function getImpersonationAuthorizationAction(): Promise<ImpersonationAuthorizationView> {
+  const authSession = await requireAuthContext();
+  try {
+    return { available: true, data: await getImpersonationAuthorization(authSession) };
   } catch (error) {
     return { available: false, message: resolveMessage(error) };
   }

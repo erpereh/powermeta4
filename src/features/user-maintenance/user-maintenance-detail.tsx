@@ -6,7 +6,16 @@ import { useEffect, useRef } from "react";
 import { Avatar, Badge, Button, PropertyList, Section, Surface } from "@/components/system";
 import type { AppUserProfile, UserMaintenanceRecord } from "@/lib/meta4/app-users/types";
 
-import { dateRangeValue, indicatorValue, PendingNotes, textValue } from "./read-only-fields";
+import {
+  codeValue,
+  dateRangeValue,
+  dateValue,
+  indicatorValue,
+  PendingNotes,
+  roleValue,
+  societyValue,
+  textValue,
+} from "./read-only-fields";
 
 /** Agrupa los perfiles por su categoría en Meta4 (`M4RSC_ROLE_CATEGOR`). */
 function groupByCategory(
@@ -81,10 +90,28 @@ export function UserMaintenanceDetail({
             },
             { id: "dates", label: "Vigencia", value: dateRangeValue(record.dates) },
             {
-              id: "society",
-              label: "Sociedad por defecto",
-              value: textValue(record.defaultSociety),
+              id: "type",
+              label: "Tipo de usuario",
+              value: textValue(record.userTypeName ?? record.userType),
             },
+            { id: "society", label: "Sociedad", value: societyValue(record.society) },
+            {
+              id: "society-def",
+              label: "Sociedad por defecto",
+              value: societyValue(record.defaultSociety),
+            },
+            { id: "role", label: "Perfil por defecto", value: roleValue(record.defaultRole) },
+            {
+              id: "sessions",
+              label: "Sesiones simultáneas permitidas",
+              value: codeValue(record.maxSessions),
+            },
+            {
+              id: "inactivity",
+              label: "Reinicio por inactividad",
+              value: dateValue(record.inactivityReset),
+            },
+            { id: "role-type", label: "Tipo de rol", value: codeValue(record.roleTypeCode) },
             { id: "comment", label: "Comentarios", value: textValue(record.comment) },
           ]}
         />
@@ -104,7 +131,11 @@ export function UserMaintenanceDetail({
                     <li key={profile.id} className="space-y-2 px-3 py-3 sm:px-4">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-medium">{profile.name ?? profile.id}</span>
-                        <span className="text-xs text-muted-foreground">{profile.id}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {profile.profileId === null
+                            ? profile.id
+                            : `${profile.id} · perfil ${profile.profileId}`}
+                        </span>
                         {profile.isDefault ? (
                           <Badge status="neutral" size="sm" showIcon={false}>
                             Por defecto
@@ -145,6 +176,50 @@ export function UserMaintenanceDetail({
             ))}
           </div>
         )}
+      </Section>
+
+      <Section title="Alias de usuario" headingLevel={3} headingId="maintenance-alias">
+        <Surface>
+          {record.aliases === null ? (
+            <p className="text-sm text-muted-foreground">
+              Pendiente: la lectura de los alias no se ha podido completar.
+            </p>
+          ) : record.aliases.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Sin alias</p>
+          ) : (
+            <ul aria-label="Alias de usuario" className="space-y-2">
+              {record.aliases.map((alias) => (
+                <li key={`${alias.name}-${alias.domainId ?? ""}`} className="text-sm">
+                  <span className="font-medium">{alias.name}</span>{" "}
+                  <span className="text-muted-foreground">
+                    {alias.domainName ?? alias.domainId ?? "sin dominio"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Surface>
+      </Section>
+
+      <Section title="Tipos de conexión prohibidos" headingLevel={3} headingId="maintenance-logon">
+        <Surface>
+          {record.logonForbidden === null ? (
+            <p className="text-sm text-muted-foreground">
+              Pendiente: la lectura de M4RSC_LOGON_TYPE_FORBIDDEN no se ha podido completar.
+            </p>
+          ) : record.logonForbidden.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Sin tipos de conexión prohibidos</p>
+          ) : (
+            <ul aria-label="Tipos de conexión prohibidos" className="space-y-1 text-sm">
+              {record.logonForbidden.map((forbidden) => (
+                <li key={`${forbidden.clientTypeGroup ?? ""}-${forbidden.logonType ?? ""}`}>
+                  Grupo de cliente {forbidden.clientTypeGroup ?? "sin código"} · tipo de conexión{" "}
+                  {forbidden.logonType ?? "sin código"}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Surface>
       </Section>
 
       <PendingNotes notes={record.pending} />

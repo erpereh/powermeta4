@@ -1,5 +1,34 @@
 # powermeta4 - estado de tareas
 
+## Las tres vistas, como las lee PeopleNet — 2026-12-01
+
+- [x] Resueltas en el diccionario Meta4 las sentencias de los tres objetos
+      (`SRTC_APPUSER_PRG`, `SRTC_MT_INTERNAL_APPUSERS` con sus nueve nodos y
+      `SRTC_MT_USERS_TO_IMPERSONATE` con `SSC_DEBUG_USERS` y
+      `SSC_USER_IMPERSONATION`), sus tablas reales y el tipo extendido de cada
+      columna. Documentado en `docs/vistas-usuarios-peoplenet.md`.
+- [x] `ID_USER_TYPE` resuelto: valores literales con nombre en
+      `M4RSC_USR_TYPES`, no un catálogo de códigos.
+- [x] Los enumerados `SSOWEB_TYPE`, `ID_VERIFICATION_METHOD` y
+      `LOGON_TYPES_FORBIDDEN` resueltos como tipo: son números y un enumerado
+      `0|1|2`, no booleanos, y la ficha muestra su código.
+- [x] Las ocho sentencias ejecutadas contra PeopleNet en las tres sociedades.
+      Solo recuentos: el listado devuelve cuentas en las tres, la ficha trae sus
+      50 columnas con unas dos terceras partes con valor, los perfiles salen con
+      su categoría y sociedad, y las tres tablas de suplantación están vacías en
+      esta base, así que el panel muestra su mensaje de «sin autorización».
+- [x] `npx tsc --noEmit` limpio. `oxlint` y `oxfmt` pasan sobre los 14 archivos
+      tocados. Las 51 pruebas de las cuatro carpetas afectadas pasan; el único
+      fallo visto fue un `timeout` de 5 s de la prueba DEBUG de «Usuarios de
+      aplicación» al ejecutar la suite mientras corrían las consultas a
+      PeopleNet, y pasa al ejecutar su fichero aislado.
+- [ ] Falta el recorrido en el navegador de la VM con una cuenta Meta4
+      autorizada (listado, fichas, cuenta con y sin alias, rechazo entre
+      sociedades, panel de suplantación y salida de la simulación).
+- [ ] Siguen abiertos el comentario por perfil (no hay columna), el nombre de
+      cada código de los enumerados de acceso y las constantes
+      `C_LOGON_TYPE_USR_PWD` y `C_CLIENT_TYPE_GRP_PORTAL`, que viven en el LN4.
+
 ## Comprobaciones de las tres vistas de PeopleNet — 2026-11-30
 
 - [x] `npx tsc --noEmit` y `npm run build` pasan. `oxfmt --check` da por correctos
@@ -12,8 +41,9 @@
       su límite y el conjunto que falla cambia en cada pasada—, y sus 41 pruebas
       pasan al ejecutar esos tres ficheros aislados. Ninguna toca el código de
       estas vistas.
-- [ ] Falta el recorrido en la VM con una cuenta Meta4 autorizada y resolver en
-      el diccionario el catálogo de `ID_USER_TYPE` y los enumerados de acceso.
+- [x] El catálogo de `ID_USER_TYPE` y los enumerados de acceso quedaron
+      resueltos el 2026-12-01 (ver la entrada de arriba). Falta el recorrido en
+      la VM con una cuenta Meta4 autorizada.
 
 ## Usuarios de aplicación desde PeopleNet — 2026-11-30
 
@@ -26,10 +56,10 @@
 - [x] Pasaron `npm run typecheck` y las pruebas de la vista, incluida la que
       comprueba que la ficha real no tiene Guardar ni casillas. `oxlint` y
       `oxfmt` pasan sobre los archivos tocados.
-- [ ] Resolver en la VM el catálogo de `ID_USER_TYPE` y los enumerados
-      `SSOWEB_TYPE`, `ID_VERIFICATION_METHOD` y `LOGON_TYPES_FORBIDDEN` con
-      `npm run portal:discover`, y probar la vista con una cuenta Meta4
-      autorizada. Falta la cuenta para hacerlo.
+- [x] Resueltos el catálogo de `ID_USER_TYPE` y el tipo de los enumerados
+      `SSOWEB_TYPE`, `ID_VERIFICATION_METHOD` y `LOGON_TYPES_FORBIDDEN` leyendo
+      el diccionario Meta4 el 2026-12-01. Falta probar la vista con una cuenta
+      Meta4 autorizada.
 
 ## Mantenimiento de usuarios desde PeopleNet — 2026-11-30
 
