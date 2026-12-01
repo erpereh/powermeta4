@@ -71,6 +71,8 @@ const ACCOUNT: AppUserAccount = {
   },
   access: {
     blocked: { active: false, raw: "0" },
+    blockedByAttempts: { active: false, raw: "0" },
+    portalLoginForbidden: { active: false, raw: null },
     activated: { active: true, raw: "1" },
     debuggerEnabled: { active: false, raw: "0" },
     attempts: "0",

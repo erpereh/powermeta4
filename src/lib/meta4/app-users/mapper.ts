@@ -1,6 +1,8 @@
 import { buildFullName } from "@/lib/meta4/users/mapper";
 import { sqlText, type PortalSqlValue } from "@/lib/portal/peoplenet/query";
 
+import { appUserLockState, PORTAL_CLIENT_TYPE_GROUP, PORTAL_LOGON_TYPE } from "./lock";
+
 import type {
   AppUserAccount,
   AppUserAlias,
@@ -61,6 +63,37 @@ export const indicator = (value: PortalSqlValue | undefined): AppUserIndicator =
   if (TRUE_VALUES.has(upper)) return { active: true, raw };
   if (FALSE_VALUES.has(upper)) return { active: false, raw };
   return { active: null, raw };
+};
+
+/**
+ * El bloqueo que muestra la pantalla, derivado como `FILL_IS_LOCK_USER`: lo
+ * marca el administrador con `IS_LOCK` o los intentos agotados.
+ */
+const lockIndicators = (
+  row: Readonly<Record<string, PortalSqlValue | undefined>>,
+): { readonly blocked: AppUserIndicator; readonly blockedByAttempts: AppUserIndicator } => {
+  const state = appUserLockState(row);
+  const raw = sqlText(row.IS_LOCK ?? null);
+  return {
+    blocked: { active: state.locked, raw },
+    blockedByAttempts: { active: state.byAttempts, raw: sqlText(row.WTRY_CONNECT ?? null) },
+  };
+};
+
+/**
+ * La casilla «Impedir el acceso al portal», derivada como
+ * `FILL_FORBID_PORTAL_LOGIN`: está marcada cuando la tabla de detalle guarda
+ * la fila del acceso interactivo al portal. Sin lectura, pendiente.
+ */
+const portalLoginForbidden = (
+  logonForbidden: AppUserRows<AppUserLogonForbidden>,
+): AppUserIndicator => {
+  if (logonForbidden === null) return { active: null, raw: null };
+  const row = logonForbidden.find(
+    (entry) =>
+      entry.logonType === PORTAL_LOGON_TYPE && entry.clientTypeGroup === PORTAL_CLIENT_TYPE_GROUP,
+  );
+  return { active: row !== undefined, raw: row === undefined ? null : PORTAL_CLIENT_TYPE_GROUP };
 };
 
 /** Columna que Meta4 tipa como número o enumerado: viaja tal cual. */
@@ -290,7 +323,8 @@ export const mapAccount = (
       verificationMethodCode: code(row.ID_VERIFICATION_METHOD),
     },
     access: {
-      blocked: indicator(row.IS_LOCK),
+      ...lockIndicators(row),
+      portalLoginForbidden: portalLoginForbidden(logonForbidden),
       activated: indicator(row.ACTIVATION_CONSENT),
       debuggerEnabled: indicator(row.DEBUGGER),
       attempts: code(row.TRY_CONECT),
@@ -336,7 +370,7 @@ export const mapMaintenance = (
   return {
     ...identity,
     displayName: sqlText(row.N_APP_USER) ?? identity.displayName,
-    blocked: indicator(row.IS_LOCK),
+    ...lockIndicators(row),
     dates: dateRange(row.DT_START, row.DT_END),
     userType: sqlText(row.ID_USER_TYPE),
     userTypeName: localized(row.N_USR_TYPEESP, row.N_USR_TYPEENG),

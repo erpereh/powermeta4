@@ -1,5 +1,32 @@
 # Changelog
 
+## 2026-12-01 - El bloqueo de la cuenta se edita, con su regla LN4
+
+- Traducidas del LN4 las dos reglas que dejaban conmutadores en gris
+  (`M4RCH_RULES3`, objeto `SRTC_APPUSER_PRG`), documentadas en
+  `docs/vistas-usuarios-peoplenet.md`.
+- «Usuario bloqueado» ya se edita, en `src/lib/meta4/app-users/lock.ts`. La
+  pantalla no muestra `IS_LOCK`: muestra el valor que deriva
+  `FILL_IS_LOCK_USER` —bloqueo del administrador o intentos agotados— y dice
+  cuál de los dos es. Al grabar, `LOCK_UNLOCK_USER` lo traduce: bloquear
+  escribe una columna y desbloquear escribe además el contador de intentos a
+  cero y el sello del reinicio por inactividad. La regla solo se aplica si el
+  conmutador se ha tocado, como en Meta4.
+- `IS_LOCK` no entra en el catálogo del formulario, así que el navegador solo
+  puede mover el conmutador derivado y la columna se escribe desde la regla, en
+  servidor.
+- La casilla de impedir el acceso al portal resultó no escribir la columna que
+  parecía: crea o borra una fila en `M4RSC_LOGON_TYPE_FORBIDDEN`. Sigue sin
+  editarse, porque sería una cuarta tabla fuera de lo aprobado, pero ahora se
+  lee de esa tabla, la ficha muestra su estado real y el motivo es el correcto.
+- Resueltas las dos constantes del nodo que quedaban pendientes: están en
+  `M4RCH_ITEMS` y las dos valen `1`.
+- Comprobado contra la base que la derivación del bloqueo no da falsos
+  positivos, y ensayado el bloqueo con la sesión del usuario: el cambio llega
+  al `UPDATE` como una columna y la transacción acaba en `ROLLBACK`. El camino
+  del desbloqueo no se ha podido ensayar contra la base, porque no hay ninguna
+  cuenta de persona bloqueada en la sociedad activa.
+
 ## 2026-12-01 - Primera grabación real de «Mantenimiento de usuarios»
 
 - Probada la grabación de las tres operaciones de filas en una sola transacción

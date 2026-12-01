@@ -123,13 +123,46 @@ powermeta4 reproduce ese guardado en `src/lib/meta4/app-users/write.ts`:
   `META4_APP_USER_MODE=directo` se confirma, y aun así la pantalla pide
   confirmación expresa.
 
-Tres campos quedan fuera de la edición, y la pantalla dice por qué:
+Dos campos quedan fuera de la edición, y la pantalla dice por qué:
 
 | Campo | Por qué |
 | --- | --- |
 | `N_PASSWORD` | Meta4 la cifra en las acciones `SET_PASSWORD` y `CREATE_PASSWORD`, que no se pueden reproducir. |
-| `IS_LOCK` | Se cambia con la acción `LOCK_UNLOCK_USER`, cuya regla LN4 no está traducida. |
-| `LOGON_TYPES_FORBIDDEN` | Se cambia con `SAVE_FORBID_PORTAL_LOGIN`, que además escribe `M4RSC_LOGON_TYPE_FORBIDDEN`. |
+| `LOGON_TYPES_FORBIDDEN` | La casilla del portal no escribe esta columna: `SAVE_FORBID_PORTAL_LOGIN` crea o borra una fila en `M4RSC_LOGON_TYPE_FORBIDDEN`, otra tabla, que powermeta4 solo lee. |
+
+### El bloqueo de la cuenta
+
+La pantalla **no muestra `IS_LOCK`**: muestra un valor derivado,
+`IS_LOCK_USER`, que la regla `FILL_IS_LOCK_USER` de `SRTC_APPUSER_PRG` calcula
+como «bloqueado por el administrador» (`IS_LOCK = '1'`) **o** «bloqueado por
+intentos» (`WTRY_CONNECT >= TRY_CONECT`, y nunca si falta uno de los dos
+contadores). La ficha dice cuál de los dos motivos es, como el original.
+
+Al guardar, la acción `LOCK_UNLOCK_USER` traduce ese conmutador a columnas:
+
+| Conmutador | Columnas que escribe |
+| --- | --- |
+| Bloquear | `IS_LOCK = '1'` |
+| Desbloquear | `IS_LOCK = '0'`, `WTRY_CONNECT = 0` y `INACTIVITY_RESET` con la hora GMT |
+
+La regla solo corre cuando la casilla se toca, así que powermeta4 solo traduce
+si el estado pedido es distinto del que tiene la fila. `IS_LOCK` no está en el
+catálogo del formulario: el navegador solo puede mover el conmutador derivado,
+y la columna se escribe desde la regla. Está en
+`src/lib/meta4/app-users/lock.ts`.
+
+### La casilla del portal
+
+`FILL_FORBID_PORTAL_LOGIN` la marca cuando la tabla de detalle guarda la fila
+del acceso interactivo al portal, y `SAVE_FORBID_PORTAL_LOGIN` la crea o la
+borra con las constantes del nodo `SRTC_LOGON_TYPES_FORBIDDEN`
+(`M4RCH_ITEMS.DEFAULT_VALUE`): `C_LOGON_TYPE_USR_PWD` y
+`C_CLIENT_TYPE_GRP_PORTAL`, las dos con valor `1`. La segunda cuadra con
+`M4RSC_CLIENT_TYPE_GROUP`, que en esta base tiene una sola fila, «Portal». La
+primera **no cuadra con su nombre**: el `1` de `M4RSC_LOGON_TYPES` es LDAP y el
+repositorio Meta4 es el `0`. La ficha lee la casilla de esa tabla y la muestra,
+pero no la escribe: eso serían un `INSERT` y un `DELETE` en una cuarta tabla,
+fuera de las escrituras aprobadas.
 
 `M4RSC_APPUSER` **no tiene tabla de auditoría** en esta base: se buscaron
 tablas `AUC_*` para el objeto y no hay ninguna. Del cambio solo quedan el

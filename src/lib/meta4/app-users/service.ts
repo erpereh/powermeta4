@@ -15,6 +15,7 @@ import {
   type AppUserFormValues,
 } from "./editable";
 import { isMeta4AppUsersError, Meta4AppUsersError } from "./errors";
+import { APP_USER_LOCK_FIELD, appUserLockState, appUserLockWrites } from "./lock";
 import { appUserWriteMode } from "./mode";
 import { applyAppUserUpdate, AppUserWriteError, type AppUserRowOwner } from "./write";
 import {
@@ -332,6 +333,8 @@ const editorValues = (row: AppUserAccountRow): Record<string, string> => {
     }
     values[field.column] = String(raw).trim();
   }
+  // El conmutador del bloqueo es el valor que deriva `FILL_IS_LOCK_USER`.
+  values[APP_USER_LOCK_FIELD] = appUserLockState(row).locked ? "1" : "0";
   return values;
 };
 
@@ -431,11 +434,21 @@ export const runAppUserUpdate = async (
       return { ok: false, message: "Revisa los campos marcados.", errors };
     }
 
+    // `LOCK_UNLOCK_USER`: el conmutador derivado se traduce a sus columnas y
+    // la regla manda sobre lo que trajera el formulario.
+    const writeValues = new Map(values);
+    const requestedLock = writeValues.get(APP_USER_LOCK_FIELD);
+    if (requestedLock !== undefined) {
+      for (const [column, value] of appUserLockWrites(authorized.row, requestedLock === "1")) {
+        writeValues.set(column, value);
+      }
+    }
+
     const owner = await loadAppUserWriter(
       authSession.authContext.username,
       deps.select ?? runPortalSelect,
     );
-    const report = await applyAppUserUpdate(input.appUserId, authorized.row, values, owner, {
+    const report = await applyAppUserUpdate(input.appUserId, authorized.row, writeValues, owner, {
       commit,
     });
     deps.log?.("meta4-app-user-write", {

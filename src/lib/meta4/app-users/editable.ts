@@ -13,6 +13,8 @@
  * `N_PASSWORD`. En la tabla, la única columna `NOT NULL` es `ID_APP_USER`.
  */
 
+import { APP_USER_LOCK_FIELD } from "./lock";
+
 export type AppUserFieldKind =
   | "text"
   | "number"
@@ -42,6 +44,11 @@ export type AppUserEditableField = {
   readonly required?: boolean;
   /** Aclaración que la pantalla muestra junto al campo. */
   readonly hint?: string;
+  /**
+   * El campo no es una columna: es un valor derivado que una regla de Meta4
+   * traduce a columnas al grabar. Nunca entra en una sentencia por su nombre.
+   */
+  readonly virtual?: true;
 };
 
 /** Campo que la ficha muestra pero no deja editar, con su motivo. */
@@ -162,6 +169,16 @@ export const APP_USER_EDITABLE_FIELDS: readonly AppUserEditableField[] = [
     section: "acceso",
   },
   { column: "DEBUGGER", label: "Depurador", kind: "boolNumber", section: "acceso" },
+  {
+    column: APP_USER_LOCK_FIELD,
+    label: "Usuario bloqueado",
+    kind: "boolText",
+    section: "acceso",
+    virtual: true,
+    hint:
+      "Como en Meta4: sale bloqueado si lo bloqueó el administrador o si agotó los intentos de conexión. " +
+      "Al desbloquear, la regla LOCK_UNLOCK_USER pone además el contador de intentos a cero y sella el reinicio por inactividad.",
+  },
   {
     column: "TRY_CONECT",
     label: "Número de intentos de conexión",
@@ -292,16 +309,10 @@ export const APP_USER_LOCKED_FIELDS: readonly AppUserLockedField[] = [
       "Meta4 la cifra con su propio algoritmo en las acciones SET_PASSWORD y CREATE_PASSWORD, que no se pueden reproducir desde aquí.",
   },
   {
-    column: "IS_LOCK",
-    label: "Usuario bloqueado",
-    reason:
-      "En Meta4 se cambia con la acción LOCK_UNLOCK_USER, cuya regla LN4 aún no está traducida.",
-  },
-  {
     column: "LOGON_TYPES_FORBIDDEN",
-    label: "Tipos de conexión prohibidos",
+    label: "Impedir el acceso al portal",
     reason:
-      "En Meta4 se cambia con la acción SAVE_FORBID_PORTAL_LOGIN, que además escribe M4RSC_LOGON_TYPE_FORBIDDEN.",
+      "En Meta4 la casilla no escribe esta columna: la acción SAVE_FORBID_PORTAL_LOGIN crea o borra una fila en M4RSC_LOGON_TYPE_FORBIDDEN, otra tabla, que powermeta4 solo lee.",
   },
   {
     column: "ID_SECUSER",
@@ -342,8 +353,18 @@ export const USER_MAINTENANCE_COLUMNS: readonly string[] = [
 export const userMaintenanceFields = (): readonly AppUserEditableField[] =>
   APP_USER_EDITABLE_FIELDS.filter((field) => USER_MAINTENANCE_COLUMNS.includes(field.column));
 
+/**
+ * Columnas que el formulario no muestra pero una regla de Meta4 escribe. Hoy
+ * solo `IS_LOCK`, que `LOCK_UNLOCK_USER` deriva del conmutador: la pantalla
+ * nunca la enseña, así que no está en el catálogo de campos, pero la
+ * grabación tiene que conocer su tipo.
+ */
+export const APP_USER_RULE_FIELDS: readonly AppUserEditableField[] = [
+  { column: "IS_LOCK", label: "Usuario bloqueado", kind: "boolText", section: "acceso" },
+];
+
 const EDITABLE_BY_COLUMN: ReadonlyMap<string, AppUserEditableField> = new Map(
-  APP_USER_EDITABLE_FIELDS.map((field) => [field.column, field]),
+  [...APP_USER_EDITABLE_FIELDS, ...APP_USER_RULE_FIELDS].map((field) => [field.column, field]),
 );
 
 export const appUserEditableField = (column: string): AppUserEditableField | undefined =>

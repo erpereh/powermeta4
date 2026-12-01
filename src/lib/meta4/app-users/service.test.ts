@@ -87,8 +87,8 @@ const ACCOUNT_ROW = {
   ACTIVATION_CONSENT: 1,
   IS_LOCK: "0",
   DEBUGGER: 0,
-  TRY_CONECT: 0,
-  WTRY_CONNECT: 0,
+  TRY_CONECT: 3,
+  WTRY_CONNECT: 1,
   MAX_SESSIONS: 2,
   INACTIVITY_RESET: null,
   DATE_LAST_CON: new Date("2026-02-03T10:20:30.000Z"),
@@ -169,7 +169,11 @@ describe("getAppUserAccount", () => {
     expect(account.aliases).toEqual([
       { name: "alias", domainId: "DOM", domainName: "Directorio interno" },
     ]);
+    // Derivado como en Meta4: ni lo bloqueó el administrador ni agotó intentos.
     expect(account.access.blocked).toEqual({ active: false, raw: "0" });
+    expect(account.access.blockedByAttempts.active).toBe(false);
+    // La casilla del portal sale de su tabla, no de la columna de la cuenta.
+    expect(account.access.portalLoginForbidden.active).toBe(false);
     expect(account.access.logonTypesForbiddenCode).toBe("1");
     expect(account.access.logonForbidden).toEqual([{ logonType: "0", clientTypeGroup: "2" }]);
     expect(account.password.expires).toEqual({ active: true, raw: "1" });

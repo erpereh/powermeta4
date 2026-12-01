@@ -6,6 +6,7 @@ import {
   parseAppUserUpdate,
   validateAppUserValues,
 } from "./editable";
+import { APP_USER_LOCK_FIELD } from "./lock";
 import { appUserWriteMode } from "./mode";
 
 const CATALOGS = {
@@ -15,12 +16,22 @@ const CATALOGS = {
 } as const;
 
 describe("catálogo de campos", () => {
-  it("no deja editar la contraseña ni los conmutadores que Meta4 hace con LN4", () => {
+  it("no deja editar la contraseña ni la casilla que escribe otra tabla", () => {
     const editable = APP_USER_EDITABLE_FIELDS.map(({ column }) => column);
-    for (const column of ["N_PASSWORD", "IS_LOCK", "LOGON_TYPES_FORBIDDEN", "ID_APP_USER"]) {
+    for (const column of ["N_PASSWORD", "LOGON_TYPES_FORBIDDEN", "ID_APP_USER"]) {
       expect(editable).not.toContain(column);
       expect(APP_USER_LOCKED_FIELDS.map((field) => field.column)).toContain(column);
     }
+  });
+
+  it("el bloqueo se edita por su valor derivado, nunca por la columna", () => {
+    const editable = APP_USER_EDITABLE_FIELDS.map(({ column }) => column);
+    expect(editable).toContain(APP_USER_LOCK_FIELD);
+    expect(editable).not.toContain("IS_LOCK");
+    // La regla LOCK_UNLOCK_USER lo traduce: el campo no es una columna.
+    expect(
+      APP_USER_EDITABLE_FIELDS.find(({ column }) => column === APP_USER_LOCK_FIELD)?.virtual,
+    ).toBe(true);
   });
 
   it("cada campo bloqueado explica su motivo", () => {

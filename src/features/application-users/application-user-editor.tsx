@@ -206,6 +206,13 @@ export function ApplicationUserEditor({
                     />
                   ))}
                 </div>
+                {id === "acceso" && account.access.blocked.active === true ? (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    {account.access.blockedByAttempts.active === true
+                      ? "Ahora mismo está bloqueado por intentos: agotó los de conexión. Al desbloquearlo, el contador vuelve a cero."
+                      : "Ahora mismo lo tiene bloqueado el administrador."}
+                  </p>
+                ) : null}
               </Surface>
             </Section>
           );
@@ -250,7 +257,18 @@ export function ApplicationUserEditor({
             <dl className="space-y-3 text-sm">
               {APP_USER_LOCKED_FIELDS.map((field) => (
                 <div key={field.column} className="space-y-0.5">
-                  <dt className="font-medium">{field.label}</dt>
+                  <dt className="font-medium">
+                    {field.label}
+                    {field.column === "LOGON_TYPES_FORBIDDEN" ? (
+                      <span className="ml-2 font-normal text-muted-foreground">
+                        {account.access.portalLoginForbidden.active === null
+                          ? "pendiente"
+                          : account.access.portalLoginForbidden.active
+                            ? "activado"
+                            : "desactivado"}
+                      </span>
+                    ) : null}
+                  </dt>
                   <dd className="text-xs text-muted-foreground">{field.reason}</dd>
                 </div>
               ))}
