@@ -22,9 +22,29 @@
       fallo visto fue un `timeout` de 5 s de la prueba DEBUG de «Usuarios de
       aplicación» al ejecutar la suite mientras corrían las consultas a
       PeopleNet, y pasa al ejecutar su fichero aislado.
-- [ ] Falta el recorrido en el navegador de la VM con una cuenta Meta4
-      autorizada (listado, fichas, cuenta con y sin alias, rechazo entre
-      sociedades, panel de suplantación y salida de la simulación).
+- [x] Recorrido hecho sobre la sesión Meta4 que dejó el login del usuario en la
+      aplicación (2026-12-01). El usuario y las sociedades salen de la sesión
+      guardada, no del script, y la sesión SOAP se descifró viva. Resultados,
+      solo recuentos: sociedad activa resuelta en servidor; el listado devuelve
+      633 cuentas de las 648 filas del `INNER JOIN`, porque 15 personas tienen
+      más de una ficha en la sociedad y la cuenta se cuenta una vez (ninguna
+      fila se pierde por falta de nombre); la ficha trae tipo, rol y sociedad
+      por defecto resueltos, 5 de 7 campos de contraseña y 7 de 10 de acceso con
+      valor, cero alias y cero tipos de conexión prohibidos —ambos como «sin
+      filas», no como pendiente—, la última conexión con fecha y ninguna nota
+      pendiente; la ficha de mantenimiento trae su perfil con el nombre de la
+      sociedad resuelto y la única nota pendiente prevista, la del comentario
+      por perfil; el panel de suplantación sale con cero autorizados, cero
+      usuarios de depuración y ninguna identidad en curso, que es lo que guarda
+      esta base. Quince fichas seguidas se abrieron sin un solo fallo.
+- [x] Las dos puertas de pertenencia comprobadas contra datos reales: una cuenta
+      de otra sociedad y una cuenta que no es de persona se rechazan con
+      `APP_USER_FORBIDDEN`.
+- [ ] Sin comprobar todavía: el recorrido pinchando en el navegador (resolución
+      de la cookie de sesión, foco, temas y anchos). El acceso rápido de
+      `.env.local` no sirve para automatizarlo: su contraseña la rechaza el SOAP
+      de preproducción con `LOGIN_INVALID_CREDENTIALS` porque el SOAP y la base
+      de prenómina son entornos distintos.
 - [ ] Siguen abiertos el comentario por perfil (no hay columna), el nombre de
       cada código de los enumerados de acceso y las constantes
       `C_LOGON_TYPE_USR_PWD` y `C_CLIENT_TYPE_GRP_PORTAL`, que viven en el LN4.
