@@ -195,6 +195,63 @@ export type AppUsersView<Data> =
   | { readonly available: true; readonly data: Data }
   | { readonly available: false; readonly message: string };
 
+/** Una entrada de catálogo que el formulario ofrece en un desplegable. */
+export type AppUserCatalogEntry = {
+  readonly id: string;
+  readonly name: string | null;
+};
+
+/** Catálogos de Meta4 que necesita el formulario de la cuenta. */
+export type AppUserCatalogs = {
+  readonly userTypes: readonly AppUserCatalogEntry[];
+  readonly appRoles: readonly AppUserCatalogEntry[];
+  readonly societies: readonly AppUserCatalogEntry[];
+};
+
+/** La ficha editable: la cuenta, sus catálogos y el modo de grabación. */
+export type AppUserEditor = {
+  readonly account: AppUserAccount;
+  readonly catalogs: AppUserCatalogs;
+  readonly mode: "ensayo" | "directo";
+  /** Valor actual de cada columna editable, tal como lo envía el formulario. */
+  readonly values: Readonly<Record<string, string>>;
+};
+
+export type AppUserEditorView = AppUsersView<AppUserEditor>;
+
+/** Un cambio concreto de la ficha, antes y después. */
+export type AppUserChange = {
+  readonly column: string;
+  readonly label: string;
+  readonly from: string | null;
+  readonly to: string | null;
+};
+
+export type AppUserWriteReport = {
+  readonly changes: readonly AppUserChange[];
+  /** Filas que afectó el `UPDATE`: tiene que ser exactamente una. */
+  readonly affected: number;
+  readonly committed: boolean;
+  readonly statement: string;
+};
+
+/**
+ * Resultado de ensayar o grabar. Un fallo de validación vuelve con el mensaje
+ * de cada columna; la cuenta vuelve releída cuando la grabación se confirmó.
+ */
+export type AppUserWriteResult =
+  | {
+      readonly ok: true;
+      readonly report: AppUserWriteReport;
+      readonly account: AppUserAccount;
+      readonly mode: "ensayo" | "directo";
+    }
+  | {
+      readonly ok: false;
+      readonly message: string;
+      readonly errors?: readonly { readonly column: string; readonly message: string }[];
+    };
+
 export type AppUsersListView = AppUsersView<readonly AppUserIdentity[]>;
 export type AppUserAccountView = AppUsersView<AppUserAccount>;
 export type UserMaintenanceView = AppUsersView<UserMaintenanceRecord>;

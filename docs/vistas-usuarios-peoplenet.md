@@ -99,6 +99,42 @@ contraseña en el grupo de cliente del portal. La ficha muestra el código de la
 columna y, debajo, las filas de la tabla con su grupo de cliente y su tipo de
 conexión, sin traducir códigos que el diccionario no nombra.
 
+## Cómo graba «Usuarios de aplicación»
+
+La pantalla de Meta4 (`M4RSMT_C_APPUSER`) no llama a ningún procedimiento: sus
+38 items apuntan columna a columna a `M4RSC_APPUSER`
+(`M4RCH_ITEMS.ID_WRITE_OBJECT` y `ID_WRITE_FIELD`) y el cliente graba la fila.
+Obligatorios en el formulario: `ID_APP_USER`, `N_APP_USER`, `ID_USER_TYPE` y
+`N_PASSWORD`. En la tabla, la única columna `NOT NULL` es `ID_APP_USER`.
+
+powermeta4 reproduce ese guardado en `src/lib/meta4/app-users/write.ts`:
+
+- El catálogo de `editable.ts` fija qué columna es editable y con qué tipo,
+  longitud y precisión, tomados de la columna real y del tipo extendido del
+  diccionario. El navegador no decide qué se escribe: lo que no está en el
+  catálogo se descarta en el servidor.
+- Solo se escriben las columnas que cambian de verdad respecto a la fila que
+  acaba de leer el servidor, más el sello de la LDB (`ID_SECUSER`,
+  `ID_APPROLE`, `DT_LAST_UPDATE`).
+- Antes de grabar se comprueba que la máscara del rol permite modificar el
+  objeto (`M4RDC_SEC_LOBJ.MASK_UPD`), igual que el alta comprueba `MASK_INS`.
+- El `UPDATE` va en una transacción única y tiene que afectar a una sola fila.
+  En modo `ensayo` —el de por defecto— acaba siempre en `ROLLBACK`; con
+  `META4_APP_USER_MODE=directo` se confirma, y aun así la pantalla pide
+  confirmación expresa.
+
+Tres campos quedan fuera de la edición, y la pantalla dice por qué:
+
+| Campo | Por qué |
+| --- | --- |
+| `N_PASSWORD` | Meta4 la cifra en las acciones `SET_PASSWORD` y `CREATE_PASSWORD`, que no se pueden reproducir. |
+| `IS_LOCK` | Se cambia con la acción `LOCK_UNLOCK_USER`, cuya regla LN4 no está traducida. |
+| `LOGON_TYPES_FORBIDDEN` | Se cambia con `SAVE_FORBID_PORTAL_LOGIN`, que además escribe `M4RSC_LOGON_TYPE_FORBIDDEN`. |
+
+`M4RSC_APPUSER` **no tiene tabla de auditoría** en esta base: se buscaron
+tablas `AUC_*` para el objeto y no hay ninguna. Del cambio solo quedan el
+usuario, el rol y la fecha de la última modificación en la propia fila.
+
 ## Mantenimiento de usuarios
 
 Objeto `SRTC_MT_INTERNAL_APPUSERS` («Mantenimiento de usuarios»), que hereda de

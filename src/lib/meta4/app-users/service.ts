@@ -9,7 +9,14 @@ import {
   type PortalSqlRow,
 } from "@/lib/portal/peoplenet/query";
 
-import { Meta4AppUsersError } from "./errors";
+import {
+  APP_USER_EDITABLE_FIELDS,
+  validateAppUserValues,
+  type AppUserFormValues,
+} from "./editable";
+import { isMeta4AppUsersError, Meta4AppUsersError } from "./errors";
+import { appUserWriteMode } from "./mode";
+import { applyAppUserUpdate, AppUserWriteError, type AppUserRowOwner } from "./write";
 import {
   mapAccount,
   mapAliasRows,
@@ -27,6 +34,12 @@ import {
 } from "./mapper";
 import {
   APP_USER_ACCOUNT,
+  APP_USER_MASK_UPDATE,
+  APP_USER_ROLE_MASK,
+  APP_USER_ROLES,
+  APP_USER_SOCIETIES,
+  APP_USER_TYPES,
+  APP_USER_WRITER_ROLE,
   APP_USER_ALIASES,
   APP_USER_LOGON_FORBIDDEN,
   APP_USER_PROFILES,
@@ -38,6 +51,10 @@ import {
 import type {
   AppUserAccount,
   AppUserAlias,
+  AppUserCatalogEntry,
+  AppUserCatalogs,
+  AppUserEditor,
+  AppUserWriteResult,
   AppUserIdentity,
   AppUserLogonForbidden,
   AppUserRows,
@@ -290,5 +307,180 @@ export const getImpersonationAuthorization = async (
       "APP_USERS_FETCH_FAILED",
       "No se ha podido leer en PeopleNet qué usuarios puedes suplantar.",
     );
+  }
+};
+
+/** Catálogos de Meta4 que el formulario de la cuenta ofrece en desplegables. */
+export const getAppUserCatalogs = async (deps: AppUsersDeps = {}): Promise<AppUserCatalogs> => {
+  const select = deps.select ?? runPortalSelect;
+  const entries = async (
+    statement: string,
+    id: string,
+    esp: string,
+    eng: string,
+  ): Promise<AppUserCatalogEntry[]> => {
+    const rows = await select<Record<string, string | null>>(statement);
+    return rows.flatMap((row) => {
+      const value = row[id]?.trim();
+      if (!value) return [];
+      return [{ id: value, name: row[esp]?.trim() || row[eng]?.trim() || null }];
+    });
+  };
+
+  const [userTypes, appRoles, societies] = await Promise.all([
+    entries(APP_USER_TYPES, "ID_USR_TYPE", "N_USR_TYPEESP", "N_USR_TYPEENG"),
+    entries(APP_USER_ROLES, "ID_APP_ROLE", "N_APP_ROLEESP", "N_APP_ROLEENG"),
+    entries(APP_USER_SOCIETIES, "ID_ORGANIZATION", "NM_ORGANIZATIONESP", "NM_ORGANIZATIONENG"),
+  ]);
+  return { userTypes, appRoles, societies };
+};
+
+/** Valor de cada columna editable tal como lo espera el formulario. */
+const editorValues = (row: AppUserAccountRow): Record<string, string> => {
+  const values: Record<string, string> = {};
+  for (const field of APP_USER_EDITABLE_FIELDS) {
+    const raw = row[field.column];
+    if (raw === null || raw === undefined) {
+      values[field.column] = "";
+      continue;
+    }
+    if (raw instanceof Date) {
+      const iso = raw.toISOString();
+      values[field.column] = field.kind === "datetime" ? iso.slice(0, 16) : iso.slice(0, 10);
+      continue;
+    }
+    values[field.column] = String(raw).trim();
+  }
+  return values;
+};
+
+/** La ficha editable: cuenta, catálogos, modo y valores de partida. */
+export const getAppUserEditor = async (
+  authSession: ResolvedAuthSession,
+  appUserId: string,
+  deps: AppUsersDeps = {},
+): Promise<AppUserEditor> => {
+  const authorized = await authorizeAccount(authSession, appUserId, deps);
+  const aliases = await loadAliases(authorized, appUserId, deps);
+  const logonForbidden = await loadLogonForbidden(authorized, appUserId, deps);
+  const catalogs = await getAppUserCatalogs(deps);
+  return {
+    account: mapAccount(authorized.identity, authorized.row, aliases, logonForbidden),
+    catalogs,
+    mode: appUserWriteMode(),
+    values: editorValues(authorized.row),
+  };
+};
+
+/** El rol M4ADM no tiene restricciones de máscara, como en el alta. */
+const UNRESTRICTED_MASK = "M4ADM";
+
+/**
+ * Usuario y rol con los que se sella la fila, y permiso de modificación de su
+ * máscara sobre `M4RSC_APPUSER` (`M4RDC_SEC_LOBJ.MASK_UPD`), como lo comprueba
+ * la LDB de Meta4 antes de grabar.
+ */
+const loadWriter = async (
+  username: string,
+  select: typeof runPortalSelect,
+): Promise<AppUserRowOwner> => {
+  const appUser = appUserParam(username);
+  const [writer] = await select<{
+    ID_APP_USER: string | null;
+    ID_APP_ROLE_CON: string | null;
+    ID_APP_ROLE_DEF: string | null;
+  }>(APP_USER_WRITER_ROLE, { appUser });
+  const secUser = writer?.ID_APP_USER?.trim();
+  const appRole = writer?.ID_APP_ROLE_CON?.trim() || writer?.ID_APP_ROLE_DEF?.trim();
+  if (!secUser || !appRole) {
+    throw new Meta4AppUsersError(
+      "APP_USER_FORBIDDEN",
+      "Tu usuario no tiene rol de aplicación en Meta4, así que no puede grabar.",
+    );
+  }
+
+  const [maskRow] = await select<{ ID_RSM: string | null }>(APP_USER_ROLE_MASK, {
+    appRole: appUserParam(appRole),
+  });
+  const mask = maskRow?.ID_RSM?.trim() ?? "";
+  if (mask !== "" && mask !== UNRESTRICTED_MASK) {
+    const allowed = await select<{ ID_OBJECT: string | null }>(APP_USER_MASK_UPDATE, {
+      mask: appUserParam(mask),
+    });
+    if (allowed.length === 0) {
+      throw new Meta4AppUsersError(
+        "APP_USER_FORBIDDEN",
+        `La máscara ${mask} del rol ${appRole} no permite modificar los usuarios de aplicación.`,
+      );
+    }
+  }
+  return { secUser, appRole };
+};
+
+/**
+ * Ensaya o graba los cambios de la ficha. Sin `commit` la transacción se
+ * deshace siempre; con `commit` solo graba si el servidor está en modo
+ * `directo` y el usuario lo confirmó.
+ */
+export const runAppUserUpdate = async (
+  authSession: ResolvedAuthSession,
+  input: { readonly appUserId: string; readonly values: AppUserFormValues },
+  options: { readonly commit?: boolean } = {},
+  deps: AppUsersDeps = {},
+): Promise<AppUserWriteResult> => {
+  const commit = options.commit === true;
+  const mode = appUserWriteMode();
+  if (commit && mode !== "directo") {
+    return {
+      ok: false,
+      message:
+        "La grabación está desactivada en este servidor (META4_APP_USER_MODE). Solo se puede ensayar.",
+    };
+  }
+
+  try {
+    const authorized = await authorizeAccount(authSession, input.appUserId, deps);
+    const catalogs = await getAppUserCatalogs(deps);
+    const { values, errors } = validateAppUserValues(input.values, {
+      userTypes: catalogs.userTypes.map(({ id }) => id),
+      appRoles: catalogs.appRoles.map(({ id }) => id),
+      societies: catalogs.societies.map(({ id }) => id),
+    });
+    if (errors.length > 0) {
+      return { ok: false, message: "Revisa los campos marcados.", errors };
+    }
+
+    const owner = await loadWriter(
+      authSession.authContext.username,
+      deps.select ?? runPortalSelect,
+    );
+    const report = await applyAppUserUpdate(input.appUserId, authorized.row, values, owner, {
+      commit,
+    });
+    deps.log?.("meta4-app-user-write", {
+      society: authorized.society,
+      code: report.committed ? "GRABADO" : "ENSAYO",
+      changes: String(report.changes.length),
+    });
+
+    // Grabado: la ficha tiene que ver el estado nuevo, no el de antes.
+    const account = report.committed
+      ? await getAppUserAccount(authSession, input.appUserId, deps)
+      : mapAccount(
+          authorized.identity,
+          authorized.row,
+          await loadAliases(authorized, input.appUserId, deps),
+          await loadLogonForbidden(authorized, input.appUserId, deps),
+        );
+    return { ok: true, report, account, mode };
+  } catch (error) {
+    if (isMeta4AppUsersError(error)) return { ok: false, message: error.message };
+    if (error instanceof AppUserWriteError) return { ok: false, message: error.message };
+    return {
+      ok: false,
+      message: commit
+        ? "No se ha podido grabar el cambio en PeopleNet."
+        : "No se ha podido ensayar el cambio en PeopleNet.",
+    };
   }
 };

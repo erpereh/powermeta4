@@ -1,5 +1,25 @@
 # powermeta4 - estado de tareas
 
+## «Usuarios de aplicación» editable — 2026-12-01
+
+- [x] Resuelto en el diccionario cómo graba Meta4: sin procedimiento, columna a
+      columna sobre `M4RSC_APPUSER`, con cuatro obligatorios en el formulario y
+      una sola columna `NOT NULL` en la tabla. Sin tabla de auditoría `AUC_*`.
+- [x] Formulario editable con los 41 campos, sus catálogos y la validación
+      repetida en servidor; contraseña y conmutadores LN4 fuera, explicados.
+- [x] Ensayo y grabación con `META4_APP_USER_MODE` (`ensayo` por defecto) y
+      comprobación de `M4RDC_SEC_LOBJ.MASK_UPD` antes de escribir.
+- [x] Ensayo real contra PeopleNet con la sesión del usuario: el `UPDATE` de
+      una columna se acepta, afecta a una sola fila, no se confirma, y al
+      releer la cuenta el valor sigue como estaba. La validación rechaza dos
+      campos imposibles antes de llegar a la base, y «Grabar» responde que está
+      desactivada mientras el servidor esté en ensayo.
+- [ ] Sin probar todavía: la grabación con `META4_APP_USER_MODE=directo`. Hace
+      falta decidir con qué cuenta de prenómina se prueba.
+- [ ] Siguen fuera, por falta de sus reglas LN4: `LOCK_UNLOCK_USER` y
+      `SAVE_FORBID_PORTAL_LOGIN`. La contraseña no se podrá editar nunca desde
+      aquí: la cifra Meta4.
+
 ## Las tres vistas, como las lee PeopleNet — 2026-12-01
 
 - [x] Resueltas en el diccionario Meta4 las sentencias de los tres objetos

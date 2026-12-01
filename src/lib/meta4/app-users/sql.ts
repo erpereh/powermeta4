@@ -132,6 +132,40 @@ INNER JOIN M4RSC_DEBUG_USERS b ON b.ID_DEBUG_USER = a.ID_DEBUG_USER
 WHERE b.ID_USER = @appUser
 ORDER BY a.ID_IMPERS_USER`;
 
+/** Catálogo de tipos de usuario (`M4RSC_USR_TYPES`), el del campo obligatorio. */
+export const APP_USER_TYPES = `SELECT t.ID_USR_TYPE, t.N_USR_TYPEESP, t.N_USR_TYPEENG
+FROM M4RSC_USR_TYPES t
+ORDER BY t.ID_USR_TYPE`;
+
+/** Roles de aplicación para el rol por defecto de la cuenta. */
+export const APP_USER_ROLES = `SELECT r.ID_APP_ROLE, r.N_APP_ROLEESP, r.N_APP_ROLEENG
+FROM M4RSC_APPROLE r
+ORDER BY r.ID_APP_ROLE`;
+
+/** Sociedades: las organizaciones del nivel 1 (`SCH_ORG_LEVELS` «Sociedad»). */
+export const APP_USER_SOCIETIES = `SELECT o.ID_ORGANIZATION, o.NM_ORGANIZATIONESP, o.NM_ORGANIZATIONENG
+FROM M4RCH_ORGANIZATION o
+WHERE o.ID_LEVEL = 1
+ORDER BY o.ID_ORGANIZATION`;
+
+/** Rol de conexión del usuario que graba, como lo resuelve la LDB. */
+export const APP_USER_WRITER_ROLE = `SELECT TOP 1 u.ID_APP_USER, u.ID_APP_ROLE_CON, u.ID_APP_ROLE_DEF
+FROM M4RSC_APPUSER u
+WHERE u.ID_APP_USER = @appUser`;
+
+/** Máscara de seguridad de un rol (`M4RSC_APPROLE.ID_RSM`). */
+export const APP_USER_ROLE_MASK = `SELECT TOP 1 r.ID_RSM
+FROM M4RSC_APPROLE r
+WHERE r.ID_APP_ROLE = @appRole`;
+
+/**
+ * Permiso de modificación de la máscara sobre el objeto de los usuarios de
+ * aplicación (`M4RDC_SEC_LOBJ.MASK_UPD`, como comprueba el alta con `MASK_INS`).
+ */
+export const APP_USER_MASK_UPDATE = `SELECT TOP 1 l.ID_OBJECT
+FROM M4RDC_SEC_LOBJ l
+WHERE l.ID_RSM = @mask AND l.MASK_UPD = 1 AND l.ID_OBJECT = 'M4RSC_APPUSER'`;
+
 export const APP_USERS_STATEMENTS = [
   APP_USERS_BY_SOCIETY,
   APP_USER_ACCOUNT,
@@ -141,4 +175,10 @@ export const APP_USERS_STATEMENTS = [
   IMPERSONATION_TARGETS,
   IMPERSONATION_DEBUG_USERS,
   IMPERSONATION_CURRENT,
+  APP_USER_TYPES,
+  APP_USER_ROLES,
+  APP_USER_SOCIETIES,
+  APP_USER_WRITER_ROLE,
+  APP_USER_ROLE_MASK,
+  APP_USER_MASK_UPDATE,
 ] as const;

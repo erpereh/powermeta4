@@ -1,5 +1,32 @@
 # Changelog
 
+## 2026-12-01 - «Usuarios de aplicación» se puede editar
+
+- La ficha de la cuenta real pasa de consulta a formulario: 41 campos
+  editables, uno por cada columna que la pantalla de Meta4
+  (`M4RSMT_C_APPUSER`) apunta a `M4RSC_APPUSER`, con el tipo, la longitud y la
+  precisión de la columna y los catálogos de tipos de usuario, roles y
+  sociedades leídos de PeopleNet.
+- Nueva escritura ERP, la tercera, aprobada por el usuario el 2026-12-01.
+  `src/lib/meta4/app-users/write.ts` reproduce el guardado de Meta4: un
+  `UPDATE` de las columnas que cambian de verdad, más el sello de la LDB
+  (`ID_SECUSER`, `ID_APPROLE`, `DT_LAST_UPDATE`), en una transacción única que
+  tiene que afectar a una sola fila.
+- «Ensayar en PeopleNet (sin guardar)» **siempre acaba en `ROLLBACK`**.
+  «Grabar en PeopleNet» solo está disponible con `META4_APP_USER_MODE=directo`
+  —`ensayo` es el valor por defecto— y pide confirmación expresa avisando de
+  que `M4RSC_APPUSER` no tiene tabla de auditoría.
+- Antes de escribir se comprueba que la máscara del rol permite modificar el
+  objeto (`M4RDC_SEC_LOBJ.MASK_UPD`), como el alta comprueba `MASK_INS`.
+- La contraseña y los dos conmutadores que en Meta4 son acciones LN4
+  (`IS_LOCK` y `LOGON_TYPES_FORBIDDEN`) quedan fuera de la edición, nombrados
+  con su motivo: Meta4 cifra la contraseña y esas dos reglas no están
+  traducidas.
+- El navegador no decide qué se escribe: la columna que no está en el catálogo
+  editable se descarta en el servidor, y la validación de obligatorios,
+  longitudes, dígitos, fechas y catálogos se repite allí.
+- La maqueta editable con datos de ejemplo sigue intacta en la sesión DEBUG.
+
 ## 2026-12-01 - Las tres vistas leen lo que lee PeopleNet
 
 - Las lecturas de `src/lib/meta4/app-users/sql.ts` reproducen ahora las

@@ -2,14 +2,17 @@
 
 import { requireAuthContext } from "@/lib/auth/session";
 import { isMeta4AppUsersError } from "@/lib/meta4/app-users/errors";
+import { parseAppUserUpdate } from "@/lib/meta4/app-users/editable";
 import {
-  getAppUserAccount,
+  getAppUserEditor,
   getImpersonationAuthorization,
+  runAppUserUpdate,
   getUserMaintenanceRecord,
   listAppUserIdentities,
 } from "@/lib/meta4/app-users/service";
 import type {
-  AppUserAccountView,
+  AppUserEditorView,
+  AppUserWriteResult,
   AppUsersListView,
   ImpersonationAuthorizationView,
   UserMaintenanceView,
@@ -37,15 +40,6 @@ export async function listAppUsersAction(): Promise<AppUsersListView> {
   }
 }
 
-export async function getAppUserAccountAction(appUserId: string): Promise<AppUserAccountView> {
-  const authSession = await requireAuthContext();
-  try {
-    return { available: true, data: await getAppUserAccount(authSession, appUserId) };
-  } catch (error) {
-    return { available: false, message: resolveMessage(error) };
-  }
-}
-
 export async function getUserMaintenanceAction(appUserId: string): Promise<UserMaintenanceView> {
   const authSession = await requireAuthContext();
   try {
@@ -66,4 +60,33 @@ export async function getImpersonationAuthorizationAction(): Promise<Impersonati
   } catch (error) {
     return { available: false, message: resolveMessage(error) };
   }
+}
+
+/** Ficha editable de la cuenta, con sus catálogos y el modo de grabación. */
+export async function getAppUserEditorAction(appUserId: string): Promise<AppUserEditorView> {
+  const authSession = await requireAuthContext();
+  try {
+    return { available: true, data: await getAppUserEditor(authSession, appUserId) };
+  } catch (error) {
+    return { available: false, message: resolveMessage(error) };
+  }
+}
+
+/** Ensaya el cambio en PeopleNet: la transacción se deshace siempre. */
+export async function rehearseAppUserAction(input: unknown): Promise<AppUserWriteResult> {
+  const parsed = parseAppUserUpdate(input);
+  if (!parsed.ok) return { ok: false, message: parsed.message };
+  const authSession = await requireAuthContext();
+  return runAppUserUpdate(authSession, parsed.value);
+}
+
+/**
+ * Graba el cambio en PeopleNet. Solo está disponible con
+ * `META4_APP_USER_MODE=directo`; en cualquier otro caso devuelve el aviso.
+ */
+export async function saveAppUserAction(input: unknown): Promise<AppUserWriteResult> {
+  const parsed = parseAppUserUpdate(input);
+  if (!parsed.ok) return { ok: false, message: parsed.message };
+  const authSession = await requireAuthContext();
+  return runAppUserUpdate(authSession, parsed.value, { commit: true });
 }

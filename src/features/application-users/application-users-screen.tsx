@@ -2,14 +2,14 @@
 
 import { useCallback, useState } from "react";
 
-import { getAppUserAccountAction } from "@/app/actions/app-users";
+import { getAppUserEditorAction } from "@/app/actions/app-users";
 import { useWorkspaceHydrated } from "@/components/app-shell/app-shell";
 import { ToolsPageHeader } from "@/components/tools/tools-page-header";
 import { AppUserLookup } from "@/features/user-maintenance/app-user-lookup";
 import { UserPicker } from "@/features/user-maintenance/user-picker";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
-import { ApplicationUserDetail } from "./application-user-detail";
+import { ApplicationUserEditor } from "./application-user-editor";
 import { ApplicationUserForm } from "./application-user-form";
 import { DEMO_APPLICATION_USERS, type DemoApplicationUser } from "./demo-application-users";
 
@@ -46,15 +46,19 @@ export function ApplicationUsersScreen() {
   );
 }
 
-/** Sesión Meta4: la cuenta real de `M4RSC_APPUSER`, en solo lectura. */
+/**
+ * Sesión Meta4: la cuenta real de `M4RSC_APPUSER`, editable campo a campo como
+ * en la pantalla de Meta4. La grabación pasa por el ensayo y por
+ * `META4_APP_USER_MODE`.
+ */
 function ApplicationUsersLookup() {
-  const loadDetail = useCallback((appUserId: string) => getAppUserAccountAction(appUserId), []);
+  const loadDetail = useCallback((appUserId: string) => getAppUserEditorAction(appUserId), []);
 
   return (
     <AppUserLookup
-      description="La ficha muestra lo que hay en PeopleNet: es de consulta y no se puede modificar."
+      description="La ficha trae lo que hay en PeopleNet y se puede editar. Antes de grabar puedes ensayar el cambio."
       loadDetail={loadDetail}
-      renderDetail={(account, back) => <ApplicationUserDetail account={account} onBack={back} />}
+      renderDetail={(editor, back) => <ApplicationUserEditor editor={editor} onBack={back} />}
     />
   );
 }
