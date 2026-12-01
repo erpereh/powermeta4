@@ -13,9 +13,15 @@
       expreso de que autorizar una suplantación es un permiso de seguridad.
 - [x] `tsc`, `oxlint`, `oxfmt` y las pruebas: 11 nuevas entre el plan de la
       suplantación y la pantalla.
-- [ ] Falta el ensayo contra PeopleNet: la sesión Meta4 guardada caducó a mitad
-      del trabajo. Con una sesión nueva se ejecuta igual que en las otras dos
-      vistas.
+- [x] Ensayo contra PeopleNet con la sesión del usuario, siete casos y solo
+      recuentos: el alta de un autorizado y el alta del usuario de depuración
+      se aceptan por separado; las tres tablas juntas salen como tres
+      sentencias de la misma transacción; una identidad cuya cuenta no está
+      autorizada y una cuenta que no pertenece a la sociedad activa se rechazan
+      antes de llegar a la base; al releer, las tres tablas siguen vacías, así
+      que el ROLLBACK no deja nada; y «Grabar» responde que está desactivada
+      mientras el servidor esté en ensayo. La cuenta de la prueba no tenía
+      ninguna suplantación autorizada, que es lo que guarda esta base.
 
 ## «Mantenimiento de usuarios» editable — 2026-12-01
 
