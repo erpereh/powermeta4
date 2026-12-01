@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-01 - Primera grabación real de «Mantenimiento de usuarios»
+
+- Probada la grabación de las tres operaciones de filas en una sola transacción
+  con `META4_APP_USER_MODE=directo` pasado solo a esa ejecución: el `UPDATE` de
+  la cuenta, el cambio de vigencia de un acceso y el alta de un acceso nuevo.
+  Una relectura devolvió un acceso más, la vigencia cambiada y el comentario
+  nuevo.
+- La vuelta atrás se grabó igual, con la baja de la fila añadida: una lectura
+  posterior de `M4RSC_APP_USR_ROLE` no encontró ningún resto y la ficha quedó
+  como estaba.
+- Cada fila tocada quedó sellada con el usuario, el rol y la fecha, que es lo
+  único que registra el cambio: ninguna de las tablas de la pantalla tiene
+  auditoría.
+- Se hizo sobre la cuenta de aplicación del propio usuario de la sesión, y el
+  acceso añadido llevaba una vigencia ya caducada, así que no otorgó permiso
+  efectivo en ningún momento. El servidor de desarrollo sigue en modo ensayo.
+
 ## 2026-12-01 - Primera grabación real de «Usuarios de aplicación»
 
 - Probado el camino completo de escritura con `META4_APP_USER_MODE=directo`

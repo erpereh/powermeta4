@@ -41,8 +41,18 @@
       releer la ficha los accesos y el comentario siguen como estaban, y
       «Grabar» responde que está desactivada mientras el servidor esté en
       ensayo.
-- [ ] Sin probar: la grabación con `META4_APP_USER_MODE=directo`, igual que en
-      la otra vista.
+- [x] Grabación real probada el 2026-12-01 con `META4_APP_USER_MODE=directo`
+      sobre la cuenta de aplicación del propio usuario de la sesión: una sola
+      transacción con el comentario de la cuenta, el cambio de vigencia de un
+      acceso que ya tenía y el alta de un acceso con vigencia ya caducada, que
+      no otorga permiso efectivo. Al releer, la ficha traía un acceso más con
+      la fila nueva presente, la vigencia cambiada y el comentario nuevo. Una
+      segunda grabación con la ficha original dejó el cambio de vuelta y la baja
+      de la fila; una lectura posterior de `M4RSC_APP_USR_ROLE` no encontró
+      ningún resto y la fila tocada quedó sellada con usuario, rol y fecha, que
+      es lo único que registra el cambio porque la tabla no tiene auditoría.
+      El servidor de desarrollo sigue en ensayo: el flag no se tocó en
+      `.env.local`.
 
 ## «Usuarios de aplicación» editable — 2026-12-01
 
