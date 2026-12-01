@@ -171,6 +171,22 @@ export const APP_USER_MASK_UPDATE = `SELECT TOP 1 l.ID_OBJECT
 FROM M4RDC_SEC_LOBJ l
 WHERE l.ID_RSM = @mask AND l.MASK_UPD = 1 AND l.ID_OBJECT = 'M4RSC_APPUSER'`;
 
+/**
+ * Permiso de la máscara sobre un objeto lógico concreto, una sentencia por
+ * operación porque el nombre de la columna no se puede parametrizar.
+ */
+export const MASK_ALLOWS_INSERT = `SELECT TOP 1 l.ID_OBJECT
+FROM M4RDC_SEC_LOBJ l
+WHERE l.ID_RSM = @mask AND l.ID_OBJECT = @object AND l.MASK_INS = 1`;
+
+export const MASK_ALLOWS_UPDATE = `SELECT TOP 1 l.ID_OBJECT
+FROM M4RDC_SEC_LOBJ l
+WHERE l.ID_RSM = @mask AND l.ID_OBJECT = @object AND l.MASK_UPD = 1`;
+
+export const MASK_ALLOWS_DELETE = `SELECT TOP 1 l.ID_OBJECT
+FROM M4RDC_SEC_LOBJ l
+WHERE l.ID_RSM = @mask AND l.ID_OBJECT = @object AND l.MASK_DEL = 1`;
+
 export const APP_USERS_STATEMENTS = [
   APP_USERS_BY_SOCIETY,
   APP_USER_ACCOUNT,
@@ -187,4 +203,7 @@ export const APP_USERS_STATEMENTS = [
   APP_USER_WRITER_ROLE,
   APP_USER_ROLE_MASK,
   APP_USER_MASK_UPDATE,
+  MASK_ALLOWS_INSERT,
+  MASK_ALLOWS_UPDATE,
+  MASK_ALLOWS_DELETE,
 ] as const;

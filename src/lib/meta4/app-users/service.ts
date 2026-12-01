@@ -364,7 +364,7 @@ const UNRESTRICTED_MASK = "M4ADM";
 export const loadAppUserWriter = async (
   username: string,
   select: typeof runPortalSelect,
-): Promise<AppUserRowOwner> => {
+): Promise<AppUserRowOwner & { readonly mask: string }> => {
   const appUser = appUserParam(username);
   const [writer] = await select<{
     ID_APP_USER: string | null;
@@ -395,7 +395,7 @@ export const loadAppUserWriter = async (
       );
     }
   }
-  return { secUser, appRole };
+  return { secUser, appRole, mask };
 };
 
 /**

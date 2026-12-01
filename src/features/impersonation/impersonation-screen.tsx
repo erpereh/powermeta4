@@ -9,7 +9,7 @@ import {
   listSavedImpersonationsAction,
   searchImpersonationPeopleAction,
 } from "@/app/actions/impersonation";
-import { getImpersonationAuthorizationAction } from "@/app/actions/app-users";
+import { getImpersonationEditorAction } from "@/app/actions/app-users";
 import { useWorkspaceHydrated } from "@/components/app-shell/app-shell";
 import {
   Avatar,
@@ -23,11 +23,12 @@ import {
 } from "@/components/system";
 import { ToolsPageHeader } from "@/components/tools/tools-page-header";
 import type { ActionResult } from "@/lib/local-database/dtos";
-import type { ImpersonationAuthorizationView } from "@/lib/meta4/app-users/types";
+import type { ImpersonationEditorView } from "@/lib/meta4/app-users/types";
 import { useWorkspaceStore, workspaceStore } from "@/stores/use-workspace-store";
 import type { CompanyId } from "@/types/workspace";
 
 import { DEMO_PEOPLE, findDemoPerson } from "./demo-people";
+import { PeopleNetImpersonationEditor } from "./impersonation-editor";
 import { NewImpersonationDialog } from "./new-impersonation-dialog";
 import type { ImpersonationPerson } from "./person";
 import { impersonationScope, useImpersonation } from "./simulation";
@@ -219,21 +220,16 @@ function RemoveDialog({
 }
 
 /**
- * Lo que PeopleNet guarda sobre la suplantación del usuario conectado: los
- * usuarios autorizados en `M4RSC_USERS_TO_IMPERSONATE`, sus usuarios de
- * depuración y la identidad en curso con su motivo. Cero filas significa que
- * PeopleNet no autoriza ninguna suplantación, no que la lectura haya fallado.
+ * Lo que PeopleNet guarda sobre la suplantación del usuario conectado, en
+ * forma editable. Cero filas significa que PeopleNet no autoriza ninguna
+ * suplantación, no que la lectura haya fallado.
  */
-function PeopleNetImpersonation({
-  onActivate,
-}: {
-  onActivate: (person: ImpersonationPerson) => void;
-}) {
-  const [view, setView] = useState<ImpersonationAuthorizationView | null>(null);
+function PeopleNetImpersonation() {
+  const [view, setView] = useState<ImpersonationEditorView | null>(null);
 
   useEffect(() => {
     let current = true;
-    void getImpersonationAuthorizationAction()
+    void getImpersonationEditorAction()
       .then((result) => {
         if (current) setView(result);
       })
@@ -266,66 +262,7 @@ function PeopleNetImpersonation({
     );
   }
 
-  const { targets, debugUsers, current } = view.data;
-
-  return (
-    <div className="space-y-3">
-      <Surface flush title="Suplantación autorizada en PeopleNet" headerTone="muted">
-        <div className="space-y-3 px-3 py-3 text-sm sm:px-4">
-          {targets.length === 0 ? (
-            <p>
-              PeopleNet no autoriza a <span className="font-medium">{view.data.appUserId}</span> a
-              suplantar a ningún usuario de aplicación.
-            </p>
-          ) : (
-            <ul aria-label="Usuarios suplantados autorizados" className="space-y-2">
-              {targets.map((target) => (
-                <li key={target.appUserId} className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{target.personName ?? target.appUserId}</span>
-                  <span className="text-xs text-muted-foreground">{target.appUserId}</span>
-                  {target.inActiveSociety && target.personId !== null ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-8"
-                      aria-label={`Impersonarse como ${target.personName ?? target.appUserId}`}
-                      onClick={() =>
-                        onActivate({
-                          id: target.personId ?? "",
-                          name: target.personName ?? target.appUserId,
-                        })
-                      }
-                    >
-                      Impersonarse
-                    </Button>
-                  ) : (
-                    <Badge status="neutral" size="sm" showIcon={false}>
-                      Fuera de la sociedad activa
-                    </Badge>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="text-xs text-muted-foreground">
-            {debugUsers.length === 0
-              ? "Sin usuarios de depuración asignados."
-              : `Usuarios de depuración: ${debugUsers.join(", ")}.`}
-          </p>
-          {current.length > 0 ? (
-            <ul aria-label="Identidad suplantada en PeopleNet" className="space-y-1 text-xs">
-              {current.map((identity) => (
-                <li key={`${identity.debugUser ?? ""}-${identity.impersonatedUser ?? ""}`}>
-                  Identidad en curso: {identity.impersonatedUser ?? "sin usuario"}
-                  {identity.reason === null ? "" : ` · motivo: ${identity.reason}`}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      </Surface>
-    </div>
-  );
+  return <PeopleNetImpersonationEditor editor={view.data} />;
 }
 
 /**
@@ -428,11 +365,7 @@ function VisitImpersonations({ companyId, scope }: { companyId: CompanyId; scope
       />
       <Body>
         <div className="mb-4">
-          <PeopleNetImpersonation
-            onActivate={(person) => {
-              void run(person, true);
-            }}
-          />
+          <PeopleNetImpersonation />
         </div>
         {visitPeople.length === 0 ? (
           <EmptyState

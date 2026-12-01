@@ -3,6 +3,11 @@
 import { requireAuthContext } from "@/lib/auth/session";
 import { isMeta4AppUsersError } from "@/lib/meta4/app-users/errors";
 import { parseAppUserUpdate } from "@/lib/meta4/app-users/editable";
+import { parseImpersonationSubmission } from "@/lib/meta4/app-users/impersonation";
+import {
+  getImpersonationEditor,
+  runImpersonationUpdate,
+} from "@/lib/meta4/app-users/impersonation-service";
 import {
   getUserMaintenanceEditor,
   runUserMaintenanceUpdate,
@@ -16,6 +21,8 @@ import {
 } from "@/lib/meta4/app-users/service";
 import type {
   AppUserEditorView,
+  ImpersonationEditorView,
+  ImpersonationWriteResult,
   UserMaintenanceEditorView,
   UserMaintenanceWriteResult,
   AppUserWriteResult,
@@ -130,4 +137,30 @@ export async function saveUserMaintenanceAction(
   if (!parsed) return { ok: false, message: "Los datos del cambio no son válidos." };
   const authSession = await requireAuthContext();
   return runUserMaintenanceUpdate(authSession, parsed, { commit: true });
+}
+
+/** Lo que PeopleNet guarda sobre la suplantación, en forma editable. */
+export async function getImpersonationEditorAction(): Promise<ImpersonationEditorView> {
+  const authSession = await requireAuthContext();
+  try {
+    return { available: true, data: await getImpersonationEditor(authSession) };
+  } catch (error) {
+    return { available: false, message: resolveMessage(error) };
+  }
+}
+
+/** Ensaya las tres tablas de la suplantación: la transacción se deshace siempre. */
+export async function rehearseImpersonationAction(
+  input: unknown,
+): Promise<ImpersonationWriteResult> {
+  const authSession = await requireAuthContext();
+  return runImpersonationUpdate(authSession, parseImpersonationSubmission(input));
+}
+
+/** Graba la suplantación. Solo con `META4_APP_USER_MODE=directo`. */
+export async function saveImpersonationAction(input: unknown): Promise<ImpersonationWriteResult> {
+  const authSession = await requireAuthContext();
+  return runImpersonationUpdate(authSession, parseImpersonationSubmission(input), {
+    commit: true,
+  });
 }

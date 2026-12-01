@@ -1,5 +1,11 @@
 import type { Meta4Society } from "@/lib/meta4/societies";
 
+import type {
+  ImpersonationDebugOperation,
+  ImpersonationIdentityOperation,
+  ImpersonationTargetOperation,
+} from "./impersonation";
+
 /**
  * Indicador booleano de `M4RSC_APPUSER`. Son las columnas que el diccionario
  * tipa como booleanas (`BOOL_STRING`, `CHK_F_BOOL`, `T_BOOL_0_1_NO_DEF`).
@@ -309,6 +315,48 @@ export type UserMaintenanceWriteResult =
       readonly ok: false;
       readonly message: string;
       readonly errors?: readonly { readonly column: string; readonly message: string }[];
+      readonly issues?: readonly string[];
+    };
+
+/** La ficha editable de «Impersonarse». */
+export type ImpersonationEditor = {
+  readonly authorization: ImpersonationAuthorization;
+  /** Cuentas de la sociedad activa: lo único a lo que pueden apuntar las filas. */
+  readonly accounts: readonly AppUserIdentity[];
+  readonly mode: "ensayo" | "directo";
+};
+
+export type ImpersonationEditorView = AppUsersView<ImpersonationEditor>;
+
+/** Lo que el formulario envía: usuarios autorizados, depuración e identidad. */
+export type ImpersonationSubmissionInput = {
+  readonly targets: readonly string[];
+  readonly debugUser: string;
+  readonly identities: readonly {
+    readonly debugUser: string;
+    readonly impersonatedUser: string;
+    readonly reason: string | null;
+  }[];
+};
+
+/** Lo que hizo el ensayo o la grabación de las tres tablas. */
+export type ImpersonationWriteReport = {
+  readonly targets: readonly ImpersonationTargetOperation[];
+  readonly debugUser: readonly ImpersonationDebugOperation[];
+  readonly identities: readonly ImpersonationIdentityOperation[];
+  readonly statements: readonly string[];
+  readonly committed: boolean;
+};
+
+export type ImpersonationWriteResult =
+  | {
+      readonly ok: true;
+      readonly report: ImpersonationWriteReport;
+      readonly editor: ImpersonationEditor;
+    }
+  | {
+      readonly ok: false;
+      readonly message: string;
       readonly issues?: readonly string[];
     };
 

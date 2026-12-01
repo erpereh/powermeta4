@@ -196,6 +196,31 @@ el usuario conectado) y, cuando no hay filas, lo dice: PeopleNet no autoriza
 ninguna suplantación. En la base de pruebas estas tres tablas están casi
 vacías, así que el panel se ve con su mensaje honesto.
 
+### Cómo graba
+
+Las tres tablas se escriben en una sola transacción, con el mismo reparto de
+ensayo y grabación que las otras dos vistas:
+
+| Tabla | Clave | Operaciones |
+| --- | --- | --- |
+| `M4RSC_USERS_TO_IMPERSONATE` | las dos columnas | solo alta y baja: no hay nada que actualizar |
+| `M4RSC_DEBUG_USERS` | `ID_USER` | alta, cambio y baja: un usuario de depuración por usuario |
+| `M4RSC_USER_IMPERS` | `ID_DEBUG_USER` | alta, cambio y baja, con `REASON` opcional |
+
+Reglas que reproduce `planImpersonation`:
+
+- solo se tocan las filas del usuario de la sesión;
+- las filas solo pueden apuntar a cuentas de la sociedad activa;
+- una identidad en curso exige que la cuenta suplantada esté entre los
+  usuarios autorizados, como exige Meta4;
+- antes de escribir se comprueba en `M4RDC_SEC_LOBJ` que la máscara del rol
+  permite insertar, modificar o borrar en cada objeto lógico
+  (`SSC_USERS_TO_IMPERSONATE`, `SSC_DEBUG_USERS`, `SSC_USER_IMPERSONATION`).
+
+Una fila en `M4RSC_USERS_TO_IMPERSONATE` es un **permiso de seguridad**:
+autoriza a un usuario a actuar como otro. La pantalla lo dice en el aviso del
+modo y en la confirmación.
+
 Además de eso, powermeta4 mantiene su propia simulación sobre personas de la
 sociedad activa, que no cambia la sesión ni los permisos del operador y que
 revalida la matrícula en el servidor al activarla. Es un añadido de

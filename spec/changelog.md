@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-01 - «Impersonarse» se puede editar
+
+- El panel de PeopleNet pasa de consulta a formulario: los usuarios suplantados
+  autorizados (`M4RSC_USERS_TO_IMPERSONATE`), el usuario de depuración
+  (`M4RSC_DEBUG_USERS`) y la identidad en curso con su motivo
+  (`M4RSC_USER_IMPERS`).
+- Cada tabla con sus operaciones reales: los autorizados solo se dan de alta y
+  de baja —la clave son las dos columnas—, y el usuario de depuración y la
+  identidad admiten alta, cambio y baja.
+- Reglas de Meta4 reproducidas: solo las filas del usuario de la sesión, solo
+  cuentas de la sociedad activa, y una identidad en curso exige que la cuenta
+  suplantada esté entre los autorizados.
+- Antes de escribir se comprueba en `M4RDC_SEC_LOBJ` que la máscara del rol
+  permite insertar, modificar o borrar en cada objeto lógico, no solo en
+  `M4RSC_APPUSER`.
+- Las tres tablas van en una sola transacción, con el mismo
+  `META4_APP_USER_MODE`: «Ensayar» acaba siempre en `ROLLBACK` y «Grabar» pide
+  confirmación avisando de que autorizar una suplantación permite a un usuario
+  actuar como otro y que ninguna de las tablas tiene auditoría.
+- La simulación propia de powermeta4 sobre personas de la sociedad activa sigue
+  intacta, igual que la maqueta de la sesión DEBUG.
+
 ## 2026-12-01 - «Mantenimiento de usuarios» se puede editar
 
 - La ficha real pasa de consulta a formulario con las 20 columnas que escribe

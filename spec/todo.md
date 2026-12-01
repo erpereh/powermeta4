@@ -1,5 +1,22 @@
 # powermeta4 - estado de tareas
 
+## «Impersonarse» editable — 2026-12-01
+
+- [x] Resuelto en el diccionario cómo escribe la pantalla: `MULTISELECTION` y
+      `VALIDATE` sobre `M4RSC_USERS_TO_IMPERSONATE` (clave doble, solo alta y
+      baja), un usuario de depuración por usuario y la identidad en curso con
+      su motivo (`NEW_IMPERSONATION`).
+- [x] Formulario con las tres secciones, el buscador de cuentas de la sociedad
+      activa y la validación repetida en servidor.
+- [x] Comprobación de la máscara por objeto y operación en `M4RDC_SEC_LOBJ`.
+- [x] Grabación conjunta en una transacción con `META4_APP_USER_MODE`, y aviso
+      expreso de que autorizar una suplantación es un permiso de seguridad.
+- [x] `tsc`, `oxlint`, `oxfmt` y las pruebas: 11 nuevas entre el plan de la
+      suplantación y la pantalla.
+- [ ] Falta el ensayo contra PeopleNet: la sesión Meta4 guardada caducó a mitad
+      del trabajo. Con una sesión nueva se ejecuta igual que en las otras dos
+      vistas.
+
 ## «Mantenimiento de usuarios» editable — 2026-12-01
 
 - [x] Resuelto en el diccionario cómo graba la pantalla: la cuenta por el nodo
