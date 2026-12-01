@@ -23,8 +23,6 @@ import {
   mapIdentityRows,
   mapImpersonationTargets,
   mapLogonForbiddenRows,
-  mapMaintenance,
-  mapProfileRows,
   type AppUserAccountRow,
   type AppUserAliasRow,
   type AppUserIdentityRow,
@@ -60,7 +58,6 @@ import type {
   AppUserRows,
   AppUsersListResult,
   ImpersonationAuthorization,
-  UserMaintenanceRecord,
 } from "./types";
 
 export type AppUsersDeps = {
@@ -108,7 +105,7 @@ export const listAppUserIdentities = async (
   }
 };
 
-type AuthorizedAccount = {
+export type AuthorizedAppUserAccount = {
   readonly identity: AppUserIdentity;
   readonly row: AppUserAccountRow;
   readonly society: string;
@@ -120,11 +117,11 @@ type AuthorizedAccount = {
  * sociedad activa antes de leer su ficha. El navegador solo envía el
  * identificador de la cuenta.
  */
-const authorizeAccount = async (
+export const authorizeAppUserAccount = async (
   authSession: ResolvedAuthSession,
   appUserId: string,
   deps: AppUsersDeps,
-): Promise<AuthorizedAccount> => {
+): Promise<AuthorizedAppUserAccount> => {
   const select = deps.select ?? runPortalSelect;
   const { society, users } = await listAppUserIdentities(authSession, deps);
   const identity = users.find((user) => user.appUserId === appUserId);
@@ -162,7 +159,7 @@ const authorizeAccount = async (
  * lugar de tumbar la ficha completa.
  */
 const loadOptional = async <Row extends PortalSqlRow, Mapped>(
-  { select, society }: AuthorizedAccount,
+  { select, society }: AuthorizedAppUserAccount,
   statement: string,
   appUserId: string,
   map: (rows: readonly Row[]) => readonly Mapped[],
@@ -177,8 +174,8 @@ const loadOptional = async <Row extends PortalSqlRow, Mapped>(
   }
 };
 
-const loadAliases = (
-  authorized: AuthorizedAccount,
+export const loadAppUserAliases = (
+  authorized: AuthorizedAppUserAccount,
   appUserId: string,
   deps: AppUsersDeps,
 ): Promise<AppUserRows<AppUserAlias>> =>
@@ -191,8 +188,8 @@ const loadAliases = (
     "ALIASES_UNREAD",
   );
 
-const loadLogonForbidden = (
-  authorized: AuthorizedAccount,
+export const loadAppUserLogonForbidden = (
+  authorized: AuthorizedAppUserAccount,
   appUserId: string,
   deps: AppUsersDeps,
 ): Promise<AppUserRows<AppUserLogonForbidden>> =>
@@ -211,43 +208,27 @@ export const getAppUserAccount = async (
   appUserId: string,
   deps: AppUsersDeps = {},
 ): Promise<AppUserAccount> => {
-  const authorized = await authorizeAccount(authSession, appUserId, deps);
-  const aliases = await loadAliases(authorized, appUserId, deps);
-  const logonForbidden = await loadLogonForbidden(authorized, appUserId, deps);
+  const authorized = await authorizeAppUserAccount(authSession, appUserId, deps);
+  const aliases = await loadAppUserAliases(authorized, appUserId, deps);
+  const logonForbidden = await loadAppUserLogonForbidden(authorized, appUserId, deps);
   deps.log?.("meta4-app-user-detail", { society: authorized.society, code: "OK" });
   return mapAccount(authorized.identity, authorized.row, aliases, logonForbidden);
 };
 
-/** Ficha de «Mantenimiento de usuarios». Solo `SELECT`; ninguna escritura. */
-export const getUserMaintenanceRecord = async (
-  authSession: ResolvedAuthSession,
+/** Perfiles de la cuenta. Un fallo aquí tumba la ficha: es su contenido. */
+export const readAppUserProfiles = async (
+  { select, society }: AuthorizedAppUserAccount,
   appUserId: string,
-  deps: AppUsersDeps = {},
-): Promise<UserMaintenanceRecord> => {
-  const authorized = await authorizeAccount(authSession, appUserId, deps);
-  const { identity, row, society, select } = authorized;
-
-  let profileRows: AppUserProfileRow[];
+  deps: AppUsersDeps,
+): Promise<AppUserProfileRow[]> => {
   try {
-    profileRows = await select<AppUserProfileRow>(APP_USER_PROFILES, {
+    return await select<AppUserProfileRow>(APP_USER_PROFILES, {
       appUser: appUserParam(appUserId),
     });
   } catch {
     deps.log?.("meta4-user-maintenance", { society, code: "APP_USERS_FETCH_FAILED" });
     throw fetchFailed();
   }
-
-  const defaultProfileId =
-    row.ID_APP_ROLE_DEF === null ? null : String(row.ID_APP_ROLE_DEF).trim() || null;
-  const profiles = mapProfileRows(profileRows, defaultProfileId);
-  const aliases = await loadAliases(authorized, appUserId, deps);
-  const logonForbidden = await loadLogonForbidden(authorized, appUserId, deps);
-  deps.log?.("meta4-user-maintenance", {
-    society,
-    code: "OK",
-    profiles: String(profiles.length),
-  });
-  return mapMaintenance(identity, row, profiles, aliases, logonForbidden);
 };
 
 /**
@@ -360,9 +341,9 @@ export const getAppUserEditor = async (
   appUserId: string,
   deps: AppUsersDeps = {},
 ): Promise<AppUserEditor> => {
-  const authorized = await authorizeAccount(authSession, appUserId, deps);
-  const aliases = await loadAliases(authorized, appUserId, deps);
-  const logonForbidden = await loadLogonForbidden(authorized, appUserId, deps);
+  const authorized = await authorizeAppUserAccount(authSession, appUserId, deps);
+  const aliases = await loadAppUserAliases(authorized, appUserId, deps);
+  const logonForbidden = await loadAppUserLogonForbidden(authorized, appUserId, deps);
   const catalogs = await getAppUserCatalogs(deps);
   return {
     account: mapAccount(authorized.identity, authorized.row, aliases, logonForbidden),
@@ -380,7 +361,7 @@ const UNRESTRICTED_MASK = "M4ADM";
  * máscara sobre `M4RSC_APPUSER` (`M4RDC_SEC_LOBJ.MASK_UPD`), como lo comprueba
  * la LDB de Meta4 antes de grabar.
  */
-const loadWriter = async (
+export const loadAppUserWriter = async (
   username: string,
   select: typeof runPortalSelect,
 ): Promise<AppUserRowOwner> => {
@@ -439,7 +420,7 @@ export const runAppUserUpdate = async (
   }
 
   try {
-    const authorized = await authorizeAccount(authSession, input.appUserId, deps);
+    const authorized = await authorizeAppUserAccount(authSession, input.appUserId, deps);
     const catalogs = await getAppUserCatalogs(deps);
     const { values, errors } = validateAppUserValues(input.values, {
       userTypes: catalogs.userTypes.map(({ id }) => id),
@@ -450,7 +431,7 @@ export const runAppUserUpdate = async (
       return { ok: false, message: "Revisa los campos marcados.", errors };
     }
 
-    const owner = await loadWriter(
+    const owner = await loadAppUserWriter(
       authSession.authContext.username,
       deps.select ?? runPortalSelect,
     );
@@ -469,8 +450,8 @@ export const runAppUserUpdate = async (
       : mapAccount(
           authorized.identity,
           authorized.row,
-          await loadAliases(authorized, input.appUserId, deps),
-          await loadLogonForbidden(authorized, input.appUserId, deps),
+          await loadAppUserAliases(authorized, input.appUserId, deps),
+          await loadAppUserLogonForbidden(authorized, input.appUserId, deps),
         );
     return { ok: true, report, account, mode };
   } catch (error) {

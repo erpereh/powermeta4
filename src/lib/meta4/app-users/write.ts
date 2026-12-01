@@ -39,7 +39,8 @@ const STAMP_COLUMNS = ["ID_SECUSER", "ID_APPROLE", "DT_LAST_UPDATE"] as const;
 
 const IDENTIFIER = /^[A-Z][A-Z0-9_]*$/;
 
-const identifier = (name: string): string => {
+/** Nombre de columna entre corchetes, solo si es un identificador de Meta4. */
+export const sqlName = (name: string): string => {
   if (!IDENTIFIER.test(name)) {
     throw new AppUserWriteError(`La grabación no puede usar el nombre ${name}.`);
   }
@@ -87,7 +88,8 @@ export const appUserChanges = (
   return changes;
 };
 
-const bind = (
+/** Vincula un valor con el tipo SQL que le corresponde a su columna. */
+export const bindAppUserValue = (
   request: sql.Request,
   name: string,
   field: AppUserEditableField,
@@ -141,19 +143,19 @@ export const applyAppUserUpdate = async (
     const field = appUserEditableField(change.column);
     if (!field) throw new AppUserWriteError(`La columna ${change.column} no es editable.`);
     const name = `v${index}`;
-    assignments.push(`${identifier(change.column)} = @${name}`);
-    bind(request, name, field, change.to);
+    assignments.push(`${sqlName(change.column)} = @${name}`);
+    bindAppUserValue(request, name, field, change.to);
   });
 
-  assignments.push(`${identifier(STAMP_COLUMNS[0])} = @secUser`);
-  assignments.push(`${identifier(STAMP_COLUMNS[1])} = @appRole`);
-  assignments.push(`${identifier(STAMP_COLUMNS[2])} = @updatedAt`);
+  assignments.push(`${sqlName(STAMP_COLUMNS[0])} = @secUser`);
+  assignments.push(`${sqlName(STAMP_COLUMNS[1])} = @appRole`);
+  assignments.push(`${sqlName(STAMP_COLUMNS[2])} = @updatedAt`);
   request.input("secUser", sql.VarChar(30), owner.secUser);
   request.input("appRole", sql.VarChar(30), owner.appRole);
   request.input("updatedAt", sql.DateTime, new Date());
   request.input("key", sql.VarChar(30), appUserId);
 
-  const statement = `UPDATE M4RSC_APPUSER SET ${assignments.join(", ")} WHERE ${identifier("ID_APP_USER")} = @key`;
+  const statement = `UPDATE M4RSC_APPUSER SET ${assignments.join(", ")} WHERE ${sqlName("ID_APP_USER")} = @key`;
 
   try {
     const result = await request.query(statement);

@@ -4,11 +4,10 @@ import type { ResolvedAuthSession } from "@/lib/auth/service";
 import type { Meta4Society } from "@/lib/meta4/societies";
 import type { PortalSqlRow } from "@/lib/portal/peoplenet/query";
 
-import { PENDING_ALIASES, PENDING_LOGON_FORBIDDEN, PENDING_PROFILE_COMMENT } from "./mapper";
+import { PENDING_ALIASES, PENDING_LOGON_FORBIDDEN } from "./mapper";
 import {
   getAppUserAccount,
   getImpersonationAuthorization,
-  getUserMaintenanceRecord,
   listAppUserIdentities,
   type AppUsersDeps,
 } from "./service";
@@ -16,7 +15,6 @@ import {
   APP_USER_ACCOUNT,
   APP_USER_ALIASES,
   APP_USER_LOGON_FORBIDDEN,
-  APP_USER_PROFILES,
   APP_USERS_BY_SOCIETY,
   IMPERSONATION_CURRENT,
   IMPERSONATION_DEBUG_USERS,
@@ -103,21 +101,6 @@ const ACCOUNT_ROW = {
   ID_APP_ROLE_CON: null,
   TRY_CONNECT_CON: null,
   SUCCESS_CON: null,
-};
-
-const PROFILE_ROW = {
-  ID_APP_ROLE: "ROL_A",
-  ID_ORGANIZATION_US: "CYC",
-  DT_START: "2024-01-01",
-  DT_END: "2030-12-31",
-  N_APP_ROLEESP: "Rol A",
-  N_APP_ROLEENG: null,
-  ID_CATEGORY: "CAT",
-  ID_PROFILE: "PERFIL_A",
-  N_CATEGORYESP: "Categoría",
-  N_CATEGORYENG: null,
-  NM_ORGANIZATIONESP: "Atradius Crédito y Caución",
-  NM_ORGANIZATIONENG: null,
 };
 
 /** Devuelve las filas por sentencia; una sentencia sin entrada falla como SQL. */
@@ -239,33 +222,6 @@ describe("getAppUserAccount", () => {
         deps({ [APP_USERS_BY_SOCIETY]: [IDENTITY_ROW], [APP_USER_ACCOUNT]: [] }),
       ),
     ).rejects.toMatchObject({ code: "APP_USER_NOT_FOUND" });
-  });
-});
-
-describe("getUserMaintenanceRecord", () => {
-  it("agrupa los accesos por sociedad y deja el comentario por perfil pendiente", async () => {
-    const record = await getUserMaintenanceRecord(
-      AUTH_SESSION,
-      "CUENTA.A",
-      deps({ ...ACCOUNT_READS, [APP_USER_PROFILES]: [PROFILE_ROW] }),
-    );
-    expect(record.defaultRole).toEqual({ id: "ROL_A", name: "Rol A", profileId: "PERFIL_A" });
-    expect(record.profiles).toHaveLength(1);
-    expect(record.profiles[0].isDefault).toBe(true);
-    expect(record.profiles[0].societies[0].societyName).toBe("Atradius Crédito y Caución");
-    expect(record.maxSessions).toBe("2");
-    expect(record.pending).toEqual([PENDING_PROFILE_COMMENT]);
-  });
-
-  it("no inventa pendientes cuando la cuenta no tiene perfiles", async () => {
-    const record = await getUserMaintenanceRecord(
-      AUTH_SESSION,
-      "CUENTA.A",
-      deps({ ...ACCOUNT_READS, [APP_USER_PROFILES]: [] }),
-    );
-    expect(record.profiles).toEqual([]);
-    expect(record.aliases).toEqual([]);
-    expect(record.pending).toEqual([]);
   });
 });
 

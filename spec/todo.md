@@ -1,5 +1,26 @@
 # powermeta4 - estado de tareas
 
+## «Mantenimiento de usuarios» editable — 2026-12-01
+
+- [x] Resuelto en el diccionario cómo graba la pantalla: la cuenta por el nodo
+      raíz, los accesos de `M4RSC_APP_USR_ROLE` con alta y baja de filas y su
+      comprobación de duplicados, y los alias de `M4RSC_USER_ALIAS`. Ninguna de
+      las tres tablas tiene auditoría.
+- [x] Formulario con los campos de la cuenta, los accesos editables y los
+      alias, con la validación repetida en servidor y los catálogos de roles,
+      sociedades y dominios leídos de PeopleNet.
+- [x] Grabación conjunta en una transacción, con el mismo `META4_APP_USER_MODE`
+      que «Usuarios de aplicación».
+- [x] Ensayo real contra PeopleNet con la sesión del usuario: el alta, el
+      cambio de vigencia y la baja de un acceso se aceptan por separado; la
+      cuenta y un acceso juntos salen como dos sentencias en la misma
+      transacción; un perfil repetido se rechaza antes de llegar a la base; al
+      releer la ficha los accesos y el comentario siguen como estaban, y
+      «Grabar» responde que está desactivada mientras el servidor esté en
+      ensayo.
+- [ ] Sin probar: la grabación con `META4_APP_USER_MODE=directo`, igual que en
+      la otra vista.
+
 ## «Usuarios de aplicación» editable — 2026-12-01
 
 - [x] Resuelto en el diccionario cómo graba Meta4: sin procedimiento, columna a

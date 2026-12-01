@@ -310,6 +310,38 @@ export const APP_USER_LOCKED_FIELDS: readonly AppUserLockedField[] = [
   },
 ];
 
+/**
+ * Columnas que escribe el nodo raíz de «Mantenimiento de usuarios»
+ * (`SRTC_APPUSER_API`), sin las tres que esa pantalla tampoco deja editar
+ * aquí: la clave, la contraseña y el bloqueo.
+ */
+export const USER_MAINTENANCE_COLUMNS: readonly string[] = [
+  "N_APP_USER",
+  "ID_PERSON",
+  "ID_USER_TYPE",
+  "ID_APP_ROLE_DEF",
+  "ID_ORGANIZATION",
+  "ID_ORGANIZATION_DEF",
+  "DT_START",
+  "DT_END",
+  "COMENT",
+  "MAX_SESSIONS",
+  "INACTIVITY_RESET",
+  "ID_ROL_TYPE",
+  "PWD_EXPIRED",
+  "DATE_PWD_EXP",
+  "DATE_PWD_CHG",
+  "EACH_DAYS_EXP",
+  "DAYS_TO_EXP",
+  "USR_CAN_CHG_PW",
+  "TRY_CONECT",
+  "WTRY_CONNECT",
+];
+
+/** Los campos de esas columnas, en el orden del catálogo. */
+export const userMaintenanceFields = (): readonly AppUserEditableField[] =>
+  APP_USER_EDITABLE_FIELDS.filter((field) => USER_MAINTENANCE_COLUMNS.includes(field.column));
+
 const EDITABLE_BY_COLUMN: ReadonlyMap<string, AppUserEditableField> = new Map(
   APP_USER_EDITABLE_FIELDS.map((field) => [field.column, field]),
 );

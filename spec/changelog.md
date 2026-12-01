@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-01 - «Mantenimiento de usuarios» se puede editar
+
+- La ficha real pasa de consulta a formulario con las 20 columnas que escribe
+  el nodo raíz de Meta4 (`SRTC_APPUSER_API`), los **accesos por sociedad** con
+  alta, cambio de vigencia y baja, y los **alias** por dominio.
+- Los accesos son `M4RSC_APP_USR_ROLE` con su clave real —usuario, rol y
+  sociedad— y la comprobación de duplicados de Meta4
+  (`CHECK_DUPLICATE_ROLE`). Los alias son `M4RSC_USER_ALIAS` con clave usuario
+  y dominio, y el catálogo de `M4RSC_DOMAINS`.
+- La grabación va en **una sola transacción**, como la pantalla de Meta4: el
+  `UPDATE` de la cuenta y las altas, cambios y bajas de perfiles y alias. Cada
+  sentencia tiene que afectar a una sola fila o se deshace todo.
+- Mismo reparto que en «Usuarios de aplicación»: «Ensayar» acaba siempre en
+  `ROLLBACK` y «Grabar» solo está disponible con `META4_APP_USER_MODE=directo`,
+  con confirmación expresa.
+- Lo que no cambia no se escribe: el plan compara lo enviado con lo que acaba
+  de leer el servidor.
+- El bloqueo, la contraseña y los tipos de conexión prohibidos siguen fuera,
+  nombrados con su motivo.
+- El lector de solo lectura de la ficha y su acción se retiran: ahora hay un
+  solo camino, el editable, y es el que prueban los tests.
+- La maqueta editable con datos de ejemplo sigue intacta en la sesión DEBUG.
+
 ## 2026-12-01 - «Usuarios de aplicación» se puede editar
 
 - La ficha de la cuenta real pasa de consulta a formulario: 41 campos

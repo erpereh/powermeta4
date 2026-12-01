@@ -338,14 +338,18 @@ No añadir APIs ficticias, permisos reales, invitaciones ni persistencia remota.
 Las escrituras ERP aprobadas son tres: el alta de personas, el cambio de
 puesto o categoría (`src/lib/meta4/job-change/write.ts`, aprobado el
 2026-11-30, con `META4_JOB_CHANGE_MODE=directo`; en `ensayo` deshace siempre
-la transacción) y la edición de «Usuarios de aplicación»
-(`src/lib/meta4/app-users/write.ts`, aprobada el 2026-12-01, con
-`META4_APP_USER_MODE=directo`; `ensayo` es el valor por defecto y deshace
-siempre la transacción). Esta última reproduce el guardado de
-`M4RSMT_C_APPUSER`, que escribe columna a columna en `M4RSC_APPUSER` sin
-procedimiento; `M4RSC_APPUSER` no tiene tabla de auditoría en esta base, así
-que del cambio solo quedan `ID_SECUSER`, `ID_APPROLE` y `DT_LAST_UPDATE` de la
-propia fila. La contraseña (`N_PASSWORD`, cifrada por Meta4) y los dos
+la transacción) y la edición de las dos vistas de usuarios
+(`src/lib/meta4/app-users/write.ts` y `maintenance-write.ts`, aprobada el
+2026-12-01, con `META4_APP_USER_MODE=directo`; `ensayo` es el valor por
+defecto y deshace siempre la transacción). Esta última reproduce el guardado
+de `M4RSMT_C_APPUSER` y de `SRTC_MT_INTERNAL_APPUSERS`, que escriben columna a
+columna y sin procedimiento en `M4RSC_APPUSER` y, en «Mantenimiento de
+usuarios», también las altas, cambios y bajas de `M4RSC_APP_USR_ROLE` (clave
+usuario + rol + sociedad, con la comprobación de duplicados
+`CHECK_DUPLICATE_ROLE`) y de `M4RSC_USER_ALIAS` (clave usuario + dominio), todo
+en una sola transacción como la pantalla de Meta4; ninguna de esas tres tablas tiene auditoría en esta base, así
+que del cambio solo quedan `ID_SECUSER`, `ID_APPROLE` y `DT_LAST_UPDATE` de
+cada fila. La contraseña (`N_PASSWORD`, cifrada por Meta4) y los dos
 conmutadores que Meta4 resuelve con acciones LN4 (`IS_LOCK` con
 `LOCK_UNLOCK_USER` y `LOGON_TYPES_FORBIDDEN` con `SAVE_FORBID_PORTAL_LOGIN`)
 quedan fuera de la edición y la pantalla explica por qué. Contra PeopleNet, en todo lo demás,

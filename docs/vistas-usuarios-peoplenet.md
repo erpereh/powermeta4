@@ -159,6 +159,27 @@ columna de la que leerlo.
 La agrupación por categoría sale de `M4RSC_ROLE_CATEGOR`, no de una lista fija:
 powermeta4 no cablea qué rol es SSE o SSM.
 
+## Cómo graba «Mantenimiento de usuarios»
+
+La pantalla guarda tres cosas y Meta4 las confirma en una sola transacción, así
+que `maintenance-write.ts` hace lo mismo:
+
+1. **La cuenta**: las 20 columnas que escribe el nodo raíz `SRTC_APPUSER_API`,
+   sin la clave, la contraseña ni el bloqueo.
+2. **Los accesos por sociedad** (`M4RSC_APP_USR_ROLE`): el nodo «Perfiles con
+   permisos» escribe cinco columnas, con la clave usuario + rol + sociedad —las
+   tres obligatorias— y la vigencia. La pantalla añade y borra filas
+   (`ADD_ROLE`, `_AFTER_ADDREGISTER`, `_AFTER_DELETEREGISTER`, `IS_DELETED`) y
+   comprueba que no se repita un perfil (`CHECK_DUPLICATE_ROLE`), que es la
+   misma comprobación que hace `planAppUserAccesses`.
+3. **Los alias** (`M4RSC_USER_ALIAS`): clave usuario + dominio y el alias
+   editable, con el catálogo de `M4RSC_DOMAINS`.
+
+Cada sentencia tiene que afectar a una sola fila; si alguna no lo hace, la
+transacción entera se deshace. Lo que no cambia no se escribe: el plan compara
+lo enviado con lo que acaba de leer el servidor y solo genera el alta, el
+cambio o la baja que corresponde.
+
 ## Impersonarse
 
 Lo que PeopleNet guarda sobre la suplantación son tres tablas:

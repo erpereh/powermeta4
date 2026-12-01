@@ -4,18 +4,23 @@ import { requireAuthContext } from "@/lib/auth/session";
 import { isMeta4AppUsersError } from "@/lib/meta4/app-users/errors";
 import { parseAppUserUpdate } from "@/lib/meta4/app-users/editable";
 import {
+  getUserMaintenanceEditor,
+  runUserMaintenanceUpdate,
+  type UserMaintenanceUpdateInput,
+} from "@/lib/meta4/app-users/maintenance-service";
+import {
   getAppUserEditor,
   getImpersonationAuthorization,
   runAppUserUpdate,
-  getUserMaintenanceRecord,
   listAppUserIdentities,
 } from "@/lib/meta4/app-users/service";
 import type {
   AppUserEditorView,
+  UserMaintenanceEditorView,
+  UserMaintenanceWriteResult,
   AppUserWriteResult,
   AppUsersListView,
   ImpersonationAuthorizationView,
-  UserMaintenanceView,
 } from "@/lib/meta4/app-users/types";
 import { SessionExpiredError } from "@/lib/meta4/authenticated-soap-client";
 import { isMeta4ProfileError } from "@/lib/meta4/profile-errors";
@@ -35,15 +40,6 @@ export async function listAppUsersAction(): Promise<AppUsersListView> {
   try {
     const { users } = await listAppUserIdentities(authSession);
     return { available: true, data: users };
-  } catch (error) {
-    return { available: false, message: resolveMessage(error) };
-  }
-}
-
-export async function getUserMaintenanceAction(appUserId: string): Promise<UserMaintenanceView> {
-  const authSession = await requireAuthContext();
-  try {
-    return { available: true, data: await getUserMaintenanceRecord(authSession, appUserId) };
   } catch (error) {
     return { available: false, message: resolveMessage(error) };
   }
@@ -89,4 +85,49 @@ export async function saveAppUserAction(input: unknown): Promise<AppUserWriteRes
   if (!parsed.ok) return { ok: false, message: parsed.message };
   const authSession = await requireAuthContext();
   return runAppUserUpdate(authSession, parsed.value, { commit: true });
+}
+
+/** Ficha editable de «Mantenimiento de usuarios», con sus catálogos. */
+export async function getUserMaintenanceEditorAction(
+  appUserId: string,
+): Promise<UserMaintenanceEditorView> {
+  const authSession = await requireAuthContext();
+  try {
+    return { available: true, data: await getUserMaintenanceEditor(authSession, appUserId) };
+  } catch (error) {
+    return { available: false, message: resolveMessage(error) };
+  }
+}
+
+/** Lo que llega del navegador: la cuenta, los accesos y los alias. */
+const parseMaintenance = (input: unknown): UserMaintenanceUpdateInput | null => {
+  const parsed = parseAppUserUpdate(input);
+  if (!parsed.ok) return null;
+  const record = typeof input === "object" && input !== null ? { ...input } : {};
+  return {
+    appUserId: parsed.value.appUserId,
+    values: parsed.value.values,
+    accesses: "accesses" in record ? record.accesses : [],
+    aliases: "aliases" in record ? record.aliases : [],
+  };
+};
+
+/** Ensaya la pantalla completa: la transacción se deshace siempre. */
+export async function rehearseUserMaintenanceAction(
+  input: unknown,
+): Promise<UserMaintenanceWriteResult> {
+  const parsed = parseMaintenance(input);
+  if (!parsed) return { ok: false, message: "Los datos del cambio no son válidos." };
+  const authSession = await requireAuthContext();
+  return runUserMaintenanceUpdate(authSession, parsed);
+}
+
+/** Graba la pantalla completa. Solo con `META4_APP_USER_MODE=directo`. */
+export async function saveUserMaintenanceAction(
+  input: unknown,
+): Promise<UserMaintenanceWriteResult> {
+  const parsed = parseMaintenance(input);
+  if (!parsed) return { ok: false, message: "Los datos del cambio no son válidos." };
+  const authSession = await requireAuthContext();
+  return runUserMaintenanceUpdate(authSession, parsed, { commit: true });
 }

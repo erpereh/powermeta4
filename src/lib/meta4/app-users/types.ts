@@ -252,6 +252,66 @@ export type AppUserWriteResult =
       readonly errors?: readonly { readonly column: string; readonly message: string }[];
     };
 
+/** Catálogo de dominios para los alias (`M4RSC_DOMAINS`). */
+export type UserMaintenanceCatalogs = AppUserCatalogs & {
+  readonly domains: readonly AppUserCatalogEntry[];
+};
+
+/** Un acceso por sociedad tal como lo edita el formulario. */
+export type UserMaintenanceAccessValue = {
+  readonly appRole: string;
+  readonly society: string;
+  readonly start: string;
+  readonly end: string;
+};
+
+export type UserMaintenanceAliasValue = {
+  readonly domain: string;
+  readonly alias: string;
+};
+
+/** La ficha editable de «Mantenimiento de usuarios». */
+export type UserMaintenanceEditor = {
+  readonly record: UserMaintenanceRecord;
+  readonly catalogs: UserMaintenanceCatalogs;
+  readonly mode: "ensayo" | "directo";
+  readonly values: Readonly<Record<string, string>>;
+  readonly accesses: readonly UserMaintenanceAccessValue[];
+  /** `null` cuando la lectura de alias falló: entonces no se pueden editar. */
+  readonly aliases: readonly UserMaintenanceAliasValue[] | null;
+};
+
+export type UserMaintenanceEditorView = AppUsersView<UserMaintenanceEditor>;
+
+/** Lo que hizo el ensayo o la grabación de la pantalla completa. */
+export type UserMaintenanceReport = {
+  readonly account: readonly AppUserChange[];
+  readonly accesses: readonly {
+    readonly kind: "insert" | "update" | "delete";
+    readonly appRole: string;
+    readonly society: string;
+  }[];
+  readonly aliases: readonly {
+    readonly kind: "insert" | "update" | "delete";
+    readonly domain: string;
+  }[];
+  readonly statements: readonly string[];
+  readonly committed: boolean;
+};
+
+export type UserMaintenanceWriteResult =
+  | {
+      readonly ok: true;
+      readonly report: UserMaintenanceReport;
+      readonly editor: UserMaintenanceEditor;
+    }
+  | {
+      readonly ok: false;
+      readonly message: string;
+      readonly errors?: readonly { readonly column: string; readonly message: string }[];
+      readonly issues?: readonly string[];
+    };
+
 export type AppUsersListView = AppUsersView<readonly AppUserIdentity[]>;
 export type AppUserAccountView = AppUsersView<AppUserAccount>;
 export type UserMaintenanceView = AppUsersView<UserMaintenanceRecord>;

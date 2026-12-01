@@ -2,14 +2,14 @@
 
 import { useCallback, useState } from "react";
 
-import { getUserMaintenanceAction } from "@/app/actions/app-users";
+import { getUserMaintenanceEditorAction } from "@/app/actions/app-users";
 import { useWorkspaceHydrated } from "@/components/app-shell/app-shell";
 import { ToolsPageHeader } from "@/components/tools/tools-page-header";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
 import { AppUserLookup } from "./app-user-lookup";
 import { DEMO_USERS, type DemoUser } from "./demo-users";
-import { UserMaintenanceDetail } from "./user-maintenance-detail";
+import { UserMaintenanceEditorScreen } from "./user-maintenance-editor";
 import { UserMaintenanceForm } from "./user-maintenance-form";
 import { UserPicker } from "./user-picker";
 
@@ -48,13 +48,16 @@ export function UserMaintenanceScreen() {
 
 /** Sesión Meta4: cuentas reales en solo lectura. */
 function MaintenanceLookup() {
-  const loadDetail = useCallback((appUserId: string) => getUserMaintenanceAction(appUserId), []);
+  const loadDetail = useCallback(
+    (appUserId: string) => getUserMaintenanceEditorAction(appUserId),
+    [],
+  );
 
   return (
     <AppUserLookup
-      description="La ficha muestra lo que hay en PeopleNet: es de consulta y no se puede modificar."
+      description="La ficha trae lo que hay en PeopleNet y se puede editar. Antes de grabar puedes ensayar el cambio."
       loadDetail={loadDetail}
-      renderDetail={(record, back) => <UserMaintenanceDetail record={record} onBack={back} />}
+      renderDetail={(editor, back) => <UserMaintenanceEditorScreen editor={editor} onBack={back} />}
     />
   );
 }
