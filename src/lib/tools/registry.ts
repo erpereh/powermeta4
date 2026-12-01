@@ -545,7 +545,8 @@ export const TOOL_MODULES = [
         id: "views.impersonate",
         moduleId: "views",
         name: "Impersonarse",
-        description: "Simula una impersonación y guarda personas para volver a seleccionarlas.",
+        description:
+          "Simula una persona de la sociedad activa sin cambiar tu sesión ni tus permisos.",
         route: "/tools/views/impersonarse",
         icon: "impersonation",
         keywords: ["impersonar", "impersonación", "suplantar", "suplantación"],
@@ -556,7 +557,7 @@ export const TOOL_MODULES = [
         id: "views.user-maintenance",
         moduleId: "views",
         name: "Mantenimiento de usuarios",
-        description: "Edita fichas de ejemplo, perfiles y accesos por sociedad.",
+        description: "Consulta la cuenta, sus perfiles y sus accesos por sociedad en PeopleNet.",
         route: "/tools/views/mantenimiento-usuarios",
         icon: "user-settings",
         keywords: ["mantenimiento", "usuarios de aplicación", "perfiles", "accesos", "SSE", "SSM"],
@@ -567,7 +568,8 @@ export const TOOL_MODULES = [
         id: "views.application-users",
         moduleId: "views",
         name: "Usuarios de aplicación",
-        description: "Edita cuentas de ejemplo, alias y opciones de acceso.",
+        description:
+          "Consulta la cuenta de aplicación, su alias y sus opciones de acceso en PeopleNet.",
         route: "/tools/views/usuarios-de-aplicacion",
         icon: "user-settings",
         keywords: ["cuentas", "alias", "dominio", "caducidad", "autenticación"],

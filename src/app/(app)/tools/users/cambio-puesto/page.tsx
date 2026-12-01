@@ -7,6 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { requireAuthContext } from "@/lib/auth/session";
 import { Meta4SessionRequiredError } from "@/lib/meta4/errors";
 import { loadHireCatalogState } from "@/lib/meta4/hire/catalog-queries";
+import { getJobChangeMode } from "@/lib/meta4/job-change/service";
 
 export default function JobChangePage() {
   return (
@@ -40,5 +41,5 @@ async function JobChangePageContent() {
   }
 
   const catalogs = await loadHireCatalogState(authSession);
-  return <UsersJobChange catalogs={catalogs} />;
+  return <UsersJobChange catalogs={catalogs} mode={getJobChangeMode()} />;
 }

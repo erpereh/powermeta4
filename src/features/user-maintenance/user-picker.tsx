@@ -5,21 +5,23 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { Avatar, EmptyState, Input, Surface } from "@/components/system";
 
-import { matchesDemoUser, type DemoUserIdentity } from "./demo-users";
+import { matchesUserIdentity, type UserIdentity } from "./identity";
 
-export function DemoUserPicker({
+export function UserPicker({
   users,
+  description,
   onSelect,
   focusHeading,
 }: {
-  users: readonly DemoUserIdentity[];
+  users: readonly UserIdentity[];
+  description: string;
   onSelect: (userId: string) => void;
   focusHeading: boolean;
 }) {
   const [query, setQuery] = useState("");
   const headingId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
-  const matchedUsers = users.filter((candidate) => matchesDemoUser(candidate, query));
+  const matchedUsers = users.filter((candidate) => matchesUserIdentity(candidate, query));
 
   useEffect(() => {
     if (focusHeading) heading.current?.focus();
@@ -36,9 +38,7 @@ export function DemoUserPicker({
         >
           Seleccionar usuario
         </h2>
-        <p className="text-sm text-muted-foreground">
-          Los cambios se conservan mientras estás en esta vista.
-        </p>
+        <p className="text-sm text-muted-foreground">{description}</p>
       </div>
       <Input
         type="search"

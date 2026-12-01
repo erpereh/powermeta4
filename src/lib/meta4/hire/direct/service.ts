@@ -78,7 +78,7 @@ export type HireInsertAccess = { mask: string; objects: ReadonlySet<string> | nu
 
 const UNRESTRICTED_MASK = "M4ADM";
 
-const loadMeta4User = async (
+export const loadMeta4HireUser = async (
   username: string,
 ): Promise<HireRowOwner & { access: HireInsertAccess }> => {
   const pool = await getPeopleNetPool();
@@ -126,7 +126,7 @@ export type DirectHireDeps = {
   choosePersonId?: typeof chooseHirePersonId;
   loadLookups?: typeof loadHireLookups;
   countSameName?: typeof countPeopleWithGlobalName;
-  loadUser?: typeof loadMeta4User;
+  loadUser?: typeof loadMeta4HireUser;
   write?: (model: HireModel, plan: HirePlan, target: DirectHireTarget) => Promise<void>;
   findExistingDocuments?: typeof findExistingHireDocuments;
   now?: () => Date;
@@ -174,7 +174,7 @@ export const launchDirectHire = async (
     deps.log ??
     ((details: Record<string, string>) =>
       console.error(`[meta4-hire-direct] ${JSON.stringify(details)}`));
-  const user = await (deps.loadUser ?? loadMeta4User)(context.username);
+  const user = await (deps.loadUser ?? loadMeta4HireUser)(context.username);
   const simulated: string[] = [];
   const reserved = new Set<string>();
   const personIds: string[] = [];

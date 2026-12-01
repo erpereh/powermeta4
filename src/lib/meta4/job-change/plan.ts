@@ -20,6 +20,7 @@ import {
   type JobChangeFieldId,
   type JobChangeHistorySpec,
 } from "./fields";
+import type { PayrollLockConfig } from "./payroll-lock";
 import type {
   JobChangeFieldChange,
   JobChangeOperation,
@@ -43,6 +44,8 @@ export type JobChangePlanInput = {
   derived: JobChangeDerived;
   /** Tablas de auditoría por tabla física, del modelo del alta. */
   auditTables: Readonly<Record<string, string | undefined>>;
+  /** Configuración del bloqueo de nómina (`SCO_MNG_LOCKED_PAYS`). */
+  payrollLock: PayrollLockConfig;
 };
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -177,32 +180,56 @@ const jobCodeOf = (input: JobChangePlanInput): string | null =>
   sliceAt(slicesOf(input.situation, "job"), input.request.cutDate)?.value ||
   null;
 
-/** Columnas que el tramo nuevo escribe, además de la clave. */
-const sliceColumns = (
+/**
+ * Las entradas que comparten tabla son el mismo tramo del rol, así que se
+ * agrupan: PeopleNet guarda ubicación y centro de trabajo funcional en una
+ * sola fila de `M4SCO_H_HR_WLOC`, con la misma clave y la misma vigencia.
+ */
+export const tableGroups = (
+  request: JobChangeRequest,
+): { table: string; specs: JobChangeHistorySpec[] }[] => {
+  const groups: { table: string; specs: JobChangeHistorySpec[] }[] = [];
+  for (const spec of JOB_CHANGE_HISTORY_SPECS) {
+    if (spec.id === "position" && request.positionChoice === "job") continue;
+    if (spec.id === "job" && request.positionChoice === "position") continue;
+    const found = groups.find((group) => group.table === spec.table);
+    if (found) found.specs.push(spec);
+    else groups.push({ table: spec.table, specs: [spec] });
+  }
+  return groups;
+};
+
+/** Columnas que la fila del tramo escribe: los valores del grupo y su clave. */
+const groupColumns = (
   input: JobChangePlanInput,
-  spec: JobChangeHistorySpec,
+  specs: readonly JobChangeHistorySpec[],
   slice: JobChangeSlice | null,
 ): { column: string; value: string | null }[] => {
-  const columns: { column: string; value: string | null }[] = [
-    { column: spec.valueColumn, value: targetValue(input, spec, slice) },
-  ];
-  if (spec.reasonColumn) {
-    columns.push({
-      column: spec.reasonColumn,
-      value: input.request.reason.trim() || (slice?.reason ?? null),
-    });
+  const columns: { column: string; value: string | null }[] = [];
+  const add = (column: string, value: string | null) => {
+    if (!columns.some((entry) => entry.column === column)) columns.push({ column, value });
+  };
+  for (const spec of specs) {
+    const own = sliceAt(slicesOf(input.situation, spec.id), input.request.cutDate);
+    add(spec.valueColumn, targetValue(input, spec, own));
   }
-  for (const key of spec.keyColumns ?? []) {
-    const value =
-      key === "ID_JOB_CODE" || key === "STD_ID_JOB_CODE"
-        ? jobCodeOf(input)
-        : (slice?.keys[key] ?? null);
-    columns.push({ column: key, value });
-  }
-  if (spec.id === "position" && input.request.positionChoice === "position") {
-    const occupation = occupationValue(input.request);
-    columns.push({ column: "SCO_ID_COMPL", value: complementOf(input.request) });
-    columns.push({ column: occupation.column, value: occupation.value.replace(",", ".") });
+  for (const spec of specs) {
+    if (spec.reasonColumn) {
+      add(spec.reasonColumn, input.request.reason.trim() || (slice?.reason ?? null));
+    }
+    for (const key of spec.keyColumns ?? []) {
+      add(
+        key,
+        key === "ID_JOB_CODE" || key === "STD_ID_JOB_CODE"
+          ? jobCodeOf(input)
+          : (slice?.keys[key] ?? null),
+      );
+    }
+    if (spec.id === "position" && input.request.positionChoice === "position") {
+      const occupation = occupationValue(input.request);
+      add("SCO_ID_COMPL", complementOf(input.request));
+      add(occupation.column, occupation.value.replace(",", "."));
+    }
   }
   return columns;
 };
@@ -275,6 +302,7 @@ export const planJobChange = (input: JobChangePlanInput): JobChangePlan => {
       startDate: request.cutDate,
       endDate: situation.role.endDate || END_OF_TIME,
       columns: roleColumns(input, name),
+      source: { roleOrder: situation.role.order, startDate: situation.role.startDate },
       ...audit(ROLE_TABLE),
     });
     operations.push({
@@ -285,6 +313,7 @@ export const planJobChange = (input: JobChangePlanInput): JobChangePlan => {
       startDate: situation.role.startDate,
       endDate: previousDay(request.cutDate),
       columns: [{ column: "SCO_DT_END", value: previousDay(request.cutDate) }],
+      source: { roleOrder: situation.role.order, startDate: situation.role.startDate },
       ...audit(ROLE_TABLE),
     });
   } else {
@@ -296,100 +325,142 @@ export const planJobChange = (input: JobChangePlanInput): JobChangePlan => {
       startDate: situation.role.startDate,
       endDate: situation.role.endDate || END_OF_TIME,
       columns: roleColumns(input, name).filter((column) => column.column !== "SCO_DT_START"),
+      source: { roleOrder: situation.role.order, startDate: situation.role.startDate },
       ...audit(ROLE_TABLE),
     });
   }
 
-  for (const spec of JOB_CHANGE_HISTORY_SPECS) {
-    if (spec.id === "position" && request.positionChoice === "job") continue;
-    if (spec.id === "job" && request.positionChoice === "position") continue;
-    const slices = slicesOf(situation, spec.id);
-    const slice = sliceAt(slices, request.cutDate);
-    const touched = changed.has(spec.id);
+  for (const group of tableGroups(request)) {
+    const { table, specs } = group;
+    // Las entradas de la misma tabla son el mismo tramo: una sola fila con
+    // todas sus columnas (ubicación y centro funcional en M4SCO_H_HR_WLOC).
+    const dated = specs.find((spec) => sliceAt(slicesOf(situation, spec.id), request.cutDate));
+    const slice = dated ? sliceAt(slicesOf(situation, dated.id), request.cutDate) : null;
+    const present = specs.filter(
+      (spec) => spec.followsExisting !== true || slicesOf(situation, spec.id).length > 0,
+    );
+    if (present.length === 0) continue;
+    const touched = present.some((spec) => changed.has(spec.id));
     // Un rol nuevo copia todos los datos del rol; una actualización solo cambia lo pedido.
     if (!newRole && !touched) continue;
     if (newRole && !touched && slice === null) continue;
-    if (spec.followsExisting === true && slices.length === 0) continue;
+    const label = present.map((spec) => spec.label).join(" y ");
+    // Los tramos de la tabla: las entradas del grupo leen las mismas filas.
+    const groupSlices = slicesOf(situation, (present[0] ?? specs[0] ?? { id: "job" }).id);
     const endDate = slice?.endDate || END_OF_TIME;
-    if (spec.id === "categoryGroup" && touched && input.derived.categoryGroup === null) {
-      warnings.push(
-        "La agrupación de categoría (CALCULA_VACIOS) no se ha podido calcular para el puesto nuevo.",
-      );
+    const columns = groupColumns(input, present, slice);
+    const endColumn = present[0]?.endColumn ?? "DT_END";
+    if (present.some((spec) => spec.id === "categoryGroup") && touched) {
+      if (input.derived.categoryGroup === null) {
+        warnings.push(
+          "La agrupación de categoría (CALCULA_VACIOS) no se ha podido calcular para el puesto nuevo.",
+        );
+      }
     }
-    if (spec.id === "categoryEquivalence" && touched) {
+    if (present.some((spec) => spec.id === "categoryEquivalence") && touched) {
       warnings.push(
         "La equivalencia categoría/puesto la deriva Meta4 al grabar: el plan conserva el valor actual.",
       );
     }
+    const sourceOf = (roleOrderOfRow: number) =>
+      slice
+        ? { source: { roleOrder: roleOrderOfRow, startDate: slice.startDate, keys: slice.keys } }
+        : {};
     if (newRole) {
       operations.push({
-        table: spec.table,
+        table,
         kind: "insert",
-        label: spec.label,
+        label,
         roleOrder,
         startDate: request.cutDate,
         endDate,
-        columns: sliceColumns(input, spec, slice),
-        ...audit(spec.table),
+        columns,
+        ...sourceOf(situation.role.order),
+        ...audit(table),
       });
       if (slice && !before(slice.endDate, request.cutDate)) {
         operations.push({
-          table: spec.table,
+          table,
           kind: "close",
-          label: `${spec.label} (rol anterior)`,
+          label: `${label} (rol anterior)`,
           roleOrder: situation.role.order,
           startDate: slice.startDate,
           endDate: previousDay(request.cutDate),
-          columns: [{ column: spec.endColumn, value: previousDay(request.cutDate) }],
-          ...audit(spec.table),
+          columns: [{ column: endColumn, value: previousDay(request.cutDate) }],
+          ...sourceOf(situation.role.order),
+          ...audit(table),
         });
       }
       continue;
     }
-    // Si el valor nuevo cambia una columna de la clave, el tramo no se puede
-    // actualizar: hay que cerrarlo y abrir otro con la clave nueva.
-    const keyChanged = (spec.keyColumns ?? []).some((key) => {
-      const next = sliceColumns(input, spec, slice).find((entry) => entry.column === key)?.value;
-      return (slice?.keys[key] ?? null) !== (next ?? null);
-    });
-    if (slice && slice.startDate === request.cutDate && !keyChanged) {
+    // La clave que tendrá la fila nueva, para reconocerla entre las del día.
+    const keyColumns = [...new Set(present.flatMap((spec) => spec.keyColumns ?? []))];
+    const targetKey = (key: string) => columns.find((entry) => entry.column === key)?.value ?? null;
+    const sameKey = (candidate: JobChangeSlice): boolean =>
+      keyColumns.every((key) => (candidate.keys[key] ?? null) === targetKey(key));
+    // Una tabla puede tener varias filas con la misma fecha de inicio si su
+    // clave lleva más columnas (el puesto en la agrupación y en la
+    // equivalencia): hay que mirarlas todas, no solo la que cubre la fecha.
+    const sameDate = groupSlices.filter((candidate) => candidate.startDate === request.cutDate);
+    const matching = sameDate.find(sameKey);
+    for (const other of sameDate) {
+      if (other === matching) continue;
+      // Cerrarla dejaría el fin antes del inicio, así que Meta4 borra la fila y
+      // mete la nueva (los registros `D` de la auditoría).
       operations.push({
-        table: spec.table,
-        kind: "update",
-        label: spec.label,
+        table,
+        kind: "delete",
+        label: `${label} (tramo que se sustituye)`,
         roleOrder,
-        startDate: slice.startDate,
-        endDate: slice.endDate,
-        columns: sliceColumns(input, spec, slice),
-        ...audit(spec.table),
+        startDate: other.startDate,
+        endDate: other.endDate,
+        columns: [],
+        source: { roleOrder, startDate: other.startDate, keys: other.keys },
+        ...audit(table),
+      });
+    }
+    if (matching) {
+      operations.push({
+        table,
+        kind: "update",
+        label,
+        roleOrder,
+        startDate: matching.startDate,
+        endDate,
+        columns:
+          matching.endDate === endDate
+            ? columns
+            : [...columns, { column: endColumn, value: endDate }],
+        source: { roleOrder, startDate: matching.startDate, keys: matching.keys },
+        ...audit(table),
       });
       continue;
     }
-    if (slice) {
+    if (slice && slice.startDate !== request.cutDate) {
       operations.push({
-        table: spec.table,
+        table,
         kind: "close",
-        label: `${spec.label} (tramo anterior)`,
+        label: `${label} (tramo anterior)`,
         roleOrder,
         startDate: slice.startDate,
         endDate: previousDay(request.cutDate),
-        columns: [{ column: spec.endColumn, value: previousDay(request.cutDate) }],
-        ...audit(spec.table),
+        columns: [{ column: endColumn, value: previousDay(request.cutDate) }],
+        ...sourceOf(roleOrder),
+        ...audit(table),
       });
-    } else {
-      warnings.push(
-        `${spec.label} no tiene ningún tramo vigente en el rol: el plan abre el primero.`,
-      );
+    } else if (!slice) {
+      warnings.push(`${label} no tiene ningún tramo vigente en el rol: el plan abre el primero.`);
     }
     operations.push({
-      table: spec.table,
+      table,
       kind: "insert",
-      label: spec.label,
+      label,
       roleOrder,
       startDate: request.cutDate,
       endDate,
-      columns: sliceColumns(input, spec, slice),
-      ...audit(spec.table),
+      columns,
+      ...sourceOf(roleOrder),
+      ...audit(table),
     });
   }
 
@@ -406,9 +477,12 @@ export const planJobChange = (input: JobChangePlanInput): JobChangePlan => {
   if (request.reason.trim() === "") {
     warnings.push("Sin motivo del cambio: Meta4 lo guarda en el rol y en los históricos.");
   }
-  warnings.push(
-    "El bloqueo de nómina (SRCO_PM_PAYROLL_LOCK) no se comprueba todavía: revísalo en PeopleNet antes de grabar.",
-  );
+  // SRCO_VAL_PAYROLL_LOCK solo bloquea si el parámetro de aplicación lo pide.
+  if (input.payrollLock.managed) {
+    warnings.push(
+      "Meta4 controla el bloqueo de nómina (SCO_MNG_LOCKED_PAYS distinto de 0) y powermeta4 todavía no lo reproduce: comprueba en PeopleNet que la fecha de corte es posterior a la última paga cerrada o bloqueada.",
+    );
+  }
 
   return {
     mode,

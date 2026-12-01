@@ -7,6 +7,7 @@ import type { HireModel } from "../hire/direct/model-types";
 import { NEXT_ROLE_SQL, ROLE_SQL, sliceSql } from "./current";
 import { JOB_CHANGE_HISTORY_SPECS } from "./fields";
 import { JOB_CHANGE_TABLES, missingJobChangeTables } from "./model";
+import { PAYROLL_LOCK_PARAMS_SQL, payrollLockConfigOf } from "./payroll-lock";
 import { parseJobChangeRequest } from "./request";
 
 const model = modelJson as HireModel;
@@ -51,6 +52,25 @@ describe("lecturas del cambio de puesto", () => {
   it("el modelo del alta cubre todas las tablas del cambio", () => {
     expect(missingJobChangeTables()).toEqual([]);
     expect(JOB_CHANGE_TABLES).toContain("M4SCO_HR_ROLE");
+  });
+});
+
+describe("configuración del bloqueo de nómina", () => {
+  it("lee los parámetros de aplicación con una consulta de solo lectura", () => {
+    expect(() => assertReadOnlySql(PAYROLL_LOCK_PARAMS_SQL)).not.toThrow();
+    expect(PAYROLL_LOCK_PARAMS_SQL).toContain("M4RAV_APP_VALUE");
+    expect(PAYROLL_LOCK_PARAMS_SQL).toContain("SCO_MNG_LOCKED_PAYS");
+  });
+
+  it("sin parámetro, Meta4 no controla el bloqueo (fallback del LN4 a 0)", () => {
+    expect(payrollLockConfigOf({})).toEqual({ managed: false, closedPays: null });
+    expect(payrollLockConfigOf({ SCO_MNG_LOCKED_PAYS: "0" }).managed).toBe(false);
+  });
+
+  it("con el parámetro distinto de 0 el control aplica", () => {
+    expect(
+      payrollLockConfigOf({ SCO_MNG_LOCKED_PAYS: "1", SCO_SAVE_CLOSED_LOCKED_PAYS: "3" }),
+    ).toEqual({ managed: true, closedPays: "3" });
   });
 });
 

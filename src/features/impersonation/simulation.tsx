@@ -1,14 +1,14 @@
 "use client";
 
 import { ScanFace, Undo2 } from "lucide-react";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/system";
 import { useWorkspaceStore, workspaceStore } from "@/stores/use-workspace-store";
 import type { AuthView } from "@/types/session";
 import type { CompanyId } from "@/types/workspace";
 
-import { findDemoPerson } from "./demo-people";
+import type { ImpersonationPerson } from "./person";
 
 type Scope = { activeCompanyId: CompanyId | null; auth: AuthView | null };
 
@@ -18,11 +18,17 @@ export function impersonationScope({ activeCompanyId, auth }: Scope): string | n
     : null;
 }
 
-const ImpersonationContext = createContext<{
+type ImpersonationValue = {
   activePersonId: string | null;
-  activate: (id: string) => void;
+  activePerson: ImpersonationPerson | null;
+  /** Marcadores de personas reales: duran la visita y no se persisten. */
+  visitPeople: readonly ImpersonationPerson[];
+  activate: (person: ImpersonationPerson, options?: { remember?: boolean }) => void;
+  forget: (personId: string) => void;
   stop: () => void;
-} | null>(null);
+};
+
+const ImpersonationContext = createContext<ImpersonationValue | null>(null);
 
 export function useImpersonation() {
   const context = useContext(ImpersonationContext);
@@ -30,28 +36,65 @@ export function useImpersonation() {
   return context;
 }
 
+type State = {
+  scope: string;
+  active: ImpersonationPerson | null;
+  remembered: readonly ImpersonationPerson[];
+};
+
 export function ImpersonationProvider({ children }: { children: ReactNode }) {
   const scope = useWorkspaceStore(impersonationScope);
-  const [active, setActive] = useState<{ scope: string; id: string } | null>(null);
+  const [state, setState] = useState<State | null>(null);
 
   useEffect(
     () =>
       workspaceStore.subscribe((next, previous) => {
-        if (impersonationScope(next) !== impersonationScope(previous)) setActive(null);
+        if (impersonationScope(next) !== impersonationScope(previous)) setState(null);
       }),
     [],
   );
 
-  function activate(id: string) {
-    if (scope && scope === impersonationScope(workspaceStore.getState()) && findDemoPerson(id)) {
-      setActive({ id, scope });
-    }
-  }
+  const activate = useCallback((person: ImpersonationPerson, options?: { remember?: boolean }) => {
+    const current = impersonationScope(workspaceStore.getState());
+    if (!current) return;
+    setState((previous) => {
+      const base = previous?.scope === current ? previous.remembered : [];
+      const remembered = options?.remember
+        ? [person, ...base.filter(({ id }) => id !== person.id)]
+        : base;
+      return { scope: current, active: person, remembered };
+    });
+  }, []);
 
-  const activePersonId = active?.scope === scope ? active.id : null;
+  const forget = useCallback((personId: string) => {
+    setState((previous) =>
+      previous
+        ? {
+            ...previous,
+            active: previous.active?.id === personId ? null : previous.active,
+            remembered: previous.remembered.filter(({ id }) => id !== personId),
+          }
+        : previous,
+    );
+  }, []);
+
+  const stop = useCallback(() => {
+    setState((previous) => (previous ? { ...previous, active: null } : previous));
+  }, []);
+
+  const current = state?.scope === scope ? state : null;
+  const activePerson = current?.active ?? null;
+
   return (
     <ImpersonationContext.Provider
-      value={{ activePersonId, activate, stop: () => setActive(null) }}
+      value={{
+        activePersonId: activePerson?.id ?? null,
+        activePerson,
+        visitPeople: current?.remembered ?? [],
+        activate,
+        forget,
+        stop,
+      }}
     >
       {children}
     </ImpersonationContext.Provider>
@@ -59,10 +102,9 @@ export function ImpersonationProvider({ children }: { children: ReactNode }) {
 }
 
 export function ImpersonationHeader() {
-  const { activePersonId, stop } = useImpersonation();
-  const person = findDemoPerson(activePersonId);
+  const { activePerson, stop } = useImpersonation();
 
-  if (!person) return null;
+  if (!activePerson) return null;
 
   return (
     <div
@@ -75,7 +117,7 @@ export function ImpersonationHeader() {
           <span className="shrink-0 text-xs font-medium text-muted-foreground">
             Simulación activa
           </span>
-          <span className="truncate text-sm font-semibold">{person.name}</span>
+          <span className="truncate text-sm font-semibold">{activePerson.name}</span>
         </div>
       </div>
       <Button size="sm" variant="outline" className="h-9 shrink-0" onClick={stop}>

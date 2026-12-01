@@ -1,3 +1,5 @@
+import { matchesUserIdentity } from "./identity";
+
 export const PORTAL_PROFILES = [
   { id: "SSE", label: "Solo empleado" },
   { id: "SSM", label: "Manager y empleado" },
@@ -14,6 +16,9 @@ export const DEMO_SOCIETIES = [
   { id: "DEMO-C", name: "Sociedad Centro" },
   { id: "DEMO-S", name: "Sociedad Sur" },
 ] as const;
+
+/** La búsqueda es la misma para los datos de ejemplo y para PeopleNet. */
+export const matchesDemoUser = matchesUserIdentity;
 
 export type DemoPortalProfile = (typeof PORTAL_PROFILES)[number];
 export type DemoProfessionalProfile = (typeof PROFESSIONAL_PROFILES)[number];
@@ -104,23 +109,6 @@ export const DEMO_USERS: readonly DemoUser[] = [
     },
   },
 ];
-
-function normalizeSearch(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Mark}/gu, "")
-    .toLocaleLowerCase("es");
-}
-
-export function matchesDemoUser(user: DemoUserIdentity, query: string): boolean {
-  const fields = normalizeSearch(
-    [user.personName, user.displayName, user.personId, user.userId].join(" "),
-  );
-  return normalizeSearch(query)
-    .trim()
-    .split(/\s+/)
-    .every((term) => fields.includes(term));
-}
 
 function withProfiles(user: DemoUser, profiles: DemoAssignments): DemoUser {
   return {
