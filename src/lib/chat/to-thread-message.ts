@@ -6,7 +6,11 @@ import {
 } from "@assistant-ui/react";
 
 import { toAssistantUiMessageStatus } from "@/lib/chat/message-status";
-import { readChatAttachments, stripInternalParts } from "@/lib/chat/chat-data";
+import {
+  attachmentDownloadUrl,
+  readChatAttachments,
+  stripInternalParts,
+} from "@/lib/chat/chat-data";
 import { toRuntimeAttachment } from "@/lib/chat/chat-attachment-adapter";
 import type { Message, MessageContent } from "@/types/chat";
 
@@ -25,7 +29,16 @@ const assistantStatus = (message: Message): RuntimeMessageStatus =>
     message.status === "failed" && !message.errorCode ? getMessagePlainText(message.content) : null,
   );
 
-export const toThreadMessageLike = (message: Message): ThreadMessageLike =>
+type ChatAttachmentScope = {
+  companyId: string;
+  conversationId: string;
+  pendingImage?: (id: string) => File | undefined;
+};
+
+export const toThreadMessageLike = (
+  message: Message,
+  scope?: ChatAttachmentScope,
+): ThreadMessageLike =>
   message.role === "assistant"
     ? {
         role: message.role,
@@ -39,11 +52,18 @@ export const toThreadMessageLike = (message: Message): ThreadMessageLike =>
         id: message.id,
         createdAt: new Date(message.createdAt),
         content: stripInternalParts(message.content),
-        attachments: readChatAttachments(message.content).map(toRuntimeAttachment),
+        attachments: readChatAttachments(message.content).map((attachment) =>
+          toRuntimeAttachment(
+            attachment,
+            scope?.pendingImage?.(attachment.id) ??
+              (scope &&
+                attachmentDownloadUrl(scope.companyId, scope.conversationId, attachment.id, true)),
+          ),
+        ),
       };
 
-export const toThreadMessage = (message: Message): ThreadMessage => {
+export const toThreadMessage = (message: Message, scope?: ChatAttachmentScope): ThreadMessage => {
   const status: RuntimeMessageStatus =
     message.role === "assistant" ? assistantStatus(message) : { type: "complete", reason: "stop" };
-  return fromThreadMessageLike(toThreadMessageLike(message), message.id, status);
+  return fromThreadMessageLike(toThreadMessageLike(message, scope), message.id, status);
 };

@@ -11,6 +11,7 @@ import {
   MenuLabel,
   MenuSeparator,
   MenuTrigger,
+  ToastNotice,
 } from "@/components/system";
 import type { PayrollReceiptParameters } from "@/types/payroll-receipt";
 
@@ -114,11 +115,7 @@ export function PayrollReceiptDownload({
           ) : null}
         </MenuContent>
       </Menu>
-      {error ? (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      ) : null}
+      {error ? <ToastNotice title="No se pudo descargar el recibo" description={error} /> : null}
     </div>
   );
 }

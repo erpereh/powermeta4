@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { Button } from "@/components/system";
+import { Button, ToastNotice } from "@/components/system";
 import type { HireCatalogState } from "@/lib/meta4/hire/catalogs";
 
 import { loadDevHirePersonDraft } from "./dev-test-data";
@@ -93,11 +93,7 @@ export function DevTestDataControls({
             {loading ? "Buscando una población para la prueba…" : message}
           </p>
         ) : null}
-        {error ? (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        ) : null}
+        {error ? <ToastNotice title="No se pudo cargar la muestra" description={error} /> : null}
       </div>
       <Button
         type="button"

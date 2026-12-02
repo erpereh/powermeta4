@@ -4,13 +4,13 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Button,
-  Callout,
   Input,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  ToastNotice,
 } from "@/components/system";
 import type { PortalReadPage } from "@/lib/portal/read-provider";
 
@@ -176,9 +176,7 @@ export function PortalReadQuery({
         </div>
       </div>
       {error || page.message ? (
-        <Callout status="error" title="Consulta no disponible">
-          {error || page.message}
-        </Callout>
+        <ToastNotice title="Consulta no disponible" description={error || page.message} />
       ) : null}
     </section>
   );

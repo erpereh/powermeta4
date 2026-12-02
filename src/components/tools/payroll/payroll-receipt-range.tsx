@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import { Button, Callout, Tabs, TabsList, TabsTrigger } from "@/components/system";
+import { Button, Callout, Tabs, TabsList, TabsTrigger, ToastNotice } from "@/components/system";
 import type {
   PayrollMissingReceipt,
   PayrollReceiptEntry,
@@ -124,16 +124,22 @@ export function PayrollReceiptRange({
       ) : null}
 
       {missing.length > 0 ? (
-        <Callout title={`${missing.length} paga${missing.length === 1 ? "" : "s"} sin recibo`}>
-          <ul className="space-y-0.5">
-            {missing.map((entry) => (
-              <li key={entry.paymentDate}>
-                <span className="font-medium">{entry.payName}</span> (
-                {formatDate(entry.paymentDate)}): {entry.reason}
-              </li>
-            ))}
-          </ul>
-        </Callout>
+        <>
+          <ToastNotice
+            status="warning"
+            title={`${missing.length} paga${missing.length === 1 ? "" : "s"} sin recibo`}
+          />
+          <Callout title="Pagas pendientes">
+            <ul className="space-y-0.5">
+              {missing.map((entry) => (
+                <li key={entry.paymentDate}>
+                  <span className="font-medium">{entry.payName}</span> (
+                  {formatDate(entry.paymentDate)}): {entry.reason}
+                </li>
+              ))}
+            </ul>
+          </Callout>
+        </>
       ) : null}
 
       {current ? (

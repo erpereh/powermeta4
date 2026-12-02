@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/components/system/toast";
 
 import { sampleRunDetail } from "@/lib/payroll-reports/payroll-report.fixture";
 import type { PayrollReportRun } from "@/types/payroll-report";
@@ -61,9 +62,11 @@ describe("PayrollResultsConsult", () => {
   });
 
   it("shows the PeopleNet error instead of the list", () => {
-    render(<PayrollResultsConsult runs={[]} runsError="Sin acceso a PeopleNet." />);
+    render(<PayrollResultsConsult runs={[]} runsError="Sin acceso a PeopleNet." />, {
+      wrapper: ToastProvider,
+    });
 
-    expect(screen.getByText("Sin acceso a PeopleNet.")).toBeTruthy();
+    expect(screen.getByText("Sin acceso a PeopleNet.").closest("[data-toast-stack]")).toBeTruthy();
     expect(screen.queryByRole("columnheader", { name: /Fecha de ejecución/ })).toBeNull();
   });
 

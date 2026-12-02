@@ -6,7 +6,6 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { getOwnPayslipsAction, type OwnPayslipsRequest } from "@/app/actions/portal";
 import {
   Button,
-  Callout,
   EmptyState,
   Select,
   SelectContent,
@@ -14,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
   Skeleton,
+  ToastNotice,
 } from "@/components/system";
 import { PayrollReceiptRange } from "@/components/tools/payroll/payroll-receipt-range";
 import { PAYROLL_PAYMENT_TYPES, type PayrollPaymentType } from "@/types/payroll-receipt";
@@ -203,17 +203,33 @@ export function OwnPayslips({ pays, debugParams }: { pays: readonly PayrollPayOp
           </Button>
         </div>
       </form>
-      {state.status === "ready" ? <div className="flex flex-wrap gap-2" aria-busy={exporting}>
-        <Button variant="outline" size="sm" disabled={exporting || pending} onClick={() => void download("xlsx")}>Descargar Excel</Button>
-        <Button variant="outline" size="sm" disabled={exporting || pending} onClick={() => void download("pdf")}>Descargar PDF</Button>
-      </div> : null}
-      {downloadError ? <p role="alert" className="text-sm text-destructive">{downloadError}</p> : null}
+      {state.status === "ready" ? (
+        <div className="flex flex-wrap gap-2" aria-busy={exporting}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={exporting || pending}
+            onClick={() => void download("xlsx")}
+          >
+            Descargar Excel
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={exporting || pending}
+            onClick={() => void download("pdf")}
+          >
+            Descargar PDF
+          </Button>
+        </div>
+      ) : null}
+      {downloadError ? (
+        <ToastNotice title="No se pudo descargar el recibo" description={downloadError} />
+      ) : null}
       <section aria-label="Tus recibos" aria-busy={pending} className="min-w-0">
         {state.status === "loading" ? <Skeleton className="h-96 w-full rounded-xl" /> : null}
         {state.status === "error" ? (
-          <Callout status="error" title="No se ha podido mostrar el recibo">
-            {state.message}
-          </Callout>
+          <ToastNotice title="No se ha podido mostrar el recibo" description={state.message} />
         ) : null}
         {state.status === "ready" ? (
           <PayrollReceiptRange key={state.key} receipts={state.receipts} missing={state.missing} />

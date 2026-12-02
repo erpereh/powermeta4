@@ -8,6 +8,7 @@ import {
   Table,
   Tooltip,
   type FileUploadItem,
+  ToastNotice,
 } from "@/components/system";
 import { categoryLabel } from "@/lib/payroll-reconciliation/presentation";
 import type {
@@ -379,9 +380,7 @@ export function SourcesView({ dossier, busy, api, onBatch, onRemove }: Props) {
           </div>
         )}
         {limitError && (
-          <p role="alert" className="text-sm text-destructive">
-            {limitError}
-          </p>
+          <ToastNotice title="No se pudo continuar con el cuadre" description={limitError} />
         )}
         <div className="flex flex-wrap gap-2">
           <Button

@@ -5,7 +5,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { PortalDebugNavigation } from "../portal-link";
 
 import { searchPortalDirectoryAction } from "@/app/actions/portal";
-import { EmptyState, Input, Skeleton } from "@/components/system";
+import { EmptyState, Input, Skeleton, ToastNotice } from "@/components/system";
 import { PortalDataTable } from "../portal-data";
 import type { DirectoryEntry } from "@/lib/portal/data/organization-core";
 import { useWorkspaceStore, workspaceStore } from "@/stores/use-workspace-store";
@@ -105,9 +105,7 @@ export function DirectorySearch() {
           </div>
         ) : null}
         {state.kind === "unavailable" ? (
-          <p role="alert" className="text-sm text-muted-foreground">
-            {state.message}
-          </p>
+          <ToastNotice title="Directorio no disponible" description={state.message} />
         ) : null}
         {state.kind === "ready" ? (
           state.entries.length === 0 ? (

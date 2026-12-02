@@ -3,7 +3,7 @@
 import { FileSpreadsheet, FileText } from "lucide-react";
 import { useState } from "react";
 
-import { Button } from "@/components/system";
+import { Button, ToastNotice } from "@/components/system";
 import { copyPortalDebugParams } from "@/lib/portal/read-model";
 
 type Format = "pdf" | "xlsx";
@@ -93,11 +93,7 @@ export function ProjectionExport({
           );
         })}
       </div>
-      {error ? (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      ) : null}
+      {error ? <ToastNotice title="No se pudo exportar el informe" description={error} /> : null}
     </div>
   );
 }

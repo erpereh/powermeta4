@@ -95,8 +95,12 @@ acento conserva únicamente su título y selector.
   API controlada: `open`, `onOpenChange`, `title`, `description`, `children`,
   `footer`, `size`. Sin hold-to-confirm.
 - **Un Toast**: un solo `AnimatedToastStack` vía `ToastProvider` +
-  `useToast().toast({ title, description, status })`. Status:
-  `neutral | info | loading | success | error`. `warning` se mapea a `error`.
+  `useToast().toast({ title, description, status })` o `ToastNotice` para
+  avisos ligados a un resultado. Vive abajo a la derecha, fuera del flujo de
+  la página. Los éxitos e informaciones breves caducan. Las advertencias y
+  errores se mantienen hasta cerrar el aviso o retirar su resultado.
+  `warning` usa el estilo `error` de beUI. Los campos conservan sus
+  validaciones y los estados de pantalla usan texto contextual sin tarjeta.
 - **Tabs** variante pill por defecto.
 - **Table** beUI (fachada `Table`).
 - **Drawer**: ancho inicial medido sobre el contenido, con `md` (26rem) y
@@ -391,6 +395,18 @@ de `DataTableShell`. El historial usa `HoverList` con la fecha, el periodo,
 los recuentos y un menú separado de la acción de abrir. El borrado individual
 y el borrado del historial se confirman mediante `Modal`.
 
+## Cambio de puesto o categoría
+
+Persona, Cambio y Revisión se muestran de uno en uno en una misma
+superficie. Cambio deja visibles la fecha, el motivo, el puesto o posición y
+la categoría. «Situación actual» y «Más opciones» empiezan plegados. La
+revisión compara los valores actual y nuevo de cada campo modificado y
+permite volver al borrador conservando los valores.
+
+«Ensayar sin guardar» identifica el ensayo. En modo directo, el guardado
+abre un Modal de confirmación con persona y fecha. El resultado se anuncia
+en el toast global y los detalles del rechazo se consultan en la revisión.
+
 ## Chat y recomendaciones
 
 El Thread conserva `ExternalStoreRuntime` y una sola instancia de
@@ -399,8 +415,13 @@ El estado vacío mantiene el welcome y el composer a una altura estable. Las
 recomendaciones tienen su propio desplazamiento bajo el composer. Al iniciar
 una conversación el footer se vuelve sticky dentro del viewport.
 
-El clip y el arrastre añaden archivos al composer. La lista usa las filas
-de carga de beUI a través de la fachada y el indicador «Escribiendo…» usa
+El clip y el arrastre añaden documentos e imágenes al composer. El pegado
+admite capturas. Los documentos usan las filas de beUI a través de la fachada.
+Las imágenes forman una fila de miniaturas cuadradas por encima del compositor,
+del editor y de la burbuja del mensaje. Cada miniatura abre un visor que muestra
+la imagen completa y permite recorrer las del mismo mensaje. La X retira una
+imagen del borrador o de la nueva rama al confirmar la edición. El indicador
+«Escribiendo…» usa
 `Loader` con tres puntos. El foco de teclado usa un contorno neutro.
 El botón «Fuentes» en la cabecera abre el panel derecho en escritorio y el
 `Drawer` en móvil. Las referencias se muestran por turno de la rama activa.
@@ -427,7 +448,8 @@ El historial pintado en el Thread es el transcript SQLite real. Cada ejecución
 reconstruye la rama exacta desde el `parentMessageId` del mensaje asistente en
 curso. Los turnos documentales envían al modelo el texto correspondiente,
 las instrucciones del asistente y los fragmentos de manuales y adjuntos
-elegidos en el servidor.
+elegidos en el servidor. Las imágenes de la rama pertinentes al turno llegan
+al planificador y al redactor como datos de entrada visual.
 Se conservan streaming, cancelación, estados persistidos, edición,
 regeneración, ramas y `headMessageId`.
 

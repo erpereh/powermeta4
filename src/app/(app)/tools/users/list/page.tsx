@@ -1,11 +1,10 @@
 import { Suspense } from "react";
-import { AlertCircle } from "lucide-react";
 
 import { ToolsPageHeader } from "@/components/tools/tools-page-header";
 import { UsersListError } from "@/components/tools/users/users-list-error";
 import { UsersListSkeleton } from "@/components/tools/users/users-list-skeleton";
 import { UsersListTable } from "@/components/tools/users/users-list-table";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { ToastNotice } from "@/components/system";
 import { requireAuthContext } from "@/lib/auth/session";
 import { Meta4SessionRequiredError } from "@/lib/meta4/errors";
 import { isMeta4ProfileError } from "@/lib/meta4/profile-errors";
@@ -41,11 +40,10 @@ async function UsersListContent() {
     if (error instanceof Meta4SessionRequiredError) {
       return (
         <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6">
-          <Alert>
-            <AlertCircle />
-            <AlertTitle>Sesión Meta4 requerida</AlertTitle>
-            <AlertDescription>{error.message}</AlertDescription>
-          </Alert>
+          <ToastNotice title="Sesión Meta4 requerida" description={error.message} />
+          <p className="text-sm text-muted-foreground">
+            Inicia sesión con Meta4 para usar esta acción.
+          </p>
         </div>
       );
     }

@@ -1,10 +1,11 @@
 /** @vitest-environment jsdom */
 
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render as renderView, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ToastProvider } from "@/components/system/toast";
 import type { AuthView } from "@/types/session";
 import {
   DEVELOPMENT_TEXT_ATTRIBUTE,
@@ -17,6 +18,8 @@ import { getPortalFeatureByRoute } from "@/lib/portal/registry";
 import { PortalDataTable } from "@/components/portal/portal-data";
 import { ToolCard } from "@/components/tools/tool-card";
 import { TOOL_REGISTRY } from "@/lib/tools/registry";
+
+const render = (ui: Parameters<typeof renderView>[0]) => renderView(ui, { wrapper: ToastProvider });
 
 const appearanceCss = readFileSync("src/lib/theme/development-text.css", "utf8");
 let appearanceStyle: HTMLStyleElement;
@@ -257,7 +260,7 @@ describe("settings content", () => {
       expect(screen.queryByRole("button", { name: "Ver detalles" })).toBeNull();
       expect(screen.queryByRole("heading", { name: "Correos electrónicos" })).toBeNull();
       expect(screen.queryByRole("columnheader", { name: "Estado técnico" })).toBeNull();
-      expect(screen.getByRole("alert").textContent).toContain("La sesión ha caducado");
+      expect(screen.getByText("La sesión ha caducado")).toBeTruthy();
       expect(screen.getByRole("status").textContent).toContain("Acceso restringido");
       const send = screen.getByRole("button", { name: "Enviar petición" });
       expect(send).toHaveProperty("disabled", true);

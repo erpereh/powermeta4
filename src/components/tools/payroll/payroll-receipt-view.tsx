@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { Callout } from "@/components/system";
+import { Callout, ToastNotice } from "@/components/system";
 import { cn } from "@/lib/utils";
 import {
   PAYROLL_PAYMENT_TYPES,
@@ -151,12 +151,19 @@ export function PayrollReceiptView({ receipt }: { receipt: PayrollReceipt }) {
   return (
     <div className="space-y-3">
       {hasUnmapped ? (
-        <Callout title="Recibo incompleto">
-          Este recibo tiene conceptos que powermeta4 todavía no muestra: faltan{" "}
-          {formatDecimal(receipt.unmapped.accrued)} {currencyId} en devengos y{" "}
-          {formatDecimal(receipt.unmapped.deducted)} {currencyId} en retenciones. Los totales sí son
-          los de Meta4.
-        </Callout>
+        <>
+          <ToastNotice
+            status="warning"
+            title="Recibo incompleto"
+            description="Hay conceptos que faltan en el desglose. Los totales proceden de PeopleNet."
+          />
+          <Callout title="Conceptos sin desglosar">
+            Este recibo tiene conceptos que powermeta4 todavía no muestra: faltan{" "}
+            {formatDecimal(receipt.unmapped.accrued)} {currencyId} en devengos y{" "}
+            {formatDecimal(receipt.unmapped.deducted)} {currencyId} en retenciones. Los totales sí
+            son los de Meta4.
+          </Callout>
+        </>
       ) : null}
 
       <article

@@ -11,6 +11,7 @@ import {
   Input,
   Table,
   type TableProps,
+  ToastNotice,
 } from "@/components/system";
 import { compareEmployeeIds } from "@/lib/meta4/users/employee-id";
 import { USERS_SEARCH_MAX_LENGTH, filterUsers } from "@/lib/meta4/users/list-filter";
@@ -83,11 +84,7 @@ function UsersDownload({ query, total }: { query: string; total: number }) {
         <Download aria-hidden="true" className="size-4" />
         {pending ? "Preparando…" : total === 1 ? "Exportar a Excel" : `Exportar ${total} a Excel`}
       </Button>
-      {error ? (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      ) : null}
+      {error ? <ToastNotice title="No se pudo exportar la lista" description={error} /> : null}
     </div>
   );
 }

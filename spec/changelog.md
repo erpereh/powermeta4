@@ -1,5 +1,476 @@
 # Changelog
 
+## 2026-12-02 - Integración de `davidev` y `salvadev`
+
+- El merge reúne los avisos globales y la edición del bloqueo de cuentas,
+  conserva las entradas de ambos historiales y excluye los volcados privados.
+- Pasaron typecheck, build, la revisión del diff y 1.978 pruebas de la suite
+  completa, con dos omitidas. Las diez pruebas dirigidas de bloqueo y
+  desbloqueo pasan con datos ficticios. El lint global conserva los avisos
+  de oxlint y el formato pendiente en el checkout local. El cotejo en LF
+  de los archivos integrados solo detecta incidencias previas.
+- El primer run de GitHub Actions falló al comprobar tipos porque el checkout
+  recién creado carecía del `RouteContext` generado. El workflow ejecuta
+  `next typegen` antes de TypeScript. La secuencia pasó en local.
+
+## 2026-12-01 - Cambio de puesto en tres pasos y avisos globales
+
+- «Cambiar puesto o categoría» mantiene un solo panel con Persona, Cambio
+  y Revisión. La situación actual y los campos secundarios quedan plegados.
+  La revisión compara los cambios y el guardado pide confirmación.
+- Los avisos de operaciones se muestran con beUI abajo a la derecha.
+  Los errores y advertencias permanecen hasta cerrar el aviso o resolver
+  la situación. Los campos conservan sus indicaciones.
+- Revisión en Chromium con datos ficticios y ambos temas a 1440, 1024,
+  768 y 390 px. Pasan el chequeo de tipos, la compilación, la revisión del
+  diff y la suite en cuatro lotes (1.967 aprobadas y dos omitidas). El
+  lint conserva nueve avisos y formato previo en 826 archivos.
+
+## 2026-12-01 - Integración de `salvadev` en `davidev`
+
+- Incorpora el cambio de puesto y las tres vistas de usuarios de PeopleNet
+  junto con las imágenes, la galería, la evaluación del chat y los informes
+  DEBUG de `davidev`. Se conservaron las entradas de ambos historiales.
+- Pasaron el chequeo de tipos, la compilación, la revisión del diff y 1.964
+  pruebas (dos omitidas). El lint global sigue fallando por formato heredado
+  de ambas ramas. Los 39 archivos señalados que no figuraban en el lint de
+  `davidev` coinciden con sus versiones en `salvadev`.
+
+## 2026-12-01 - Evaluación del chat con IA
+
+- DEBUG puede iniciar y resolver sesiones locales sin configurar Meta4.
+  La inicialización del cliente SOAP se pospone hasta que una operación
+  Meta4 la requiere.
+- El planificador recibe la pregunta anterior de la misma rama si pertenece
+  al historial conversacional. La redacción acota los ejemplos LN4 a la
+  evidencia recuperada, indica el resultado de un cálculo incluso si es
+  cero y dirige las solicitudes de alta al formulario de Inicio.
+- La consulta local de nómina pide identificar a la persona si falta el
+  filtro. Los mensajes fallidos conservan el código de saturación temporal
+  del proveedor.
+- `chat:evaluate` comprueba errores y respuestas vacías en todos los turnos,
+  devuelve un código de salida distinto de cero cuando falla un caso y
+  limpia las conversaciones de prueba incluso tras un error.
+- Las respuestas observadas con el modelo real y los pasos manuales para
+  PeopleNet están en [Pruebas del chat](../docs/pruebas-chat-ia.md). La cuota
+  diaria de OpenRouter se agotó durante la repetición. La recarga, las ramas,
+  la cancelación y la recuperación de errores se comprobaron con un
+  proveedor controlado.
+- Pasaron typecheck, build y 1.883 pruebas en 252 archivos, con dos
+  omitidas. El lint global conserva el formato pendiente en 741 archivos.
+
+## 2026-12-01 - El bloqueo de la cuenta se edita, con su regla LN4
+
+- Traducidas del LN4 las dos reglas que dejaban conmutadores en gris
+  (`M4RCH_RULES3`, objeto `SRTC_APPUSER_PRG`), documentadas en
+  `docs/vistas-usuarios-peoplenet.md`.
+- «Usuario bloqueado» ya se edita, en `src/lib/meta4/app-users/lock.ts`. La
+  pantalla no muestra `IS_LOCK`: muestra el valor que deriva
+  `FILL_IS_LOCK_USER` —bloqueo del administrador o intentos agotados— y dice
+  cuál de los dos es. Al grabar, `LOCK_UNLOCK_USER` lo traduce: bloquear
+  escribe una columna y desbloquear escribe además el contador de intentos a
+  cero y el sello del reinicio por inactividad. La regla solo se aplica si el
+  conmutador se ha tocado, como en Meta4.
+- `IS_LOCK` no entra en el catálogo del formulario, así que el navegador solo
+  puede mover el conmutador derivado y la columna se escribe desde la regla, en
+  servidor.
+- La casilla de impedir el acceso al portal resultó no escribir la columna que
+  parecía: crea o borra una fila en `M4RSC_LOGON_TYPE_FORBIDDEN`. Sigue sin
+  editarse, porque sería una cuarta tabla fuera de lo aprobado, pero ahora se
+  lee de esa tabla, la ficha muestra su estado real y el motivo es el correcto.
+- Resueltas las dos constantes del nodo que quedaban pendientes: están en
+  `M4RCH_ITEMS` y las dos valen `1`.
+- Comprobado contra la base que la derivación del bloqueo no da falsos
+  positivos, y ensayado el bloqueo con la sesión del usuario: el cambio llega
+  al `UPDATE` como una columna y la transacción acaba en `ROLLBACK`. El camino
+  del desbloqueo no se ha podido ensayar contra la base, porque no hay ninguna
+  cuenta de persona bloqueada en la sociedad activa.
+
+## 2026-12-01 - Primera grabación real de «Mantenimiento de usuarios»
+
+- Probada la grabación de las tres operaciones de filas en una sola transacción
+  con `META4_APP_USER_MODE=directo` pasado solo a esa ejecución: el `UPDATE` de
+  la cuenta, el cambio de vigencia de un acceso y el alta de un acceso nuevo.
+  Una relectura devolvió un acceso más, la vigencia cambiada y el comentario
+  nuevo.
+- La vuelta atrás se grabó igual, con la baja de la fila añadida: una lectura
+  posterior de `M4RSC_APP_USR_ROLE` no encontró ningún resto y la ficha quedó
+  como estaba.
+- Cada fila tocada quedó sellada con el usuario, el rol y la fecha, que es lo
+  único que registra el cambio: ninguna de las tablas de la pantalla tiene
+  auditoría.
+- Se hizo sobre la cuenta de aplicación del propio usuario de la sesión, y el
+  acceso añadido llevaba una vigencia ya caducada, así que no otorgó permiso
+  efectivo en ningún momento. El servidor de desarrollo sigue en modo ensayo.
+
+## 2026-12-01 - Primera grabación real de «Usuarios de aplicación»
+
+- Probado el camino completo de escritura con `META4_APP_USER_MODE=directo`
+  pasado solo a esa ejecución: el `UPDATE` afectó a una fila, se confirmó y una
+  relectura devolvió el valor nuevo. Un segundo cambio devolvió la ficha a su
+  estado anterior.
+- La fila quedó sellada con el usuario, el rol y la fecha de la modificación,
+  que es lo único que registra el cambio: `M4RSC_APPUSER` no tiene auditoría.
+- Se hizo sobre la cuenta de aplicación del propio usuario de la sesión y solo
+  sobre su comentario. El servidor de desarrollo sigue en modo ensayo: el flag
+  no se tocó en `.env.local`.
+
+## 2026-12-01 - «Impersonarse» se puede editar
+
+- El panel de PeopleNet pasa de consulta a formulario: los usuarios suplantados
+  autorizados (`M4RSC_USERS_TO_IMPERSONATE`), el usuario de depuración
+  (`M4RSC_DEBUG_USERS`) y la identidad en curso con su motivo
+  (`M4RSC_USER_IMPERS`).
+- Cada tabla con sus operaciones reales: los autorizados solo se dan de alta y
+  de baja —la clave son las dos columnas—, y el usuario de depuración y la
+  identidad admiten alta, cambio y baja.
+- Reglas de Meta4 reproducidas: solo las filas del usuario de la sesión, solo
+  cuentas de la sociedad activa, y una identidad en curso exige que la cuenta
+  suplantada esté entre los autorizados.
+- Antes de escribir se comprueba en `M4RDC_SEC_LOBJ` que la máscara del rol
+  permite insertar, modificar o borrar en cada objeto lógico, no solo en
+  `M4RSC_APPUSER`.
+- Las tres tablas van en una sola transacción, con el mismo
+  `META4_APP_USER_MODE`: «Ensayar» acaba siempre en `ROLLBACK` y «Grabar» pide
+  confirmación avisando de que autorizar una suplantación permite a un usuario
+  actuar como otro y que ninguna de las tablas tiene auditoría.
+- La simulación propia de powermeta4 sobre personas de la sociedad activa sigue
+  intacta, igual que la maqueta de la sesión DEBUG.
+
+## 2026-12-01 - «Mantenimiento de usuarios» se puede editar
+
+- La ficha real pasa de consulta a formulario con las 20 columnas que escribe
+  el nodo raíz de Meta4 (`SRTC_APPUSER_API`), los **accesos por sociedad** con
+  alta, cambio de vigencia y baja, y los **alias** por dominio.
+- Los accesos son `M4RSC_APP_USR_ROLE` con su clave real —usuario, rol y
+  sociedad— y la comprobación de duplicados de Meta4
+  (`CHECK_DUPLICATE_ROLE`). Los alias son `M4RSC_USER_ALIAS` con clave usuario
+  y dominio, y el catálogo de `M4RSC_DOMAINS`.
+- La grabación va en **una sola transacción**, como la pantalla de Meta4: el
+  `UPDATE` de la cuenta y las altas, cambios y bajas de perfiles y alias. Cada
+  sentencia tiene que afectar a una sola fila o se deshace todo.
+- Mismo reparto que en «Usuarios de aplicación»: «Ensayar» acaba siempre en
+  `ROLLBACK` y «Grabar» solo está disponible con `META4_APP_USER_MODE=directo`,
+  con confirmación expresa.
+- Lo que no cambia no se escribe: el plan compara lo enviado con lo que acaba
+  de leer el servidor.
+- El bloqueo, la contraseña y los tipos de conexión prohibidos siguen fuera,
+  nombrados con su motivo.
+- El lector de solo lectura de la ficha y su acción se retiran: ahora hay un
+  solo camino, el editable, y es el que prueban los tests.
+- La maqueta editable con datos de ejemplo sigue intacta en la sesión DEBUG.
+
+## 2026-12-01 - «Usuarios de aplicación» se puede editar
+
+- La ficha de la cuenta real pasa de consulta a formulario: 41 campos
+  editables, uno por cada columna que la pantalla de Meta4
+  (`M4RSMT_C_APPUSER`) apunta a `M4RSC_APPUSER`, con el tipo, la longitud y la
+  precisión de la columna y los catálogos de tipos de usuario, roles y
+  sociedades leídos de PeopleNet.
+- Nueva escritura ERP, la tercera, aprobada por el usuario el 2026-12-01.
+  `src/lib/meta4/app-users/write.ts` reproduce el guardado de Meta4: un
+  `UPDATE` de las columnas que cambian de verdad, más el sello de la LDB
+  (`ID_SECUSER`, `ID_APPROLE`, `DT_LAST_UPDATE`), en una transacción única que
+  tiene que afectar a una sola fila.
+- «Ensayar en PeopleNet (sin guardar)» **siempre acaba en `ROLLBACK`**.
+  «Grabar en PeopleNet» solo está disponible con `META4_APP_USER_MODE=directo`
+  —`ensayo` es el valor por defecto— y pide confirmación expresa avisando de
+  que `M4RSC_APPUSER` no tiene tabla de auditoría.
+- Antes de escribir se comprueba que la máscara del rol permite modificar el
+  objeto (`M4RDC_SEC_LOBJ.MASK_UPD`), como el alta comprueba `MASK_INS`.
+- La contraseña y los dos conmutadores que en Meta4 son acciones LN4
+  (`IS_LOCK` y `LOGON_TYPES_FORBIDDEN`) quedan fuera de la edición, nombrados
+  con su motivo: Meta4 cifra la contraseña y esas dos reglas no están
+  traducidas.
+- El navegador no decide qué se escribe: la columna que no está en el catálogo
+  editable se descarta en el servidor, y la validación de obligatorios,
+  longitudes, dígitos, fechas y catálogos se repite allí.
+- La maqueta editable con datos de ejemplo sigue intacta en la sesión DEBUG.
+
+## 2026-12-01 - Las tres vistas leen lo que lee PeopleNet
+
+- Las lecturas de `src/lib/meta4/app-users/sql.ts` reproducen ahora las
+  sentencias de los Meta4Objects, resueltas del diccionario
+  (`M4RCH_SENTENCES3`, `M4RCH_ITEMS`, `M4RDC_LOGIC_OBJECT`, `M4RDC_FIELDS` y
+  `M4RDC_EXTENDED_TPS`). El mapa completo queda en
+  [docs/vistas-usuarios-peoplenet.md](../docs/vistas-usuarios-peoplenet.md).
+- El listado usa la población de `SRTC_APPUSER_PRG`: cuentas de tipo `Person`
+  con persona asociada, ordenadas por `ID_APP_USER`.
+- La ficha de «Usuarios de aplicación» añade lo que leía PeopleNet y faltaba:
+  nombre del tipo de usuario (`M4RSC_USR_TYPES`), perfil de seguridad del rol
+  (`M4RSC_APPROLE.ID_PROFILE`), sociedad de la cuenta y nombre de las dos
+  sociedades (`SCH_ORGANIZATION`), usuario genérico, tipo de rol, nivel de HR
+  Insights, último cambio de contraseña, intentos web, sesiones simultáneas,
+  reinicio por inactividad y las dos conexiones registradas (última y en
+  curso) con su modelo de seguridad, rol, intentos y resultado.
+- Los indicadores se presentan según su tipo extendido en Meta4: las columnas
+  booleanas como Sí/No y las numéricas o enumeradas (`SSOWEB_TYPE`,
+  `ID_VERIFICATION_METHOD`, `LOGON_TYPES_FORBIDDEN`, `ID_ROL_TYPE`) con su
+  código. Ya no se declaran pendientes por «equivalencia sin confirmar»: el
+  diccionario dice que son números, no casillas.
+- `ID_USER_TYPE` deja de ser un pendiente: no es una clave a un catálogo de
+  códigos (`Person`, `System`, `Extern Entity`) y `M4RSC_USR_TYPES` le pone
+  nombre.
+- Nueva lectura de `M4RSC_LOGON_TYPE_FORBIDDEN`, la tabla de detalle del nodo
+  `SRTC_LOGON_TYPES_FORBIDDEN`, en las dos fichas. Si falla, la sección queda
+  pendiente en lugar de tumbar la ficha.
+- «Mantenimiento de usuarios» añade el tipo de usuario, las dos sociedades con
+  su nombre, el perfil por defecto con su nombre, las sesiones simultáneas, el
+  reinicio por inactividad, el tipo de rol, los alias y los tipos de conexión
+  prohibidos, y el nombre de cada sociedad del acceso sale de
+  `M4RCH_ORGANIZATION` en lugar del mapa fijo de powermeta4.
+- «Impersonarse» lee lo que PeopleNet guarda sobre la suplantación: los
+  usuarios autorizados de `M4RSC_USERS_TO_IMPERSONATE`, los usuarios de
+  depuración de `M4RSC_DEBUG_USERS` y la identidad en curso de
+  `M4RSC_USER_IMPERS` con su motivo, todo acotado al usuario de la sesión. Sin
+  filas lo dice con claridad. La simulación propia de powermeta4 sobre personas
+  de la sociedad activa se conserva como lo que es, un añadido.
+- Sigue siendo solo lectura: ocho `SELECT` parametrizados que pasan
+  `assertReadOnlySql`, y `N_PASSWORD` no se lee aunque las sentencias de Meta4
+  la pidan.
+
+## 2026-11-30 - Galería de imágenes del chat
+
+- Las imágenes se muestran en una fila de miniaturas cuadradas separada del
+  compositor, del editor y de la burbuja. El visor muestra la imagen completa
+  y permite recorrer los adjuntos del mismo mensaje por botones y teclado.
+- La X de cada miniatura aparece al pasar el ratón o al recibir foco y está
+  visible en pantallas táctiles. Desde «Editar mensaje», retirar una imagen y
+  pulsar «Actualizar» crea una rama que conserva los otros adjuntos.
+- Al enviar, la miniatura usa la imagen local hasta guardar el mensaje y
+  después se sirve desde la vista autenticada.
+- Verificado en Chrome de escritorio y en emulación táctil a 320 px, incluida
+  la edición de mensajes y la recuperación de la rama original. Pasaron 134
+  pruebas del chat, typecheck, build y `git diff --check`. El lint global
+  mantiene problemas de formato en 741 archivos ajenos al cambio.
+- Chrome confirmó la vista local durante un guardado demorado y la carga de la
+  vista autenticada después de guardar. La suite global pasó con 1.876 pruebas
+  en 250 archivos y dos omitidas.
+
+## 2026-11-30 - Imágenes en el chat
+
+- El compositor acepta PNG, JPEG y WebP por clip, arrastre y pegado.
+  Permite combinarlos con documentos dentro de los tres adjuntos de 5 MiB y
+  muestra una miniatura antes y después de enviar.
+- Las imágenes quedan vinculadas a su conversación, se recuperan en la rama
+  activa y se borran del almacenamiento local al eliminar el chat. Las copias
+  ZIP incluyen los originales con sus mensajes.
+- El modelo global usa imágenes en la decisión de herramientas y al redactar.
+  Un mismo turno puede combinar visión, documentos, citas de manuales y tarjetas
+  de PeopleNet. Se comprobó visión con Function Calling y streaming directos
+  en OpenRouter usando una captura ficticia y Nemotron 3.5 Super VL.
+- Pasaron 124 pruebas del chat, incluidos el turno mixto con datos ficticios,
+  la recuperación desde ZIP y el borrado del original en disco. Typecheck,
+  build y `git diff --check` correctos. El lint global detectó formato pendiente
+  en 741 archivos ajenos al cambio.
+- La suite completa pasó con 1.875 pruebas en 250 archivos y dos omitidas.
+
+## 2026-11-30 - Informes y relación de informes/conceptos en DEBUG
+
+- Acciones → Vistas incorpora Informes (`/tools/views/informes`) y Relación
+  de informes/conceptos (`/tools/views/relacion-informes-conceptos`). Ambas
+  comparten un selector de informes ficticios que distingue cada registro
+  por sociedad, empresa e ID.
+- Informes permite editar la ficha y validar su vigencia. La relación permite
+  editar los conceptos y heredar los que faltan de otro informe. Guardar
+  conserva los cambios en memoria durante la visita. Cambiar informe pide
+  confirmación si hay cambios pendientes.
+- Flujos verificados en Chromium con DEBUG, teclado, temas claro y oscuro
+  y anchos de 320, 390, 768, 1024 y 1440 px. Las pruebas automatizadas
+  comprueban el acceso restringido y el reinicio al cambiar de empresa.
+- Typecheck, build y revisión del diff correctos. La suite aprobó 1.868
+  pruebas y omitió dos. El lint global mantiene nueve avisos y 748 archivos
+  con formato pendiente. El código modificado pasa la comprobación dirigida.
+
+## 2026-11-30 - Usuarios de aplicación lee PeopleNet
+
+- Con una sesión Meta4 la vista abre la cuenta real de `M4RSC_APPUSER` en **solo
+  lectura**: nombre, vigencia, tipo, rol y sociedad por defecto, correo,
+  comentario, alias con su dominio (`M4RSC_USER_ALIAS` y `M4RSC_DOMAINS`) y los
+  indicadores y parámetros administrativos de contraseña y acceso. `N_PASSWORD`
+  no se lee nunca.
+- «Sin alias» solo cuando la lectura devolvió cero filas; si la lectura falla la
+  ficha dice que está pendiente, y lo mismo con los indicadores que la columna
+  deja vacíos.
+- Los indicadores que Meta4 guarda como enumerado (SSO Web, doble factor,
+  acceso al portal) muestran su código a la vista —«Sí (3)»— y se declaran
+  pendientes de confirmar en lugar de afirmar una equivalencia.
+- La maqueta editable con alias, caducidad y validación numérica sigue intacta
+  en la sesión DEBUG.
+
+## 2026-11-30 - Mantenimiento de usuarios lee PeopleNet
+
+- Con una sesión Meta4 la vista lista las cuentas de las personas de la sociedad
+  activa y abre su ficha en **solo lectura**: bloqueo, nombre de usuario de
+  aplicación, vigencia, sociedad por defecto, comentarios de la cuenta y los
+  perfiles con su vigencia derivada y sus accesos por sociedad.
+- Los perfiles se agrupan por su categoría real en Meta4 (`M4RSC_ROLE_CATEGOR`)
+  en lugar de por las dos secciones fijas de la maqueta: no se afirma que un rol
+  sea SSE o SSM sin tenerlo confirmado.
+- El comentario por perfil se declara pendiente al pie de la ficha:
+  `M4RSC_APP_USR_ROLE` no guarda comentario y su origen no está confirmado.
+- La maqueta editable, su validación de fechas y su confirmación de descarte
+  siguen intactas en la sesión DEBUG.
+- `demo-user-picker` pasa a ser `user-picker` y busca sobre una identidad común
+  (`identity.ts`), la misma para los datos de ejemplo y para PeopleNet.
+
+## 2026-11-30 - Impersonarse lee personas de PeopleNet
+
+- La vista busca personas reales de la sociedad activa en lugar de las cinco
+  ficticias. La sociedad la resuelve el servidor y la búsqueda reutiliza el
+  lector de Inicio (`listMeta4Users`) y su filtro, sin tocar `SELECT` nuevos.
+- `activateImpersonationAction` vuelve a comprobar en servidor que la matrícula
+  sigue siendo de la sociedad activa antes de activar la simulación, tanto en el
+  diálogo como al reactivar desde la lista. La sesión y los permisos del operador
+  no cambian: la simulación solo afecta a lo que muestra la interfaz.
+- Los marcadores de personas reales viven en el proveedor de simulación: duran la
+  visita, sobreviven a la navegación y se pierden al recargar o al cambiar de
+  empresa. El guardado en SQLite queda solo para la sesión DEBUG, con sus
+  personas ficticias y su «Usuario de depuración» intactos.
+- Base común para las tres vistas: `src/lib/meta4/app-users` lee las tablas de
+  seguridad de Meta4 (`M4RSC_APPUSER`, `M4RSC_APP_USR_ROLE`, `M4RSC_APPROLE`,
+  `M4RSC_ROLE_CATEGOR`, `M4RSC_USER_ALIAS`, `M4RSC_DOMAINS`) con
+  `runPortalSelect`, solo `SELECT` parametrizados y nunca `N_PASSWORD`. Una
+  cuenta pertenece a la sociedad activa cuando su `ID_PERSON` tiene ficha en
+  `M4ORO_EMPLEADOS`; `ID_ORGANIZATION_DEF` es un dato de la ficha.
+
+## 2026-11-30 - Cambio de puesto: varias filas con la misma fecha de inicio
+
+- La agrupación de categoría y la equivalencia llevan el puesto en la clave, así
+  que pueden tener más de una fila con la misma fecha de inicio. El plan solo
+  miraba una, y al volver a un puesto que ya tenía fila ese día el `INSERT`
+  chocaba contra la clave primaria. Ahora las mira todas: actualiza la que ya
+  tiene la clave de destino —corrigiéndole la vigencia— y borra las demás de esa
+  fecha.
+- Lo detectó el ensayo, con el error de clave primaria de SQL Server a la vista.
+
+## 2026-11-30 - Cambio de puesto: tramos que se sustituyen y pantalla más corta
+
+- Un tramo que empieza justo en la fecha de corte y cuya clave cambia ya no se
+  cierra: se borra y se vuelve a insertar. Cerrarlo dejaba el fin **antes** del
+  inicio (un tramo invertido que SQL Server acepta sin rechistar), y es lo que
+  explica los registros `D` que Meta4 deja en la auditoría. Pasaba con la
+  agrupación de categoría y con la equivalencia, cuya clave lleva el puesto.
+- La escritura guarda la fila que lee antes de borrarla: el `INSERT` que la
+  sustituye la clona, y dentro de la misma transacción ya no estaba.
+- La pantalla deja de pintar la tabla de filas del plan: enseña los cambios
+  (valor anterior → valor nuevo) y un resumen con el modo, el rol y cuántas
+  filas en cuántas tablas. El detalle solo sale cuando PeopleNet rechaza algo.
+- Grabar ya no pide escribir una palabra de confirmación: basta elegir entre
+  ensayar y grabar, y lo que decide si se puede escribir sigue siendo
+  `META4_JOB_CHANGE_MODE` en el servidor.
+
+## 2026-11-30 - El cambio de puesto ya graba en PeopleNet
+
+- «Grabar en PeopleNet» confirma la transacción y el cambio queda escrito.
+  Segunda escritura ERP aprobada por el usuario, después de ver el ensayo
+  limpio. Va detrás de `META4_JOB_CHANGE_MODE=directo` —`ensayo` sigue siendo
+  el valor por defecto, y entonces la transacción se deshace siempre— y de una
+  confirmación que la pantalla pide por escrito.
+- Antes de escribir se comprueba la máscara del rol (`M4RDC_SEC_LOBJ`), como
+  hace el alta, y el primer fallo en cualquier paso deshace el cambio entero:
+  la transacción es única, como en Meta4.
+- Probado en PRE con una persona de CYC: 20 operaciones, 0 rechazadas. El rol
+  anterior queda cerrado el día antes de la fecha de corte, el rol nuevo
+  abierto con el puesto y la categoría nuevos y el nombre `J-<puesto>`, y la
+  auditoría con una sola ejecución de `M4RDC_SEQUENCE`: orden 1 tipo `I` para
+  el tramo nuevo y orden 2 tipo `U` para el cierre, la misma forma que las
+  ejecuciones de Meta4.
+
+## 2026-11-30 - Ensayo del cambio de puesto en PeopleNet, con rollback
+
+- «Ensayar en PeopleNet (sin guardar)» ejecuta de verdad los `INSERT` y
+  `UPDATE` del plan dentro de una transacción que **siempre** acaba en
+  `ROLLBACK`, y enseña fila a fila lo que PeopleNet aceptó o el error exacto
+  que devolvió. Era la forma de comprobar que el cambio funciona sin aprobar la
+  escritura: el botón de grabar sigue deshabilitado. Excepción al «solo
+  `SELECT`» aprobada por el usuario el 2026-11-30 y limitada al ensayo.
+- Cada fila se clona de la fila real de PeopleNet que el plan señala
+  (`operation.source`) y solo se le cambian el rol, la vigencia y las columnas
+  del cambio, como hace `SAVE_HIRE` al copiar los datos del rol. El nombre del
+  rol va a todas las columnas `SCO_N_ROLE*` y `ID_SECUSER`/`ID_APPROLE` se
+  sellan con el usuario de `M4RSC_APPUSER` y el rol de su conexión, igual que
+  en el alta.
+- La auditoría se midió en la base antes de reproducirla: solo tienen filas
+  `AUC_H_HR_JOB`, `AUC_H_HR_WUNIT` y `AUC_H_HR_WLOCATION` —`AUC_HR_ROLE` y
+  `AUC_H_CENT_COS` están vacías—, con un `ID_EXECUTION` por operación
+  compartido entre tablas, `ID_ORDER` 1..n por tabla e `ID_TYPE` `I` para el
+  tramo nuevo y `U` para el cierre.
+- Contraste en PRE con una persona de CYC: 20 operaciones ejecutadas, 0
+  rechazadas, y tras el `ROLLBACK` la persona conserva su único rol, sus tramos
+  y la auditoría el mismo recuento.
+
+## 2026-11-30 - El cambio de puesto escribe una fila por tramo
+
+- El plan agrupaba por dato y no por tabla, así que `M4SCO_H_HR_WLOC` salía dos
+  veces —ubicación y centro de trabajo funcional— con la misma fecha de inicio:
+  dos `INSERT` que habrían chocado contra la clave. Ahora los datos que
+  comparten tabla son un solo tramo con todas sus columnas, y cambiar uno
+  conserva el valor del otro.
+- Queda documentado por qué un rol nuevo copia también los tramos que no
+  cambian: el rol nuevo tiene su propia clave y sin esas filas se quedaría sin
+  centro de coste, estructura ni el resto de datos del rol. En una
+  actualización del rol solo se tocan los datos que cambian.
+- El aviso del bloqueo de nómina deja de ser incondicional. `SRCO_VAL_PAYROLL_LOCK`
+  no cambia ningún valor: solo impide grabar si la fecha de corte no supera la
+  fecha de bloqueo, y ese control depende del parámetro de aplicación
+  `CONFIGURATION / SCO_PAYROLL / SCO_MNG_LOCKED_PAYS`, que cuando no existe
+  vale `0` para el LN4 y deja la validación en `M4_SUCCESS` siempre. Ahora se
+  lee ese parámetro (`payroll-lock.ts`) y solo se avisa si está activado; en la
+  instalación actual la sección no existe, así que el plan ya no arrastra un
+  aviso que no aplica.
+## 2026-11-30 - Vista de usuarios de aplicación
+
+- Acciones → Vistas incorpora Usuarios de aplicación después de
+  Mantenimiento de usuarios, en `/tools/views/usuarios-de-aplicacion`.
+  Ambas vistas comparten el listado de personas y su búsqueda.
+- La ficha de ejemplo identifica la cuenta y la persona y permite editar
+  la vigencia, el correo de autenticación, los valores por defecto, el
+  alias y los parámetros de contraseña y acceso. Guardar valida fechas y
+  números. Los valores de caducidad se guardan vacíos si se desactiva la
+  expiración.
+- Guardar conserva la ficha en memoria durante la visita. Cambiar persona
+  confirma el descarte de un borrador. Salir, recargar o cambiar de empresa
+  restaura los ejemplos.
+- Verificado en el navegador integrado con sesión DEBUG, teclado, temas
+  claro y oscuro y anchos de 320, 390, 768, 1024 y 1440 px. Pasaron typecheck,
+  build y revisión del diff. La suite aprobó 1.859 pruebas y omitió dos.
+  El lint global conserva los 748 avisos de formato.
+
+## 2026-11-30 - Vista de mantenimiento de usuarios
+
+- Acciones → Vistas incorpora Mantenimiento de usuarios con un listado
+  buscable y una ficha editable de usuarios ficticios. Información avanzada
+  reúne nombre de aplicación, vigencia y sociedad por defecto.
+- SSE/SSM tienen periodos propios, con validación de solapamientos. Los
+  perfiles activos admiten comentarios y acceso por sociedad con fechas.
+  La selección de perfiles abarca RRHH y Administración y la ficha admite
+  un único perfil por defecto.
+- Aceptar en los diálogos aplica cambios al borrador. Guardar actualiza la
+  ficha en memoria durante la visita. Salir, recargar o cambiar de empresa
+  vuelve a los datos de ejemplo.
+- Verificado en Chrome con teclado, temas claro y oscuro, escritorio y
+  anchos de 320, 360 y 768 px. Una prueba de pantalla cubre la separación
+  entre empresas.
+- Typecheck, build y revisión del diff correctos. La suite aprobó 1.848
+  pruebas y omitió dos. El lint global sigue fallando por formato
+  preexistente en 748 archivos.
+
+## 2026-11-30 - Vista local de impersonación
+
+- Acciones incorpora Vistas después de Procesos. Impersonarse abre un listado
+  de personas guardadas y un diálogo con usuario de depuración ficticio y
+  búsqueda de la persona por nombre o código.
+- El marcador de Guardar impersonación empieza marcado y se aplica al pulsar
+  Ejecutar. Si se desmarca, la persona queda activa en la cabecera y se quita
+  de la lista de guardados si ya figuraba en ella. Volver a mi usuario termina
+  la simulación. Cerrar el diálogo descarta la elección del marcador.
+- SQLite conserva los identificadores ficticios por cuenta y empresa.
+  Recargar termina la simulación y conserva la lista.
+- Comprobado en Chrome con sesión de desarrollo, teclado, vista móvil y
+  regreso desde el chat. Pasaron el typecheck, el build y 1.841 pruebas,
+  con dos omitidas. El lint general conserva los 748 avisos de formato.
+
 ## 2026-11-30 - Validación para sincronizar las ramas
 
 - La prueba del formulario de alta ya incluye el catálogo `changeReason`,

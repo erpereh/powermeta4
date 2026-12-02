@@ -14,6 +14,7 @@ import {
   SelectItem,
   SelectTrigger,
   Surface,
+  ToastNotice,
 } from "@/components/system";
 import { DevelopmentText } from "@/components/system/development-text";
 import type { CertificatePageData } from "@/lib/portal/certificates/types";
@@ -149,13 +150,11 @@ export function CertificateReportView({
         }
       >
         {data.notices.length ? (
-          <Callout status="info" title="Información incompleta" className="mb-4">
-            <ul className="space-y-1">
-              {data.notices.map((notice) => (
-                <li key={notice}>{notice}</li>
-              ))}
-            </ul>
-          </Callout>
+          <ToastNotice
+            status="warning"
+            title="Información incompleta"
+            description={data.notices.join(" ")}
+          />
         ) : null}
         {year !== null && selection.kind === "generated" ? (
           <CertificatePreview year={year} {...generatedLinks(year, employee, params)} />

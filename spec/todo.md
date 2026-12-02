@@ -1,5 +1,401 @@
 # powermeta4 - estado de tareas
 
+## Sincronización de ramas — 2026-12-02
+
+- [x] Integrar `davidev` y `salvadev` con sus avisos globales y el bloqueo de
+      cuentas. Comprobar que Git excluye los volcados privados de PeopleNet.
+- [x] Pasan typecheck, build y la revisión del diff. La suite completa
+      aprueba 1.978 pruebas y omite dos. Pasan las diez pruebas dirigidas
+      del bloqueo con datos ficticios.
+- [x] Revisar el lint. El checkout local conserva nueve avisos de oxlint y
+      oxfmt señala 828 archivos. Con finales LF, la integración no introduce
+      incumplimientos de formato.
+- [x] Preparar la comprobación de tipos en un checkout nuevo. El primer run
+      del PR falló por `RouteContext`, que genera Next.js. Pasaron en local
+      `npm exec -- next typegen` y `npm run typecheck` en ese orden.
+
+## Cambio de puesto y avisos globales — 2026-12-01
+
+- [x] Sustituir el contenido apilado por Persona, Cambio y Revisión.
+      Conservar el borrador al volver y pedir confirmación antes de grabar.
+- [x] Retirar los avisos técnicos de la pantalla y mostrar los resultados
+      con el toast global. Mantener las validaciones vinculadas a los campos
+      y los controles de recuperación en sus pantallas.
+- [x] Revisar el flujo y la posición de los avisos con datos ficticios en
+      Chromium, en claro y oscuro, a 1440, 1024, 768 y 390 px.
+- [x] Pasan el chequeo de tipos, la compilación, la revisión del diff y la
+      suite en cuatro lotes (1.967 aprobadas y dos omitidas). El lint
+      mantiene nueve avisos y formato previo en 826 archivos.
+
+## Integración de `salvadev` en `davidev` — 2026-12-01
+
+- [x] Conservar los cambios de ambas ramas y reunir sus entradas de tareas y
+      changelog. Los archivos exclusivos coinciden con sus ramas de origen.
+- [x] `npm run typecheck`, `npm test` (1.964 aprobadas, dos omitidas),
+      `npm run build` y `git diff --check` correctos. `npm run lint` mantiene
+      nueve avisos de oxlint y detecta formato heredado en 826 archivos.
+
+## Evaluación del chat con IA — 2026-12-01
+
+- [x] Probar desde el navegador la conversación, el seguimiento, los manuales,
+      los adjuntos, la visión y las lecturas encadenadas con el modelo
+      configurado y las muestras DEBUG.
+- [x] Corregir el login DEBUG sin configuración Meta4, el contexto del
+      seguimiento documental, las instrucciones de ejemplos LN4 y
+      comparaciones, y la indicación del formulario de alta.
+- [x] Pedir la persona en una consulta local de nómina sin matrícula o nombre.
+      Conservar el error de saturación del proveedor al recargar.
+- [x] Hacer que `chat:evaluate` falle si hay un error o una respuesta vacía
+      en cualquier turno. Verificar los códigos de salida con respuestas
+      controladas.
+- [x] Confirmar con un proveedor controlado la recarga, las ramas, los
+      adjuntos, la cancelación y la regeneración tras un fallo.
+- [x] Ejecutar typecheck, build y la suite completa. Pasaron 1.883 pruebas
+      y se omitieron dos. El lint global sigue señalando el formato
+      pendiente en 741 archivos.
+- [ ] Repetir con el modelo real los casos de LN4, seguimiento, comparación
+      y alta. OpenRouter agotó la cuota diaria durante la repetición.
+- [ ] Ejecutar las siete lecturas reales y sus seguimientos en la VM con
+      [la guía de pruebas manuales](../docs/pruebas-chat-ia.md).
+
+## «Impersonarse» editable — 2026-12-01
+
+- [x] Resuelto en el diccionario cómo escribe la pantalla: `MULTISELECTION` y
+      `VALIDATE` sobre `M4RSC_USERS_TO_IMPERSONATE` (clave doble, solo alta y
+      baja), un usuario de depuración por usuario y la identidad en curso con
+      su motivo (`NEW_IMPERSONATION`).
+- [x] Formulario con las tres secciones, el buscador de cuentas de la sociedad
+      activa y la validación repetida en servidor.
+- [x] Comprobación de la máscara por objeto y operación en `M4RDC_SEC_LOBJ`.
+- [x] Grabación conjunta en una transacción con `META4_APP_USER_MODE`, y aviso
+      expreso de que autorizar una suplantación es un permiso de seguridad.
+- [x] `tsc`, `oxlint`, `oxfmt` y las pruebas: 11 nuevas entre el plan de la
+      suplantación y la pantalla.
+- [x] Ensayo contra PeopleNet con la sesión del usuario, siete casos y solo
+      recuentos: el alta de un autorizado y el alta del usuario de depuración
+      se aceptan por separado; las tres tablas juntas salen como tres
+      sentencias de la misma transacción; una identidad cuya cuenta no está
+      autorizada y una cuenta que no pertenece a la sociedad activa se rechazan
+      antes de llegar a la base; al releer, las tres tablas siguen vacías, así
+      que el ROLLBACK no deja nada; y «Grabar» responde que está desactivada
+      mientras el servidor esté en ensayo. La cuenta de la prueba no tenía
+      ninguna suplantación autorizada, que es lo que guarda esta base.
+
+## «Mantenimiento de usuarios» editable — 2026-12-01
+
+- [x] Resuelto en el diccionario cómo graba la pantalla: la cuenta por el nodo
+      raíz, los accesos de `M4RSC_APP_USR_ROLE` con alta y baja de filas y su
+      comprobación de duplicados, y los alias de `M4RSC_USER_ALIAS`. Ninguna de
+      las tres tablas tiene auditoría.
+- [x] Formulario con los campos de la cuenta, los accesos editables y los
+      alias, con la validación repetida en servidor y los catálogos de roles,
+      sociedades y dominios leídos de PeopleNet.
+- [x] Grabación conjunta en una transacción, con el mismo `META4_APP_USER_MODE`
+      que «Usuarios de aplicación».
+- [x] Ensayo real contra PeopleNet con la sesión del usuario: el alta, el
+      cambio de vigencia y la baja de un acceso se aceptan por separado; la
+      cuenta y un acceso juntos salen como dos sentencias en la misma
+      transacción; un perfil repetido se rechaza antes de llegar a la base; al
+      releer la ficha los accesos y el comentario siguen como estaban, y
+      «Grabar» responde que está desactivada mientras el servidor esté en
+      ensayo.
+- [x] Grabación real probada el 2026-12-01 con `META4_APP_USER_MODE=directo`
+      sobre la cuenta de aplicación del propio usuario de la sesión: una sola
+      transacción con el comentario de la cuenta, el cambio de vigencia de un
+      acceso que ya tenía y el alta de un acceso con vigencia ya caducada, que
+      no otorga permiso efectivo. Al releer, la ficha traía un acceso más con
+      la fila nueva presente, la vigencia cambiada y el comentario nuevo. Una
+      segunda grabación con la ficha original dejó el cambio de vuelta y la baja
+      de la fila; una lectura posterior de `M4RSC_APP_USR_ROLE` no encontró
+      ningún resto y la fila tocada quedó sellada con usuario, rol y fecha, que
+      es lo único que registra el cambio porque la tabla no tiene auditoría.
+      El servidor de desarrollo sigue en ensayo: el flag no se tocó en
+      `.env.local`.
+
+## «Usuarios de aplicación» editable — 2026-12-01
+
+- [x] Resuelto en el diccionario cómo graba Meta4: sin procedimiento, columna a
+      columna sobre `M4RSC_APPUSER`, con cuatro obligatorios en el formulario y
+      una sola columna `NOT NULL` en la tabla. Sin tabla de auditoría `AUC_*`.
+- [x] Formulario editable con los 41 campos, sus catálogos y la validación
+      repetida en servidor; contraseña y conmutadores LN4 fuera, explicados.
+- [x] Ensayo y grabación con `META4_APP_USER_MODE` (`ensayo` por defecto) y
+      comprobación de `M4RDC_SEC_LOBJ.MASK_UPD` antes de escribir.
+- [x] Ensayo real contra PeopleNet con la sesión del usuario: el `UPDATE` de
+      una columna se acepta, afecta a una sola fila, no se confirma, y al
+      releer la cuenta el valor sigue como estaba. La validación rechaza dos
+      campos imposibles antes de llegar a la base, y «Grabar» responde que está
+      desactivada mientras el servidor esté en ensayo.
+- [x] Grabación real probada el 2026-12-01 con `META4_APP_USER_MODE=directo`
+      pasado solo a esa ejecución, sin tocar `.env.local`: sobre la cuenta de
+      aplicación del propio usuario de la sesión y solo su comentario. El
+      `UPDATE` afectó a una fila, se confirmó, una relectura posterior devolvió
+      el valor nuevo, y un segundo cambio lo dejó como estaba. La fila quedó
+      sellada con usuario, rol y fecha, como hace la LDB. La base es prenómina,
+      que se recopia de producción cada día.
+- [x] `LOCK_UNLOCK_USER` y `FILL_IS_LOCK_USER` traducidas del LN4
+      (`M4RCH_RULES3`, objeto `SRTC_APPUSER_PRG`): «Usuario bloqueado» ya se
+      edita. La ficha muestra el valor derivado —bloqueo del administrador o
+      intentos agotados— y dice cuál de los dos es; al grabar, bloquear escribe
+      `IS_LOCK`, y desbloquear escribe además el contador a cero y el sello de
+      `INACTIVITY_RESET`. La regla solo se aplica si el conmutador se ha
+      tocado. `IS_LOCK` no está en el catálogo del formulario, así que el
+      navegador solo mueve el conmutador.
+- [x] Comprobado contra la base que la derivación no da falsos positivos:
+      ninguna cuenta tiene los dos contadores a cero, que daría «bloqueado» por
+      `0 >= 0`. Hay unas pocas bloqueadas, por el administrador y por intentos.
+- [x] Ensayo real del bloqueo con la sesión del usuario: sin tocar el
+      conmutador no se escribe ninguna columna; al tocarlo, el cambio llega al
+      `UPDATE` como `IS_LOCK` y la transacción acaba en `ROLLBACK` sin dejar
+      nada escrito.
+- [ ] Sin ensayar contra la base el camino del desbloqueo, que escribe tres
+      columnas: no hay ninguna cuenta de persona bloqueada en la sociedad
+      activa, y la pantalla no deja abrir cuentas de otra. Cubierto solo por
+      pruebas unitarias.
+- [x] `SAVE_FORBID_PORTAL_LOGIN` traducida, y resultó no escribir
+      `LOGON_TYPES_FORBIDDEN`: crea o borra una fila en
+      `M4RSC_LOGON_TYPE_FORBIDDEN`. La casilla sigue sin editarse —sería una
+      cuarta tabla, fuera de lo aprobado—, pero ya se lee de esa tabla y la
+      ficha muestra su estado real con el motivo corregido. Decisión del
+      usuario del 2026-12-01: solo el bloqueo.
+- [x] Resueltas las constantes `C_LOGON_TYPE_USR_PWD` y
+      `C_CLIENT_TYPE_GRP_PORTAL`: están en `M4RCH_ITEMS` como constantes del
+      nodo, las dos con valor `1`. La del portal cuadra con
+      `M4RSC_CLIENT_TYPE_GROUP`, que tiene una sola fila. La del tipo de
+      conexión no cuadra con su nombre —el `1` de `M4RSC_LOGON_TYPES` es LDAP y
+      el repositorio Meta4 es el `0`—, y queda anotado en el código.
+- [ ] La contraseña no se podrá editar nunca desde aquí: la cifra Meta4.
+
+## Las tres vistas, como las lee PeopleNet — 2026-12-01
+
+- [x] Resueltas en el diccionario Meta4 las sentencias de los tres objetos
+      (`SRTC_APPUSER_PRG`, `SRTC_MT_INTERNAL_APPUSERS` con sus nueve nodos y
+      `SRTC_MT_USERS_TO_IMPERSONATE` con `SSC_DEBUG_USERS` y
+      `SSC_USER_IMPERSONATION`), sus tablas reales y el tipo extendido de cada
+      columna. Documentado en `docs/vistas-usuarios-peoplenet.md`.
+- [x] `ID_USER_TYPE` resuelto: valores literales con nombre en
+      `M4RSC_USR_TYPES`, no un catálogo de códigos.
+- [x] Los enumerados `SSOWEB_TYPE`, `ID_VERIFICATION_METHOD` y
+      `LOGON_TYPES_FORBIDDEN` resueltos como tipo: son números y un enumerado
+      `0|1|2`, no booleanos, y la ficha muestra su código.
+- [x] Las ocho sentencias ejecutadas contra PeopleNet en las tres sociedades.
+      Solo recuentos: el listado devuelve cuentas en las tres, la ficha trae sus
+      50 columnas con unas dos terceras partes con valor, los perfiles salen con
+      su categoría y sociedad, y las tres tablas de suplantación están vacías en
+      esta base, así que el panel muestra su mensaje de «sin autorización».
+- [x] `npx tsc --noEmit` limpio. `oxlint` y `oxfmt` pasan sobre los 14 archivos
+      tocados. Las 51 pruebas de las cuatro carpetas afectadas pasan; el único
+      fallo visto fue un `timeout` de 5 s de la prueba DEBUG de «Usuarios de
+      aplicación» al ejecutar la suite mientras corrían las consultas a
+      PeopleNet, y pasa al ejecutar su fichero aislado.
+- [x] Recorrido hecho sobre la sesión Meta4 que dejó el login del usuario en la
+      aplicación (2026-12-01). El usuario y las sociedades salen de la sesión
+      guardada, no del script, y la sesión SOAP se descifró viva. Resultados,
+      solo recuentos: sociedad activa resuelta en servidor; el listado devuelve
+      633 cuentas de las 648 filas del `INNER JOIN`, porque 15 personas tienen
+      más de una ficha en la sociedad y la cuenta se cuenta una vez (ninguna
+      fila se pierde por falta de nombre); la ficha trae tipo, rol y sociedad
+      por defecto resueltos, 5 de 7 campos de contraseña y 7 de 10 de acceso con
+      valor, cero alias y cero tipos de conexión prohibidos —ambos como «sin
+      filas», no como pendiente—, la última conexión con fecha y ninguna nota
+      pendiente; la ficha de mantenimiento trae su perfil con el nombre de la
+      sociedad resuelto y la única nota pendiente prevista, la del comentario
+      por perfil; el panel de suplantación sale con cero autorizados, cero
+      usuarios de depuración y ninguna identidad en curso, que es lo que guarda
+      esta base. Quince fichas seguidas se abrieron sin un solo fallo.
+- [x] Las dos puertas de pertenencia comprobadas contra datos reales: una cuenta
+      de otra sociedad y una cuenta que no es de persona se rechazan con
+      `APP_USER_FORBIDDEN`.
+- [ ] Sin comprobar todavía: el recorrido pinchando en el navegador (resolución
+      de la cookie de sesión, foco, temas y anchos). El acceso rápido de
+      `.env.local` no sirve para automatizarlo: su contraseña la rechaza el SOAP
+      de preproducción con `LOGIN_INVALID_CREDENTIALS` porque el SOAP y la base
+      de prenómina son entornos distintos.
+- [ ] Siguen abiertos el comentario por perfil (no hay columna), el nombre de
+      cada código de los enumerados de acceso y las constantes
+      `C_LOGON_TYPE_USR_PWD` y `C_CLIENT_TYPE_GRP_PORTAL`, que viven en el LN4.
+
+## Galería de imágenes del chat — 2026-11-30
+
+- [x] Mostrar miniaturas cuadradas encima del compositor, del editor y del
+      mensaje enviado. Abrir un visor que recorre las imágenes del mismo mensaje.
+- [x] Quitar imágenes en el borrador o en edición. Confirmar el cambio con
+      «Actualizar» y conservar los adjuntos de la rama original.
+- [x] Verificar en Chrome las tres miniaturas, el visor, los controles con
+      ratón y teclado, y la vista táctil de 320 px. Comprobar la recarga y
+      el regreso a la rama original después de editar.
+- [x] Ejecutar 134 pruebas del chat, typecheck, build y `git diff --check`.
+      El lint global sigue detectando formato pendiente en 741 archivos ajenos
+      al cambio.
+- [x] Confirmar en Chrome el cambio de la miniatura local a la autenticada
+      con el guardado demorado. La suite global pasó con 1.876 pruebas y dos
+      omitidas.
+
+## Imágenes en el chat — 2026-11-30
+
+- [x] Adjuntar PNG, JPEG y WebP junto con documentos por el compositor y
+      mostrar miniaturas en el borrador y en el historial.
+- [x] Enviar las imágenes pertinentes de la rama al modelo global en la
+      planificación y la redacción. Combinar visión, archivos, manuales y
+      las lecturas autorizadas de PeopleNet.
+- [x] Mantener los originales en los adjuntos locales del chat y en las
+      copias ZIP. Eliminar sus archivos al borrar la conversación.
+- [x] Comprobar en OpenRouter con una captura ficticia que el modelo obtiene
+      el código visual en una llamada de herramienta y en streaming.
+- [x] Verificar compositor, turno mixto, aislamiento, restauración y borrado
+      con 124 pruebas del chat. Typecheck, build y `git diff --check` correctos.
+      El lint global detectó formato pendiente en 741 archivos ajenos al cambio.
+- [x] Ejecutar la suite completa. Pasaron 1.875 pruebas en 250 archivos, con
+      dos pruebas omitidas.
+
+## Informes y relación de informes/conceptos — 2026-11-30
+
+- [x] Añadir ambas vistas después de Usuarios de aplicación en Acciones →
+      Vistas. Limitar el catálogo, el buscador, la actividad reciente y las
+      rutas directas a sesiones DEBUG.
+- [x] Buscar informes ficticios de varias sociedades y empresas. Editar la
+      ficha de un informe y validar el nombre y la vigencia al guardar.
+- [x] Editar conceptos, validar el orden y la relación entre grupo y subgrupo,
+      y heredar los elementos que faltan con confirmación antes de guardar.
+- [x] Conservar los cambios guardados al volver al listado. Confirmar el
+      descarte del borrador al cambiar de informe. Restaurar los ejemplos
+      al salir, recargar, cambiar de vista o de empresa.
+- [x] Verificar en Chromium con DEBUG el acceso, la navegación, la búsqueda,
+      los IDs repetidos, el teclado y el foco, la validación, el descarte, el
+      guardado, la herencia y el reinicio al salir y recargar. Revisar temas
+      claro y oscuro a 320, 390, 768, 1024 y 1440 px. Las pruebas automatizadas
+      cubren el bloqueo de las rutas para Meta4 y el cambio de empresa.
+- [x] Pasaron `npm run typecheck`, `npm run build` y `git diff --check`.
+      `npm test` aprobó 1.868 pruebas y omitió dos en 248 archivos.
+      Los 19 archivos TypeScript del cambio pasan lint y el formato en Git.
+      El lint global conserva los nueve avisos y los 748 archivos con formato
+      pendiente. `git status --short` muestra los cambios de las vistas,
+      sus pruebas y spec.
+
+## Comprobaciones de las tres vistas de PeopleNet — 2026-11-30
+
+- [x] `npx tsc --noEmit` y `npm run build` pasan. `oxfmt --check` da por correctos
+      los 27 archivos tocados y `oxlint` no añade avisos: los que quedan son de
+      archivos ajenos a esta tarea. `npm run lint` sigue fallando en global por
+      el formato pendiente del resto del repositorio. `git diff --check` limpio.
+- [x] `npm test` aprueba 1.860 pruebas y omite 36. Quedan cuatro fallos en
+      `hire-path`, `readonly-audit-regression` y `readonly-audit-runner`: son
+      inestables por tiempo bajo la suite completa —tres agotan justo los 5 s de
+      su límite y el conjunto que falla cambia en cada pasada—, y sus 41 pruebas
+      pasan al ejecutar esos tres ficheros aislados. Ninguna toca el código de
+      estas vistas.
+- [x] El catálogo de `ID_USER_TYPE` y los enumerados de acceso quedaron
+      resueltos el 2026-12-01 (ver la entrada de arriba). Falta el recorrido en
+      la VM con una cuenta Meta4 autorizada.
+
+## Usuarios de aplicación desde PeopleNet — 2026-11-30
+
+- [x] Abrir la cuenta real en consulta con los 21 campos de la ficha, el alias
+      con su dominio y los indicadores de contraseña y acceso, sin leer nunca
+      la contraseña.
+- [x] Distinguir «Sin alias» de una lectura de alias pendiente y mostrar el
+      código de los indicadores enumerados en lugar de afirmar su equivalencia.
+- [x] Conservar la maqueta editable en la sesión DEBUG.
+- [x] Pasaron `npm run typecheck` y las pruebas de la vista, incluida la que
+      comprueba que la ficha real no tiene Guardar ni casillas. `oxlint` y
+      `oxfmt` pasan sobre los archivos tocados.
+- [x] Resueltos el catálogo de `ID_USER_TYPE` y el tipo de los enumerados
+      `SSOWEB_TYPE`, `ID_VERIFICATION_METHOD` y `LOGON_TYPES_FORBIDDEN` leyendo
+      el diccionario Meta4 el 2026-12-01. Falta probar la vista con una cuenta
+      Meta4 autorizada.
+
+## Mantenimiento de usuarios desde PeopleNet — 2026-11-30
+
+- [x] Listar las cuentas de las personas de la sociedad activa y abrir su ficha
+      de consulta con bloqueo, nombre, vigencia, sociedad por defecto,
+      comentarios y perfiles con sus accesos por sociedad y sus fechas.
+- [x] Agrupar los perfiles por su categoría de Meta4 y marcar el perfil por
+      defecto, sin cablear identificadores de SSE o SSM.
+- [x] Declarar pendiente el comentario por perfil y conservar la maqueta
+      editable en la sesión DEBUG.
+- [x] Pasaron `npm run typecheck` y las pruebas de la vista: la ficha real no
+      renderiza ningún control de guardado ni casilla, el listado ofrece
+      reintentar y la prueba previa de cambio de empresa en DEBUG sigue pasando.
+      `oxlint` y `oxfmt` pasan sobre los archivos tocados.
+- [ ] Probar en la VM con una cuenta Meta4 autorizada: fichas con y sin
+      perfiles, vigencias abiertas y cerradas, y rechazo de una cuenta de otra
+      sociedad. Falta la cuenta para hacerlo.
+
+## Impersonarse con personas de PeopleNet — 2026-11-30
+
+- [x] Buscar personas de la sociedad activa por nombre o matrícula con el lector
+      de Inicio, acotando a 25 resultados, y revalidar la persona en servidor al
+      ejecutar y al reactivarla desde la lista.
+- [x] Conservar los marcadores reales durante la visita en el proveedor de
+      simulación y el guardado en SQLite solo para la sesión DEBUG.
+- [x] Añadir `src/lib/meta4/app-users` como base de las tres vistas: solo
+      `SELECT` parametrizados, pertenencia por ficha en `M4ORO_EMPLEADOS` y
+      ninguna lectura de contraseña.
+- [x] Pasaron `npm run typecheck` y las 22 pruebas nuevas del lector y de la
+      pantalla, además de las que ya existían de impersonación y del registro.
+      `oxlint` y `oxfmt` pasan sobre los archivos tocados.
+- [ ] Probar en la VM con una cuenta Meta4 autorizada: búsqueda, ejecución,
+      regreso al operador desde el chat, recarga, cambio de empresa y rechazo de
+      una matrícula de otra sociedad. Falta la cuenta para hacerlo.
+
+## Usuarios de aplicación — 2026-11-30
+
+- [x] Abrir la demo en Acciones → Vistas, después de Mantenimiento de
+      usuarios. Buscar por nombre, ID de persona o ID de usuario y abrir la ficha.
+- [x] Editar datos de usuario, alias y dominio, caducidad y opciones de
+      acceso ficticias. Validar fechas e intervalos numéricos al guardar.
+- [x] Conservar cada ficha guardada durante la visita, confirmar el descarte
+      al cambiar de persona y restaurar los ejemplos al salir, recargar o
+      cambiar de empresa.
+- [x] Comprobar en el navegador integrado con sesión DEBUG la navegación,
+      la búsqueda, el teclado, el alias, la validación, el guardado y el
+      descarte. Verificar el reinicio al salir y recargar y la disposición en
+      temas claro y oscuro a 320, 390, 768, 1024 y 1440 px.
+- [x] Pasaron `npm run typecheck`, `npm run build` y `git diff --check`.
+      `npm test` aprobó 1.859 pruebas y omitió dos. La prueba de pantalla
+      confirma el reinicio al cambiar de empresa y volver a la anterior.
+      Las comprobaciones de código y formato de la vista pasan. El lint
+      global sigue señalando los 748 archivos con formato pendiente.
+      `git status --short` muestra los cambios de la vista, sus pruebas y spec.
+
+## Mantenimiento de usuarios — 2026-11-30
+
+- [x] Abrir la vista desde Acciones → Vistas. Buscar usuarios de ejemplo
+      por nombre, ID de persona o ID de usuario y abrir su ficha.
+- [x] Editar bloqueo, nombre de aplicación, vigencia, sociedad por defecto
+      y perfiles SSE/SSM y de RRHH. Gestionar comentarios, perfil por defecto
+      y fechas de acceso por sociedad desde la ficha.
+- [x] Validar rangos y solapamientos. Mantener los cambios guardados
+      durante la visita y reiniciar la demo al salir, recargar o cambiar
+      de empresa.
+- [x] Verificar en Chrome el guardado, el descarte, las fechas, el teclado,
+      la recarga y la salida de la vista. Revisar los temas claro y oscuro
+      y la disposición en escritorio y a 320, 360 y 768 px.
+- [x] Comprobar con una prueba de la pantalla que cambiar de empresa
+      reinicia el listado y la ficha incluso al regresar a la anterior.
+- [x] Pasaron `npm run typecheck`, `npm run build` y `git diff --check`.
+      `npm test` aprobó 1.848 pruebas y omitió dos. Los archivos nuevos
+      pasan el chequeo de formato. El lint global sigue fallando por
+      formato pendiente en 748 archivos.
+
+## Vistas e Impersonarse — 2026-11-30
+
+- [x] Añadir Vistas después de Procesos en Acciones y abrir Impersonarse
+      desde el filtro y la búsqueda.
+- [x] Elegir personas ficticias y ejecutar con guardado opcional. La lista
+      se conserva en SQLite por cuenta y empresa activa y permite reactivar
+      o eliminar personas.
+- [x] Mostrar la simulación en la cabecera y permitir volver desde otra
+      pantalla. Al recargar se recupera la lista y termina la simulación.
+- [x] Verificar el flujo en Chrome con sesión de desarrollo, teclado y
+      anchos de 320 y 360 px, incluido el regreso desde el chat.
+- [x] Comprobar en Chrome el marcador con teclado, la ejecución temporal de
+      una persona nueva o ya guardada, el cierre sin ejecutar y el reintento
+      tras un fallo de guardado.
+- [x] Pasaron `npm run typecheck`, `npm run build` y `git diff --check`.
+      `npm test` aprobó 1.841 pruebas y omitió dos. `npm run lint` sigue
+      señalando formato pendiente en 748 archivos.
+
 ## Sincronización de ramas — 2026-11-30
 
 - [x] Confirmar que `main` y `davidev` son ancestros de `salvadev` y que el
@@ -36,10 +432,28 @@
 - [ ] Contrastar en PRE con una persona a la que Meta4 ya le cambió el puesto:
       los tramos del plan deben coincidir con los reales de
       `M4SCO_H_HR_JOB` y `M4SSP_H_CATEGORIA`.
-- [ ] Traducir `SRCO_PM_PAYROLL_LOCK` (`SCO_GET_LOCKED_DATE` y los parámetros
-      `SCO_PARAM_LOCKED_PAYS` / `SCO_PARAM_CLOSED_PAYS`); hoy solo se avisa.
-- [ ] Decidir si se aprueba la escritura. Haría falta `UPDATE` para cerrar
-      tramos y rol, y permisos nuevos para `PEOPLENET_DB_WRITE_*`.
+- [x] Resolver el bloqueo de nómina: se lee su parámetro de aplicación
+      (`CONFIGURATION / SCO_PAYROLL / SCO_MNG_LOCKED_PAYS`), que sin fila vale
+      `0` y deja el control inactivo —así está hoy—, y solo se avisa cuando
+      está activado.
+- [ ] Traducir `SCO_GET_LOCKED_DATE` y sus tres lecturas de pagas si alguna vez
+      se activa ese parámetro.
+- [x] Ensayo en PeopleNet aprobado el 2026-11-30: ejecuta los `INSERT` y
+      `UPDATE` del plan en una transacción y la deshace siempre. Contrastado en
+      PRE con una persona de CYC: 20 operaciones, 0 rechazadas, y tras el
+      `ROLLBACK` la persona y la auditoría quedan igual.
+- [x] Grabación aprobada el 2026-11-30 y probada en PRE con una persona de CYC:
+      20 operaciones, 0 rechazadas, rol anterior cerrado el día antes, rol nuevo
+      con el puesto y la categoría nuevos y auditoría `I`/`U` en una sola
+      ejecución. Detrás de `META4_JOB_CHANGE_MODE=directo` (por defecto
+      `ensayo`) y de una confirmación expresa en la pantalla.
+- [x] Comprobar la máscara del rol (`M4RDC_SEC_LOBJ`) antes de escribir, como
+      el alta.
+- [ ] Abrir en la aplicación Meta4 la persona cambiada por powermeta4 y
+      contrastarla con una cambiada por PeopleNet; ver si hace falta refrescar
+      la caché de los Meta4Object.
+- [ ] Revisar si Meta4 recalcula algo tras el cambio (nómina, acumulados) que
+      powermeta4 no esté tocando.
 
 ## Chat: una sola decisión para manuales y acciones — 2026-11-27
 

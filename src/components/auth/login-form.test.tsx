@@ -1,8 +1,12 @@
 /** @vitest-environment jsdom */
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render as renderView, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ToastProvider } from "@/components/system/toast";
+
+const render = (ui: Parameters<typeof renderView>[0]) => renderView(ui, { wrapper: ToastProvider });
 
 const mocks = vi.hoisted(() => ({
   loginAction: vi.fn(),
@@ -81,7 +85,7 @@ describe("login form", () => {
     expect(mocks.debugLoginAction).not.toHaveBeenCalled();
   });
 
-  it("shows a role=alert when loginAction returns an error", async () => {
+  it("shows a toast when loginAction returns an error", async () => {
     const user = userEvent.setup();
     mocks.loginAction.mockResolvedValue({ error: "Credenciales no válidas" });
     render(<LoginForm debugAuthEnabled={false} />);
@@ -90,8 +94,8 @@ describe("login form", () => {
 
     await user.click(screen.getByRole("button", { name: /^Entrar$/ }));
 
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe("Credenciales no válidas");
+    expect(await screen.findByText("Credenciales no válidas")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cerrar aviso" })).toBeTruthy();
     expect(mocks.debugLoginAction).not.toHaveBeenCalled();
   });
 });

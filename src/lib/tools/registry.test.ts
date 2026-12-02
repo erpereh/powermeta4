@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ERP_TOOL_MODULES,
   SIDEBAR_TOOL_ITEMS,
   STANDALONE_TOOLS,
   TOOL_ICONS,
@@ -12,15 +13,16 @@ import {
 } from "@/lib/tools/registry";
 
 describe("tool registry", () => {
-  it("contains five modules with their actions, plus the implemented reports", () => {
+  it("orders the six modules, with Vistas after Procesos", () => {
     expect(TOOL_MODULES.map((module) => module.id)).toEqual([
       "users",
       "companies",
       "payroll",
       "reports",
       "processes",
+      "views",
     ]);
-    expect(TOOL_MODULES.map((module) => module.tools.length)).toEqual([5, 4, 4, 9, 4]);
+    expect(TOOL_MODULES.map((module) => module.tools.length)).toEqual([5, 4, 4, 9, 4, 5]);
   });
 
   it("keeps action IDs, prompts and icons configured", () => {
@@ -56,6 +58,11 @@ describe("tool registry", () => {
       "Quiero consultar el estado de un proceso",
       "Quiero revisar los errores de un proceso",
       "Quiero ver los procesos recientes",
+      "Quiero abrir la vista Impersonarse",
+      "Quiero abrir Mantenimiento de usuarios",
+      "Quiero abrir Usuarios de aplicación",
+      "Quiero abrir la vista Informes",
+      "Quiero abrir Relación de informes/conceptos",
     ]);
   });
 
@@ -167,6 +174,7 @@ describe("tool registry", () => {
       "Nóminas",
       "Informes",
       "Procesos",
+      "Vistas",
     ]);
     expect(SIDEBAR_TOOL_ITEMS.map((item) => item.name)).toEqual([
       "Cuadre de nómina",
@@ -196,7 +204,7 @@ describe("tool registry", () => {
     expect(registro && TOOL_ICONS[registro.icon]).toBeTruthy();
     expect(registro && isStandaloneTool(registro)).toBe(true);
     expect(registro && isToolRouteNavigable(registro)).toBe(true);
-    expect(TOOL_MODULES).toHaveLength(5);
+    expect(TOOL_MODULES).toHaveLength(6);
     expect(TOOL_REGISTRY.every((tool) => tool.id !== "registro-retributivo")).toBe(true);
     expect(isToolRouteNavigable(TOOL_REGISTRY.find((tool) => tool.id === "users.create")!)).toBe(
       true,
@@ -206,10 +214,72 @@ describe("tool registry", () => {
     );
   });
 
+  it("finds the local impersonation view from Acciones and keeps ERP recommendations scoped", () => {
+    const { tools } = searchTools("suplantación");
+    expect(tools).toMatchObject([
+      {
+        id: "views.impersonate",
+        route: "/tools/views/impersonarse",
+        name: "Impersonarse",
+        implemented: true,
+      },
+    ]);
+    expect(ERP_TOOL_MODULES.map(({ id }) => id)).not.toContain("views");
+  });
+
+  it("finds the maintenance view and opens its private route from Acciones", () => {
+    const { tools } = searchTools("mantenimiento de usuarios");
+    expect(tools).toMatchObject([
+      {
+        id: "views.user-maintenance",
+        moduleId: "views",
+        route: "/tools/views/mantenimiento-usuarios",
+        name: "Mantenimiento de usuarios",
+        implemented: true,
+      },
+    ]);
+    expect(tools.every(isToolRouteNavigable)).toBe(true);
+  });
+
   it("does not include standalone tools in Acciones search", () => {
     expect(searchTools("registro").tools).toEqual([]);
     expect(searchTools("registro").modules).toEqual([]);
     expect(searchTools("retributivo").tools).toEqual([]);
     expect(searchTools("usuario").tools.some((tool) => tool.moduleId === "users")).toBe(true);
+  });
+
+  it("finds application users in Vistas immediately after maintenance", () => {
+    const { tools } = searchTools("usuarios de aplicacion");
+    const localViews = tools.filter(({ moduleId }) => moduleId === "views");
+    expect(localViews.map(({ id }) => id)).toEqual([
+      "views.user-maintenance",
+      "views.application-users",
+    ]);
+    expect(localViews[1]).toMatchObject({
+      name: "Usuarios de aplicación",
+      route: "/tools/views/usuarios-de-aplicacion",
+      implemented: true,
+    });
+    expect(localViews.every(isToolRouteNavigable)).toBe(true);
+  });
+
+  it("shows report views after the existing Vistas only in DEBUG", () => {
+    expect(searchTools("vistas").tools.map(({ id }) => id)).toEqual([
+      "views.impersonate",
+      "views.user-maintenance",
+      "views.application-users",
+    ]);
+    expect(searchTools("vistas", true).tools.slice(-2)).toMatchObject([
+      { name: "Informes", route: "/tools/views/informes", debugOnly: true },
+      {
+        name: "Relación de informes/conceptos",
+        route: "/tools/views/relacion-informes-conceptos",
+        debugOnly: true,
+      },
+    ]);
+    expect(searchTools("heredar conceptos").tools).toEqual([]);
+    expect(searchTools("heredar conceptos", true).tools.map(({ id }) => id)).toEqual([
+      "views.report-concepts",
+    ]);
   });
 });

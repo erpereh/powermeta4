@@ -53,7 +53,11 @@ const topologicalMessages = (messages: readonly Message[]): Message[] => {
   return ordered;
 };
 
-export const toExportedMessageRepository = (chat: Chat): ExportedMessageRepository => {
+export const toExportedMessageRepository = (
+  chat: Chat,
+  companyId?: string,
+  pendingImage?: (id: string) => File | undefined,
+): ExportedMessageRepository => {
   const ordered = topologicalMessages(chat.messages);
   const exportedIds = new Set(ordered.map((message) => message.id));
   const visible = visibleMessages({ ...chat, messages: ordered });
@@ -67,7 +71,10 @@ export const toExportedMessageRepository = (chat: Chat): ExportedMessageReposito
   return {
     headId,
     messages: ordered.map((message) => ({
-      message: toThreadMessage(message),
+      message: toThreadMessage(
+        message,
+        companyId ? { companyId, conversationId: chat.id, pendingImage } : undefined,
+      ),
       parentId: message.parentMessageId ?? null,
     })),
   };

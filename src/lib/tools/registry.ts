@@ -13,6 +13,7 @@ import {
   FileSpreadsheet,
   History,
   Landmark,
+  PanelsTopLeft,
   Play,
   ReceiptText,
   Scale,
@@ -28,7 +29,7 @@ import {
 
 import type { ToolVisit } from "@/types/workspace";
 
-export type ToolModuleId = "users" | "companies" | "payroll" | "reports" | "processes";
+export type ToolModuleId = "users" | "companies" | "payroll" | "reports" | "processes" | "views";
 
 export type ToolIconName =
   | "users"
@@ -61,6 +62,8 @@ export type ToolIconName =
   | "process-status"
   | "process-errors"
   | "process-history"
+  | "views"
+  | "impersonation"
   | "registro-retributivo"
   | "cuadre-nomina"
   | "desglose-retributivo";
@@ -76,6 +79,7 @@ export type ToolDefinition = {
   aiPrompt: string;
   implemented: boolean;
   permissions: readonly string[];
+  debugOnly?: true;
 };
 
 export type ToolModuleDefinition = {
@@ -85,6 +89,7 @@ export type ToolModuleDefinition = {
   route: string;
   icon: ToolIconName;
   tools: readonly ToolDefinition[];
+  local?: true;
 };
 
 export type StandaloneToolDefinition = {
@@ -138,6 +143,8 @@ export const TOOL_ICONS: Record<ToolIconName, LucideIcon> = {
   "process-status": ChartNoAxesCombined,
   "process-errors": CircleAlert,
   "process-history": History,
+  views: PanelsTopLeft,
+  impersonation: UserRoundCog,
   "registro-retributivo": TableProperties,
   "cuadre-nomina": FileSpreadsheet,
   "desglose-retributivo": FileChartColumn,
@@ -526,6 +533,75 @@ export const TOOL_MODULES = [
       }),
     ],
   },
+  {
+    id: "views",
+    name: "Vistas",
+    description: "Vistas de powermeta4.",
+    route: "/tools/views",
+    icon: "views",
+    local: true,
+    tools: [
+      tool({
+        id: "views.impersonate",
+        moduleId: "views",
+        name: "Impersonarse",
+        description:
+          "Simula una persona de la sociedad activa sin cambiar tu sesión ni tus permisos.",
+        route: "/tools/views/impersonarse",
+        icon: "impersonation",
+        keywords: ["impersonar", "impersonación", "suplantar", "suplantación"],
+        aiPrompt: "Quiero abrir la vista Impersonarse",
+        implemented: true,
+      }),
+      tool({
+        id: "views.user-maintenance",
+        moduleId: "views",
+        name: "Mantenimiento de usuarios",
+        description: "Consulta la cuenta, sus perfiles y sus accesos por sociedad en PeopleNet.",
+        route: "/tools/views/mantenimiento-usuarios",
+        icon: "user-settings",
+        keywords: ["mantenimiento", "usuarios de aplicación", "perfiles", "accesos", "SSE", "SSM"],
+        aiPrompt: "Quiero abrir Mantenimiento de usuarios",
+        implemented: true,
+      }),
+      tool({
+        id: "views.application-users",
+        moduleId: "views",
+        name: "Usuarios de aplicación",
+        description:
+          "Consulta la cuenta de aplicación, su alias y sus opciones de acceso en PeopleNet.",
+        route: "/tools/views/usuarios-de-aplicacion",
+        icon: "user-settings",
+        keywords: ["cuentas", "alias", "dominio", "caducidad", "autenticación"],
+        aiPrompt: "Quiero abrir Usuarios de aplicación",
+        implemented: true,
+      }),
+      tool({
+        id: "views.report-catalog",
+        moduleId: "views",
+        name: "Informes",
+        description: "Consulta y edita el catálogo de informes de ejemplo.",
+        route: "/tools/views/informes",
+        icon: "reports",
+        keywords: ["catálogo", "plantillas", "vigencia"],
+        aiPrompt: "Quiero abrir la vista Informes",
+        implemented: true,
+        debugOnly: true,
+      }),
+      tool({
+        id: "views.report-concepts",
+        moduleId: "views",
+        name: "Relación de informes/conceptos",
+        description: "Edita y hereda las asociaciones de conceptos de ejemplo.",
+        route: "/tools/views/relacion-informes-conceptos",
+        icon: "report-search",
+        keywords: ["conceptos", "asociación", "heredar", "grupos", "P/R"],
+        aiPrompt: "Quiero abrir Relación de informes/conceptos",
+        implemented: true,
+        debugOnly: true,
+      }),
+    ],
+  },
 ] as const satisfies readonly ToolModuleDefinition[];
 
 export const STANDALONE_TOOLS = [
@@ -569,6 +645,9 @@ export const SIDEBAR_TOOL_ITEMS: readonly SidebarToolItem[] = STANDALONE_TOOLS.m
 }));
 
 export const TOOL_REGISTRY = TOOL_MODULES.flatMap((module) => module.tools);
+export const ERP_TOOL_MODULES = TOOL_MODULES.filter(
+  (module: ToolModuleDefinition) => !module.local,
+);
 
 const normalize = (value: string) =>
   value
@@ -587,15 +666,19 @@ export const getTool = (toolId: string) => TOOL_REGISTRY.find((tool) => tool.id 
 export const getStandaloneTool = (toolId: string) =>
   STANDALONE_TOOLS.find((tool) => tool.id === toolId);
 
-export const getToolModule = (moduleId: ToolModuleId) =>
+export const getToolModule = (moduleId: string) =>
   TOOL_MODULES.find((module) => module.id === moduleId);
 
 export const getModuleTools = (moduleId: ToolModuleId) => getToolModule(moduleId)?.tools ?? [];
 
-export const searchTools = (query: string) => {
+export const isToolVisible = (tool: ToolDefinition, debugSession: boolean) =>
+  !tool.debugOnly || debugSession;
+
+export const searchTools = (query: string, debugSession = false) => {
+  const visibleTools = TOOL_REGISTRY.filter((tool) => isToolVisible(tool, debugSession));
   const normalizedQuery = normalize(query.trim());
   if (!normalizedQuery) {
-    return { modules: TOOL_MODULES, tools: TOOL_REGISTRY };
+    return { modules: TOOL_MODULES, tools: visibleTools };
   }
 
   const terms = normalizedQuery.split(/\s+/).filter(Boolean);
@@ -604,7 +687,7 @@ export const searchTools = (query: string) => {
     return terms.every((term) => searchableText.includes(term));
   };
 
-  const tools = TOOL_REGISTRY.filter((tool) => {
+  const tools = visibleTools.filter((tool) => {
     const module = getToolModule(tool.moduleId);
     const moduleName = module?.name ?? "";
     return matches([tool.name, tool.description, moduleName, ...tool.keywords]);

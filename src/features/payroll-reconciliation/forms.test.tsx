@@ -1,11 +1,15 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render as renderView, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PayrollReportRun } from "@/types/payroll-report";
 import { ParametersForm, SelectionForm } from "./forms";
 import { DEFAULT_PARAMETERS } from "@/lib/payroll-reconciliation/types";
 import { previousCandidate, reportRunLabel, runKey } from "./selection";
+
+import { ToastProvider } from "@/components/system/toast";
+
+const render = (ui: Parameters<typeof renderView>[0]) => renderView(ui, { wrapper: ToastProvider });
 
 const run = (overrides: Partial<PayrollReportRun> = {}): PayrollReportRun => ({
   reportId: "01_C",
@@ -272,7 +276,7 @@ describe("real payroll execution selection", () => {
         onSubmit={vi.fn()}
       />,
     );
-    expect(screen.getByRole("alert").textContent).toBe("Conexión no disponible");
+    expect(screen.getByText("Conexión no disponible")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Abrir Resultados de nómina" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Reintentar catálogo" }));
     expect(retry).toHaveBeenCalledOnce();

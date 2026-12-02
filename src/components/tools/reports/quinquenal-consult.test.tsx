@@ -2,6 +2,7 @@
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/components/system/toast";
 
 import { sampleQuinquenalRow } from "@/lib/quinquenal/quinquenal.fixture";
 
@@ -136,7 +137,7 @@ describe("QuinquenalConsult", () => {
       ok: false,
       message: "La consulta quinquenal no está disponible en esta sociedad.",
     });
-    render(<QuinquenalConsult />);
+    render(<QuinquenalConsult />, { wrapper: ToastProvider });
 
     fireEvent.click(screen.getByRole("button", { name: "Consultar" }));
 

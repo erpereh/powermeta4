@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render as renderView, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TableProps } from "@/components/system/table";
@@ -10,6 +10,10 @@ import { DEFAULT_PARAMETERS, type Dossier } from "@/lib/payroll-reconciliation/t
 import { mutationSchema } from "@/lib/payroll-reconciliation/validation";
 import { findingReason } from "@/lib/payroll-reconciliation/presentation";
 const tableRenders = vi.hoisted(() => ({ count: 0 }));
+
+import { ToastProvider } from "@/components/system/toast";
+
+const render = (ui: Parameters<typeof renderView>[0]) => renderView(ui, { wrapper: ToastProvider });
 
 vi.mock("@/stores/use-workspace-store", () => ({
   useWorkspaceStore: <T,>(selector: (state: { activeCompanyId: string; auth: null }) => T) =>
@@ -389,7 +393,7 @@ describe("saved reconciliation review editing", () => {
     await openReviewList(user);
     failure = 409;
     await user.click(reviewPanel().getByRole("button", { name: /^Borrar revisión de/ }));
-    expect((await screen.findByRole("alert")).textContent).toContain("Vuelve a cargar");
+    expect(await screen.findByText(/Vuelve a cargar/)).toBeTruthy();
     expect(saved.annotations).toHaveLength(1);
     failure = undefined;
     await user.click(screen.getByRole("button", { name: "Volver a cargar" }));
@@ -441,14 +445,13 @@ describe("saved reconciliation review editing", () => {
       await user.type(comment, "Borrador conservado");
       failure = status;
       await user.click(reviewEditor().getByRole("button", { name: "Guardar revisión" }));
-      const alert = await reviewEditor().findByRole("alert");
-      expect(alert.textContent).toContain("El expediente ha cambiado");
+      const alert = await screen.findByText(/El expediente ha cambiado/);
       if (status === 409) expect(alert.textContent).toContain("Vuelve a cargar");
       expect(reviewEditor().getByDisplayValue("Borrador conservado")).toBeTruthy();
       saved.revision = 6;
       failure = undefined;
       await user.click(reviewEditor().getByRole("button", { name: "Volver a cargar expediente" }));
-      await waitFor(() => expect(reviewEditor().queryByRole("alert")).toBeNull());
+      await waitFor(() => expect(screen.queryByText(/El expediente ha cambiado/)).toBeNull());
       expect(reviewEditor().getByDisplayValue("Borrador conservado")).toBeTruthy();
       await user.click(reviewEditor().getByRole("button", { name: "Guardar revisión" }));
       await waitFor(() => expect(patches).toHaveBeenCalledTimes(2));

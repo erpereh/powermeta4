@@ -20,12 +20,12 @@ const STATUS_ICON = {
 } as const;
 
 const STATUS_CLASS: Record<CalloutStatus, string> = {
-  info: "border-border bg-muted/40 [&_[data-callout-icon]]:text-muted-foreground",
-  success: "border-border bg-selected/60 [&_[data-callout-icon]]:text-primary",
-  error: "border-destructive/30 bg-destructive/5 [&_[data-callout-icon]]:text-destructive",
+  info: "[&_[data-callout-icon]]:text-muted-foreground",
+  success: "[&_[data-callout-icon]]:text-primary",
+  error: "[&_[data-callout-icon]]:text-destructive",
 };
 
-/** Aviso en línea de producto (sustituye a Alert). Los errores se anuncian con role=alert. */
+/** Texto contextual asociado al contenido de la pantalla. */
 export function Callout({
   status = "info",
   title,
@@ -39,11 +39,7 @@ export function Callout({
   return (
     <div
       role={status === "error" ? "alert" : "status"}
-      className={cn(
-        "flex min-w-0 items-start gap-3 rounded-xl border px-4 py-3 text-sm",
-        STATUS_CLASS[status],
-        className,
-      )}
+      className={cn("flex min-w-0 items-start gap-2 text-sm", STATUS_CLASS[status], className)}
       {...rest}
     >
       <Icon data-callout-icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />

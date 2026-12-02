@@ -1,6 +1,6 @@
 import { getCurrentAuthContext } from "@/lib/auth/session";
 import { ChatAttachmentError } from "@/lib/chat/attachment-extraction";
-import { MAX_FILE_BYTES, attachmentSchema } from "@/lib/chat/chat-data";
+import { MAX_FILE_BYTES, attachmentSchema, isChatImage } from "@/lib/chat/chat-data";
 import { discardChatDraft, stageChatAttachment } from "@/lib/chat/attachment-service";
 import { downloadChatFile } from "@/lib/chat/download-response";
 import { resolveManagedFile } from "@/lib/chat/file-storage";
@@ -26,7 +26,12 @@ async function getScope(request: Request) {
   const company = snapshot.companies.find(({ id }) => id === companyId);
   if (!company || snapshot.activeCompanyId !== company.id)
     return error("La empresa del archivo ya no está activa.", 403);
-  return { companyId: company.id, conversationId, id: query.get("id") };
+  return {
+    companyId: company.id,
+    conversationId,
+    id: query.get("id"),
+    preview: query.get("preview") === "1",
+  };
 }
 
 async function readUpload(request: Request): Promise<File> {
@@ -102,6 +107,7 @@ export async function GET(request: Request): Promise<Response> {
       await resolveManagedFile(record.relativePath, "chat"),
       record.fileName,
       record.mimeType,
+      scope.preview && isChatImage(record.mimeType),
     );
   } catch {
     return error("El archivo no está disponible.", 404);

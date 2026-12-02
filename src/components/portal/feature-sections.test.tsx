@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockPortalLayout } from "@/test/portal-layout";
+import { ToastProvider } from "@/components/system/toast";
 import { consult } from "@/lib/portal/registry/helpers";
 import { ConsultContent } from "./feature-sections";
 const section = consult(
@@ -43,6 +44,7 @@ describe("apartados de consultas", () => {
         consult={spec}
         result={{ status: "ok", society: "CYC", data: { rows: [] } }}
       />,
+      { wrapper: ToastProvider },
     );
     expect(screen.getByText("No hay registros para este apartado.")).toBeTruthy();
     view.rerender(

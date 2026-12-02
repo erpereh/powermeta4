@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { END_OF_TIME } from "./fields";
+import { PAYROLL_LOCK_UNMANAGED } from "./payroll-lock";
 import { planJobChange, previousDay, sliceAt, type JobChangePlanInput } from "./plan";
 import type { JobChangeRequest, JobChangeSituation } from "./types";
 
@@ -103,6 +104,7 @@ const input = (overrides: Partial<JobChangePlanInput> = {}): JobChangePlanInput 
   request: request(),
   derived: { categoryGroup: "03", targetName: "Analista senior" },
   auditTables: { M4SCO_HR_ROLE: "AUC_HR_ROLE", M4SCO_H_HR_JOB: "AUC_H_HR_JOB" },
+  payrollLock: PAYROLL_LOCK_UNMANAGED,
   ...overrides,
 });
 
@@ -178,10 +180,79 @@ describe("planJobChange", () => {
   it("el puesto arrastra la agrupación de categoría y no la equivalencia vacía", () => {
     const plan = planJobChange(input({ request: request({ cutDate: "2024-01-01" }) }));
     const group = rows(plan, "M4CSP_H_HR_JOB_AGRUPA_CAT");
-    expect(group.map((operation) => operation.kind)).toEqual(["close", "insert"]);
+    // El tramo empieza en la fecha de corte y su clave cambia: se sustituye.
+    expect(group.map((operation) => operation.kind)).toEqual(["delete", "insert"]);
     expect(columnOf(group[1], "ID_JOB_AGRUPACION_CATEGORIA")).toBe("03");
     expect(columnOf(group[1], "ID_JOB_CODE")).toBe("RDCS");
     expect(rows(plan, "M4CSP_H_EQUIV_CAT_JOB_CYC")).toHaveLength(0);
+  });
+
+  it("con dos tramos en la misma fecha, actualiza el de la clave nueva y borra el otro", () => {
+    // La agrupación de categoría lleva el puesto en la clave, así que puede
+    // tener varias filas con la misma fecha de inicio.
+    const plan = planJobChange(
+      input({
+        situation: situation({
+          fields: situation().fields.map((field) =>
+            field.field === "categoryGroup"
+              ? {
+                  ...field,
+                  slices: [
+                    // Una fila muerta con el puesto al que volvemos.
+                    {
+                      ...slice("03", "2024-01-01", "2023-12-31"),
+                      keys: { ID_JOB_CODE: "RDCS" },
+                    },
+                    { ...slice("02", "2024-01-01"), keys: { ID_JOB_CODE: "RDCI" } },
+                  ],
+                }
+              : field,
+          ),
+        }),
+        request: request({ cutDate: "2024-01-01" }),
+      }),
+    );
+    const group = rows(plan, "M4CSP_H_HR_JOB_AGRUPA_CAT");
+    expect(group.map((operation) => operation.kind)).toEqual(["delete", "update"]);
+    expect(group[0]?.source?.keys).toEqual({ ID_JOB_CODE: "RDCI" });
+    expect(group[1]?.source?.keys).toEqual({ ID_JOB_CODE: "RDCS" });
+    // La fila que se conserva recupera la vigencia correcta.
+    expect(columnOf(group[1], "DT_END")).toBe(END_OF_TIME);
+    expect(columnOf(group[1], "ID_JOB_AGRUPACION_CATEGORIA")).toBe("03");
+  });
+
+  it("nunca cierra un tramo antes de su propio inicio", () => {
+    for (const cutDate of ["2024-01-01", "2026-12-01"]) {
+      const plan = planJobChange(input({ request: request({ cutDate }) }));
+      for (const operation of plan.operations) {
+        if (operation.kind !== "close") continue;
+        expect(
+          operation.endDate >= operation.startDate,
+          `${operation.table} cerraría ${operation.startDate} el ${operation.endDate}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("con la clave cambiada y el tramo empezado antes, lo cierra y abre otro", () => {
+    const plan = planJobChange(
+      input({
+        situation: situation({
+          fields: situation().fields.map((field) =>
+            field.field === "categoryGroup"
+              ? {
+                  ...field,
+                  slices: [{ ...slice("02", "2023-01-01"), keys: { ID_JOB_CODE: "RDCI" } }],
+                }
+              : field,
+          ),
+        }),
+        request: request({ cutDate: "2024-01-01" }),
+      }),
+    );
+    const group = rows(plan, "M4CSP_H_HR_JOB_AGRUPA_CAT");
+    expect(group.map((operation) => operation.kind)).toEqual(["close", "insert"]);
+    expect(group[0]?.endDate).toBe("2023-12-31");
   });
 
   it("cambiar solo la categoría no toca el puesto", () => {
@@ -226,13 +297,13 @@ describe("planJobChange", () => {
 
   it("rechaza una fecha de corte fuera del rol y del periodo", () => {
     const early = planJobChange(input({ request: request({ cutDate: "2019-01-01" }) }));
-    expect(early.errors).toContain("La fecha de corte es anterior al inicio del rol (2024-01-01).");
+    expect(early.errors).toContain("La fecha efectiva es anterior al inicio del rol (2024-01-01).");
     expect(early.operations).toEqual([]);
   });
 
   it("rechaza una fecha de corte inválida", () => {
     const plan = planJobChange(input({ request: request({ cutDate: "01/12/2026" }) }));
-    expect(plan.errors).toEqual(["La fecha de corte no es una fecha válida."]);
+    expect(plan.errors).toEqual(["La fecha efectiva debe ser una fecha válida."]);
   });
 
   it("rechaza que no haya ningún cambio", () => {
@@ -273,13 +344,55 @@ describe("planJobChange", () => {
     expect(rows(ok, "M4SCO_H_HR_JOB")).toHaveLength(0);
   });
 
-  it("avisa de que el bloqueo de nómina no se comprueba", () => {
-    const plan = planJobChange(input());
-    expect(plan.warnings.some((warning) => warning.includes("SRCO_PM_PAYROLL_LOCK"))).toBe(true);
+  it("escribe una sola fila por tabla: ubicación y centro funcional comparten tramo", () => {
+    const plan = planJobChange(
+      input({
+        request: request({
+          cutDate: "2024-01-01",
+          values: { workLocation: "076", functionalWorkCenter: "O_CEN" },
+        }),
+      }),
+    );
+    const location = rows(plan, "M4SCO_H_HR_WLOC");
+    expect(location.map((operation) => operation.kind)).toEqual(["update"]);
+    expect(columnOf(location[0], "SCO_ID_WORK_LOC")).toBe("076");
+    expect(columnOf(location[0], "CSP_ID_WORK_FUNCTIONAL")).toBe("O_CEN");
+    expect(location[0]?.label).toBe("Ubicación y Centro de trabajo funcional");
   });
 
-  it("avisa si no se indica motivo del cambio", () => {
+  it("el rol nuevo tampoco duplica la fila de la tabla compartida", () => {
+    const plan = planJobChange(input());
+    const location = rows(plan, "M4SCO_H_HR_WLOC");
+    expect(location.map((operation) => operation.kind)).toEqual(["insert", "close"]);
+    // Copia los dos valores actuales en el rol nuevo, sin cambiarlos.
+    expect(columnOf(location[0], "SCO_ID_WORK_LOC")).toBe("724");
+    expect(columnOf(location[0], "CSP_ID_WORK_FUNCTIONAL")).toBe("01");
+  });
+
+  it("cambiar solo el centro funcional no toca la ubicación", () => {
+    const plan = planJobChange(
+      input({
+        request: request({ cutDate: "2024-01-01", values: { functionalWorkCenter: "O_CEN" } }),
+      }),
+    );
+    const location = rows(plan, "M4SCO_H_HR_WLOC");
+    expect(location).toHaveLength(1);
+    expect(columnOf(location[0], "CSP_ID_WORK_FUNCTIONAL")).toBe("O_CEN");
+    expect(columnOf(location[0], "SCO_ID_WORK_LOC")).toBe("724");
+  });
+
+  it("no avisa del bloqueo de nómina cuando Meta4 no lo controla", () => {
+    const plan = planJobChange(input());
+    expect(plan.warnings.some((warning) => warning.includes("bloqueo de nómina"))).toBe(false);
+  });
+
+  it("avisa del bloqueo de nómina solo cuando el parámetro lo activa", () => {
+    const plan = planJobChange(input({ payrollLock: { managed: true, closedPays: "3" } }));
+    expect(plan.warnings.some((warning) => warning.includes("bloqueo de nómina"))).toBe(true);
+  });
+
+  it("permite preparar el cambio sin indicar el motivo", () => {
     const plan = planJobChange(input({ request: request({ reason: "" }) }));
-    expect(plan.warnings.some((warning) => warning.includes("Sin motivo del cambio"))).toBe(true);
+    expect(plan.errors).toEqual([]);
   });
 });

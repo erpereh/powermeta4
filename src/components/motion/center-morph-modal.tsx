@@ -210,6 +210,7 @@ export function CenterMorphModalContent({
     });
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
       if (event.key === "Escape" && dismissible) {
         event.preventDefault();
         context.setOpen(false);
@@ -217,7 +218,13 @@ export function CenterMorphModalContent({
       }
 
       if (event.key !== "Tab") return;
-      const focusable = getFocusableElements(panelRef.current);
+      const active = document.activeElement;
+      const toastStack = document.querySelector<HTMLElement>("[data-toast-stack]");
+      const insideToast = active && toastStack?.contains(active);
+      const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]:not([inert])');
+      if (dialogs.length > 1 && dialogs[dialogs.length - 1] !== panelRef.current) return;
+      const panelElements = getFocusableElements(panelRef.current);
+      const focusable = [...panelElements, ...getFocusableElements(toastStack)];
       if (focusable.length === 0) {
         event.preventDefault();
         panelRef.current?.focus();
@@ -226,10 +233,20 @@ export function CenterMorphModalContent({
 
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
+      if (event.shiftKey && active === first) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      } else if (active && (insideToast || (!event.shiftKey && active === panelElements.at(-1)))) {
+        const index = focusable.findIndex((element) => element === active);
+        const target = focusable[index + (event.shiftKey ? -1 : 1)];
+        if (target) {
+          event.preventDefault();
+          target.focus();
+        }
+      } else if (active === document.body) {
         event.preventDefault();
         first.focus();
       }

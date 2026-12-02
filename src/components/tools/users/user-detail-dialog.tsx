@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { getMeta4EmployeeDetailViewAction } from "@/app/actions/meta4-employee-detail";
-import { Badge, Modal, Skeleton } from "@/components/system";
+import { Badge, Modal, Skeleton, ToastNotice } from "@/components/system";
 import type { Meta4EmployeeDetailView } from "@/types/meta4-employee-detail";
 
 const genericErrorMessage = "No se han podido cargar los datos del empleado desde Meta4.";
@@ -71,13 +71,13 @@ export function UserDetailDialog({ employeeId, open, onOpenChange }: UserDetailD
                 <Skeleton className="h-20 w-full" />
               </div>
             ) : !view?.available ? (
-              <div
-                role="alert"
-                className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-destructive"
-              >
-                <p className="text-sm font-medium">No se pudo cargar el detalle</p>
-                <p className="mt-1 text-sm">{view?.message ?? genericErrorMessage}</p>
-              </div>
+              <>
+                <ToastNotice
+                  title="No se pudo cargar el detalle"
+                  description={view?.message ?? genericErrorMessage}
+                />
+                <p className="text-sm text-muted-foreground">Detalle no disponible.</p>
+              </>
             ) : (
               <>
                 {view.sections.map((section) => (

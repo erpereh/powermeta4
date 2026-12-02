@@ -1,9 +1,10 @@
 "use client";
 
-import { BookOpen, Download, ExternalLink, FileText } from "lucide-react";
+import { BookOpen, Download, ExternalLink, FileImage, FileText } from "lucide-react";
 
 import {
   attachmentDownloadUrl,
+  isChatImageName,
   isPeopleNetSource,
   readChatSources,
   type ChatSource,
@@ -88,30 +89,30 @@ export function ChatSources({ chat, companyId }: { chat: Chat; companyId: string
             })}
             {sources
               .filter((source) => source.kind === "attachment")
-              .map((source) => (
-                <li key={source.id}>
-                  <a
-                    href={attachmentDownloadUrl(companyId, chat.id, source.id)}
-                    download={source.name}
-                    className="flex min-h-11 items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-                  >
-                    <FileText
-                      className="size-4 shrink-0 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block wrap-anywhere">{source.name}</span>
-                      <span className="block text-xs text-muted-foreground">
-                        {source.partial ? "Adjunto · Lectura parcial" : "Adjunto · Descargar"}
+              .map((source) => {
+                const Icon = isChatImageName(source.name) ? FileImage : FileText;
+                return (
+                  <li key={source.id}>
+                    <a
+                      href={attachmentDownloadUrl(companyId, chat.id, source.id)}
+                      download={source.name}
+                      className="flex min-h-11 items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                    >
+                      <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block wrap-anywhere">{source.name}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {source.partial ? "Adjunto · Lectura parcial" : "Adjunto · Descargar"}
+                        </span>
                       </span>
-                    </span>
-                    <Download
-                      className="size-3.5 shrink-0 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                  </a>
-                </li>
-              ))}
+                      <Download
+                        className="size-3.5 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                    </a>
+                  </li>
+                );
+              })}
           </ul>
         </section>
       ))}

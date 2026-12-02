@@ -2,6 +2,7 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/components/system/toast";
 
 import type { PayrollReceiptEntry, PayrollReceiptParameters } from "@/types/payroll-receipt";
 
@@ -117,10 +118,11 @@ describe("PayrollReceiptRange", () => {
           },
         ]}
       />,
+      { wrapper: ToastProvider },
     );
 
     expect(screen.queryByRole("tablist")).toBeNull();
-    expect(screen.getByText("1 paga sin recibo")).toBeTruthy();
+    expect(screen.getByText("1 paga sin recibo").closest("[data-toast-stack]")).toBeTruthy();
     expect(screen.getByText("Revisión Convenio 2025")).toBeTruthy();
   });
 });

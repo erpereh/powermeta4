@@ -1,12 +1,15 @@
 /** @vitest-environment jsdom */
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render as renderView, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { ToastProvider } from "@/components/system/toast";
 import { BreakdownForm } from "./breakdown-form";
 import type { BreakdownPreview } from "./contract";
+
+const render = (ui: Parameters<typeof renderView>[0]) => renderView(ui, { wrapper: ToastProvider });
 
 vi.mock("@/components/tools/tools-page-header", () => ({
   ToolsPageHeader: ({ actions, toolbar }: { actions: ReactNode; toolbar: ReactNode }) => (
@@ -67,10 +70,9 @@ it("muestra el fallo de carga en Historial y permite reintentar", async () => {
   await screen.findByRole("heading", { name: "Nuevo análisis" });
   expect(screen.queryByRole("alert")).toBeNull();
   await user.click(screen.getByRole("tab", { name: "Historial" }));
-  const alert = await screen.findByRole("alert");
-  expect(alert.textContent).toContain(error);
+  expect(await screen.findByText(error)).toBeTruthy();
   expect(screen.queryByText("No hay análisis guardados todavía")).toBeNull();
-  await user.click(within(alert).getByRole("button", { name: "Reintentar" }));
+  await user.click(screen.getByRole("button", { name: "Reintentar" }));
   expect(await screen.findByText("No hay análisis guardados todavía")).toBeTruthy();
   expect(screen.queryByRole("alert")).toBeNull();
 });
@@ -87,7 +89,7 @@ it("conserva los Excel seleccionados si falla el guardado", async () => {
 
   await user.upload(await screen.findByLabelText("Excel de PeopleNet"), files);
   await user.click(screen.getByRole("button", { name: "Analizar" }));
-  expect((await screen.findByRole("alert")).textContent).toBe(error);
+  expect(await screen.findByText(error)).toBeTruthy();
   expect(screen.getByRole("status").textContent).toBe("5 de 5 archivos seleccionados");
   expect(screen.getByRole("button", { name: "Reintentar" })).toBeTruthy();
 });
@@ -161,10 +163,10 @@ it("hace visible un error de validación del servidor y permite corregir la sele
   fireEvent.drop(dropzone, {
     dataTransfer: { files: [...files, new File(["otro"], "sexto.xlsx")] },
   });
-  expect(screen.getByRole("alert").textContent).toBe("Selecciona solo cinco archivos Excel.");
+  expect(await screen.findByText("Selecciona solo cinco archivos Excel.")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Quitar sexto.xlsx" }));
   await user.click(screen.getByRole("button", { name: "Analizar" }));
-  expect((await screen.findByRole("alert")).textContent).toBe("La agrupación está repetida.");
+  expect(await screen.findByText("La agrupación está repetida.")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Quitar entrada-0.xlsx" }));
   expect(screen.queryByRole("alert")).toBeNull();
   expect(screen.getByRole("status").textContent).toBe("4 de 5 archivos seleccionados");

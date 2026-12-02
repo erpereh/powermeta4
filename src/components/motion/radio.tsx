@@ -32,6 +32,7 @@ function useRadioGroup() {
 }
 
 export interface RadioGroupProps {
+  "aria-label"?: string;
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
@@ -46,6 +47,7 @@ export function RadioGroup({
   onValueChange,
   children,
   className,
+  "aria-label": ariaLabel,
   orientation = "vertical",
 }: RadioGroupProps) {
   const [internal, setInternal] = useState(defaultValue);
@@ -70,6 +72,7 @@ export function RadioGroup({
       <RadioCtx.Provider value={contextValue}>
         <div
           role="radiogroup"
+          aria-label={ariaLabel}
           className={cn(
             "flex gap-3",
             orientation === "vertical" ? "flex-col" : "flex-row flex-wrap",

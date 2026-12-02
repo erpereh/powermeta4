@@ -41,7 +41,7 @@ const state = {
     workLocation: options("WORK_LOCATION_TEST"),
     category: options("CATEGORY_TEST"),
     startReason: options("REASON_TEST"),
-    changeReason: [],
+    changeReason: options("CHANGE_REASON_TEST"),
     structure: options("STRUCTURE_TEST"),
     functionalWorkCenter: options("CENTER_TEST"),
     currency: options("CUR_TEST"),
@@ -126,12 +126,10 @@ describe("development hire test data", () => {
 
   it("uses a catalog position and hours when no jobs are available", () => {
     const positionState = { ...state, catalogs: { ...state.catalogs, job: [] } };
-    const person = parseHirePerson(
-      {
-        ...toHirePersonInput(createDevHirePersonDraft(1, positionState, place, now)),
-        fusionId: "9998",
-      },
-    );
+    const person = parseHirePerson({
+      ...toHirePersonInput(createDevHirePersonDraft(1, positionState, place, now)),
+      fusionId: "9998",
+    });
     expect(person).toMatchObject({
       positionChoice: "position",
       job: "",

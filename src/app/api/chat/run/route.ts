@@ -11,11 +11,14 @@ import {
 } from "@/lib/chat/chat-history";
 import {
   attachmentRefsFromBranch,
+  isChatImage,
+  MAX_CHAT_SOURCES,
   readChatAttachments,
   readChatSources,
   type ChatSource,
 } from "@/lib/chat/chat-data";
 import { loadChatAttachmentContext } from "@/lib/chat/attachment-service";
+import { createChatVision, loadChatImages, selectChatImages } from "@/lib/chat/chat-image-context";
 import { getPeopleNetBranch } from "@/lib/chat/peoplenet-branch";
 import {
   openPeopleNetRecipe,
@@ -65,11 +68,22 @@ const CHAT_ERROR_CODES = new Set([
   "CHAT_RATE_LIMITED",
   "CHAT_SERVICE_UNAVAILABLE",
   "CHAT_NETWORK_ERROR",
+  "CHAT_IMAGE_UNAVAILABLE",
   "CHAT_INVALID_RESPONSE",
 ]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
+
+const sourcesWithManuals = (
+  base: ChatSource[],
+  manuals: ChatSource[],
+  attachments: ChatSource[],
+) => [
+  ...base,
+  ...manuals.slice(0, Math.max(0, MAX_CHAT_SOURCES - base.length - attachments.length)),
+  ...attachments,
+];
 
 const readId = (value: unknown): string | null =>
   typeof value === "string" && value.trim() && value.length <= 160 ? value.trim() : null;
@@ -184,11 +198,13 @@ export async function POST(request: Request) {
     const input = textContent(message.content);
     search = searchQuestion(input, search.isDocumental ? search.text : undefined);
     usesFiles =
-      Boolean(readChatAttachments(message.content).length) ||
+      readChatAttachments(message.content).some(({ mimeType }) => !isChatImage(mimeType)) ||
       attachmentMention.test(input) ||
       (usesFiles && search.continuesTopic);
   }
-  const availableFiles = attachmentRefsFromBranch(publicHistory);
+  const availableFiles = attachmentRefsFromBranch(publicHistory).filter(
+    ({ mimeType }) => !isChatImage(mimeType),
+  );
   const latestContent = users.at(-1)?.content ?? "";
   const latestInput = textContent(latestContent);
   const latestText = latestInput.toLowerCase();
@@ -196,19 +212,40 @@ export async function POST(request: Request) {
   const selectedFileIds = new Set(
     [...namedFiles, ...readChatAttachments(latestContent)].map(({ id }) => id),
   );
-  const refs = namedFiles.length
+  const documentRefs = namedFiles.length
     ? availableFiles.filter(({ id }) => selectedFileIds.has(id))
     : usesFiles
       ? availableFiles
       : [];
+  const selectedImages = selectChatImages(branch, (input) => searchQuestion(input).continuesTopic);
+  const refs = selectedImages.refs.length
+    ? [
+        ...new Map(
+          [
+            ...readChatAttachments(latestContent).filter(({ mimeType }) => !isChatImage(mimeType)),
+            ...documentRefs,
+          ].map((file) => [file.id, file]),
+        ).values(),
+      ]
+    : documentRefs;
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
+      const imageNotices: string[] = [];
       const send = (event: InternalChatEvent): boolean => {
         if (request.signal.aborted || controller.desiredSize === null) return false;
         try {
-          controller.enqueue(encoder.encode(encodeSse(event)));
+          const payload: InternalChatEvent =
+            event.type === "content" && imageNotices.length
+              ? {
+                  type: "content",
+                  content: [
+                    { type: "text", text: `${imageNotices.join(" ")}\n\n${event.content[0].text}` },
+                  ],
+                }
+              : event;
+          controller.enqueue(encoder.encode(encodeSse(payload)));
           return true;
         } catch {
           return false;
@@ -221,6 +258,54 @@ export async function POST(request: Request) {
         // manuales, combinar ambos o devolver GENERAL. Solo las peticiones de
         // credenciales se resuelven sin consultarle.
         const localOnly = turn.kind === "unavailable";
+        const visuals = await loadChatImages(
+          companyId,
+          conversationId,
+          localOnly ? [] : selectedImages.refs,
+          request.signal,
+        );
+        if (visuals.unavailable.length)
+          imageNotices.push(
+            `No se pudieron leer estas imágenes: ${visuals.unavailable.join(", ")}.`,
+          );
+        if (selectedImages.omitted && !localOnly)
+          imageNotices.push("Se incluyeron hasta tres imágenes en esta consulta.");
+        const vision = createChatVision(
+          visuals,
+          !localOnly && selectedImages.refs.length > 0,
+          request.signal,
+          imageNotices,
+        );
+        let manualsMissing = false;
+        let legacySources: ChatSource[] = [];
+        let fileContext: ReturnType<typeof loadChatAttachmentContext> | undefined;
+        const loadFiles = () =>
+          (fileContext ??= loadChatAttachmentContext(
+            companyId,
+            conversationId,
+            refs,
+            request.signal,
+          ));
+        const imageUnavailable = () =>
+          send({
+            type: "error",
+            errorCode: "CHAT_IMAGE_UNAVAILABLE",
+            message: "No se pudieron analizar las imágenes. Puedes volver a generar la respuesta.",
+          });
+        const publishSources = async (sources: ChatSource[]) => {
+          if (request.signal.aborted) return false;
+          if (!sources.length) return true;
+          if (
+            !(await getWorkspaceRepository().setMessageSources(
+              companyId,
+              conversationId,
+              assistantMessageId,
+              sources,
+            ))
+          )
+            return false;
+          return send({ type: "sources", sources });
+        };
         // Cuando el planificador llega a decidir, su veredicto manda: el
         // lenguaje de consulta local solo gobierna el turno si no hubo
         // herramientas con las que consultarle.
@@ -281,17 +366,28 @@ export async function POST(request: Request) {
               continuesPeopleNet && last?.needsInput && branch.at(-2)?.id === last.messageId
                 ? users.find(({ id }) => id === branch.at(-2)?.parentMessageId)
                 : undefined;
+            const previousQuestion = users.at(-2);
             planned = true;
+            const plannerFiles =
+              visuals.images.length && refs.length ? await loadFiles() : undefined;
             const outcome = await runPeopleNetTools({
               auth: authSession,
               companyId,
               signal: request.signal,
               assertScope,
-              provider: tools,
+              provider: vision.withTools(tools),
               input: latestInput,
               previous,
               pendingQuestion: pending ? textContent(pending.content) : undefined,
+              previousQuestion:
+                previousQuestion && publicIds.has(previousQuestion.id)
+                  ? textContent(previousQuestion.content)
+                  : undefined,
               attachments: refs.map(({ name }) => name),
+              attachmentText: plannerFiles?.items.length
+                ? buildChatContext([], plannerFiles.items, plannerFiles.omitted)
+                : undefined,
+              images: visuals.images,
               onOperational: async () => {
                 await assertScope();
                 if (
@@ -305,11 +401,13 @@ export async function POST(request: Request) {
                   throw new PeopleNetScopeError();
               },
             });
-            if (outcome.kind === "fallback" && outcome.manualsMissing && !refs.length) {
+            manualsMissing = outcome.kind === "fallback" && Boolean(outcome.manualsMissing);
+            if (manualsMissing && !refs.length && !visuals.images.length) {
               // El modelo quiso respaldarse en los manuales y no hay nada que
               // los respalde: se responde la abstención en lugar de dejar que
               // complete el hueco con conocimiento propio.
-              send({ type: "content", content: [{ type: "text", text: NO_ANSWER_SENTENCE }] });
+              if (selectedImages.refs.length) imageUnavailable();
+              else send({ type: "content", content: [{ type: "text", text: NO_ANSWER_SENTENCE }] });
               return;
             }
             if (outcome.kind === "operational") {
@@ -339,15 +437,15 @@ export async function POST(request: Request) {
               // Sin datos ni pasajes el turno es una aclaración o un aviso: su
               // texto ya está redactado en servidor.
               if (!outcome.data.length && !outcome.evidence.length) {
+                if (
+                  vision.sources.length &&
+                  !(await publishSources([...outcome.sources, ...vision.sources]))
+                )
+                  return;
                 send({ type: "content", content: [{ type: "text", text: outcome.text }] });
                 return;
               }
-              const files = await loadChatAttachmentContext(
-                companyId,
-                conversationId,
-                refs,
-                request.signal,
-              );
+              const files = await loadFiles();
               request.signal.throwIfAborted();
               if (files.sources.length) {
                 if (
@@ -393,18 +491,18 @@ export async function POST(request: Request) {
               // sin un pasaje válido detrás, la respuesta no se publica. En
               // cuanto hay lecturas de PeopleNet la respuesta contiene datos
               // que no están en los manuales y no puede recortarse por citas.
-              const strict =
-                outcome.evidence.length > 0 && outcome.data.length === 0 && !files.items.length;
+              const strict = () =>
+                outcome.evidence.length > 0 &&
+                outcome.data.length === 0 &&
+                !files.items.length &&
+                !vision.rendered;
               let written = "";
               let shown = "";
               try {
-                for await (const delta of chatProvider.streamResponse({
-                  messages: providerMessages,
-                  abortSignal: request.signal,
-                })) {
+                for await (const delta of vision.stream(chatProvider, providerMessages, true)) {
                   if (request.signal.aborted) return;
                   written += delta;
-                  const next = strict
+                  const next = strict()
                     ? groundedAnswer(written, outcome.evidence, true, false)
                     : shownAnswer(written, false);
                   if (next === shown) continue;
@@ -421,7 +519,7 @@ export async function POST(request: Request) {
                 shown = "";
               }
               const finished = (
-                strict
+                strict()
                   ? groundedAnswer(written, outcome.evidence, true, true)
                   : shownAnswer(written, true)
               ).trimEnd();
@@ -438,18 +536,12 @@ export async function POST(request: Request) {
                 return;
               }
               const cited = citedSources(written, outcome.evidence);
-              if (cited.length) {
-                const sources = [...outcome.sources, ...cited, ...files.sources];
-                if (
-                  !(await repository.setMessageSources(
-                    companyId,
-                    conversationId,
-                    assistantMessageId,
-                    sources,
-                  ))
-                )
-                  return;
-                if (!send({ type: "sources", sources })) return;
+              if (cited.length || vision.sources.length) {
+                const sources = sourcesWithManuals(outcome.sources, cited, [
+                  ...files.sources,
+                  ...vision.sources,
+                ]);
+                if (!(await publishSources(sources))) return;
               }
               if (answer !== shown)
                 send({ type: "content", content: [{ type: "text", text: answer }] });
@@ -462,6 +554,18 @@ export async function POST(request: Request) {
         // contradicen a un planificador que ya decidió conversar.
         if (turn.kind !== "general" && (!planned || turn.kind === "query")) {
           if (turn.kind === "query") {
+            if (turn.query.action === "payroll.consult" && !turn.query.person) {
+              send({
+                type: "content",
+                content: [
+                  {
+                    type: "text",
+                    text: "¿De quién quieres consultar la nómina? Indica la matrícula, el nombre o si se trata de ti.",
+                  },
+                ],
+              });
+              return;
+            }
             const sources: ChatSource[] = [
               { kind: "peoplenet", id: turn.query.action, name: "PeopleNet" },
             ];
@@ -476,25 +580,36 @@ export async function POST(request: Request) {
             )
               return;
             if (!send({ type: "sources", sources })) return;
+            legacySources = sources;
           }
-          send({
-            type: "content",
-            content: [
-              {
-                type: "text",
-                text:
-                  turn.kind === "unavailable"
-                    ? NO_ANSWER_SENTENCE
-                    : turn.kind === "clarify"
-                      ? turn.text
-                      : // La consulta local responde cuando el modelo no está
-                        // disponible para redactar: el usuario debe saber que
-                        // la lectura sí se ha hecho y dónde está.
-                        "He ejecutado la consulta en PeopleNet. Tienes el resultado en la tarjeta.",
-              },
-            ],
-          });
-          return;
+          const canUseVision =
+            turn.kind === "query" &&
+            selectedImages.refs.length &&
+            (chatProvider ??= getChatProvider()).getStatus().configured;
+          if (canUseVision) {
+            imageNotices.push("La consulta de PeopleNet está disponible en la tarjeta.");
+          } else {
+            if (turn.kind === "query" && selectedImages.refs.length && !visuals.unavailable.length)
+              imageNotices.push("El análisis de las imágenes quedó pendiente.");
+            send({
+              type: "content",
+              content: [
+                {
+                  type: "text",
+                  text:
+                    turn.kind === "unavailable"
+                      ? NO_ANSWER_SENTENCE
+                      : turn.kind === "clarify"
+                        ? turn.text
+                        : // La consulta local responde cuando el modelo no está
+                          // disponible para redactar: el usuario debe saber que
+                          // la lectura sí se ha hecho y dónde está.
+                          "He ejecutado la consulta en PeopleNet. Tienes el resultado en la tarjeta.",
+                },
+              ],
+            });
+            return;
+          }
         }
         chatProvider ??= getChatProvider();
         if (!chatProvider.getStatus().configured) {
@@ -505,7 +620,12 @@ export async function POST(request: Request) {
           });
           return;
         }
-        if (search.isDocumental && search.needsLiveData && !refs.length) {
+        if (
+          search.isDocumental &&
+          search.needsLiveData &&
+          !refs.length &&
+          !selectedImages.refs.length
+        ) {
           send({ type: "content", content: [{ type: "text", text: NO_ANSWER_SENTENCE }] });
           return;
         }
@@ -520,12 +640,19 @@ export async function POST(request: Request) {
                 return null;
               },
             ),
-            loadChatAttachmentContext(companyId, conversationId, refs, request.signal),
+            loadFiles(),
           ]);
           request.signal.throwIfAborted();
           const evidence = report?.evidence ?? [];
-          if (!evidence.length && !attachments.items.length && !refs.length) {
-            send({ type: "content", content: [{ type: "text", text: NO_ANSWER_SENTENCE }] });
+          if (
+            !evidence.length &&
+            !attachments.items.length &&
+            !refs.length &&
+            !visuals.images.length &&
+            !legacySources.length
+          ) {
+            if (selectedImages.refs.length) imageUnavailable();
+            else send({ type: "content", content: [{ type: "text", text: NO_ANSWER_SENTENCE }] });
             return;
           }
           if (attachments.sources.length) {
@@ -534,11 +661,12 @@ export async function POST(request: Request) {
                 companyId,
                 conversationId,
                 assistantMessageId,
-                attachments.sources,
+                [...legacySources, ...attachments.sources],
               ))
             )
               return;
-            if (!send({ type: "sources", sources: attachments.sources })) return;
+            if (!send({ type: "sources", sources: [...legacySources, ...attachments.sources] }))
+              return;
           }
           const providerMessages: ChatMessage[] = [
             { role: "system", content: manualSystem(evidence, attachments.items.length > 0) },
@@ -552,33 +680,28 @@ export async function POST(request: Request) {
           }
           let accumulated = "";
           let shown = "";
-          const strict = evidence.length > 0 && refs.length === 0;
-          for await (const delta of chatProvider.streamResponse({
-            messages: providerMessages,
-            abortSignal: request.signal,
-          })) {
+          const strict = () => evidence.length > 0 && !refs.length && !vision.rendered;
+          for await (const delta of vision.stream(
+            chatProvider,
+            providerMessages,
+            Boolean(evidence.length || attachments.items.length || legacySources.length),
+          )) {
             if (request.signal.aborted) return;
             accumulated += delta;
-            const nextText = groundedAnswer(accumulated, evidence, strict, false);
+            const nextText = groundedAnswer(accumulated, evidence, strict(), false);
             if (nextText === shown) continue;
             shown = nextText;
             if (!send({ type: "content", content: [{ type: "text", text: shown }] })) return;
           }
           const validated = citedSources(accumulated, evidence);
-          if (validated.length) {
-            const sources = [...validated, ...attachments.sources];
-            if (
-              !(await getWorkspaceRepository().setMessageSources(
-                companyId,
-                conversationId,
-                assistantMessageId,
-                sources,
-              ))
-            )
-              return;
-            if (!send({ type: "sources", sources })) return;
+          if (validated.length || vision.sources.length) {
+            const sources = sourcesWithManuals(legacySources, validated, [
+              ...attachments.sources,
+              ...vision.sources,
+            ]);
+            if (!(await publishSources(sources))) return;
           }
-          const finished = groundedAnswer(accumulated, evidence, strict, true).trimEnd();
+          const finished = groundedAnswer(accumulated, evidence, strict(), true).trimEnd();
           if (finished !== shown)
             send({ type: "content", content: [{ type: "text", text: finished }] });
           return;
@@ -593,7 +716,7 @@ export async function POST(request: Request) {
                 },
               )
             : Promise.resolve([]),
-          loadChatAttachmentContext(companyId, conversationId, refs, request.signal),
+          loadFiles(),
         ]);
         request.signal.throwIfAborted();
 
@@ -608,15 +731,20 @@ export async function POST(request: Request) {
             version: chunk.documentVersion ?? 1,
           });
         }
-        const sources = [...manualSources.values(), ...attachments.sources];
+        const sources = [...legacySources, ...manualSources.values(), ...attachments.sources];
+        if (selectedImages.refs.length && !visuals.images.length && !sources.length) {
+          imageUnavailable();
+          return;
+        }
         const systemMessage: ChatMessage = {
           role: "system",
-          content: search.isDocumental
-            ? buildRagSystemMessage({
-                hasManuals: chunks.length > 0,
-                hasAttachments: attachments.items.length > 0,
-              })
-            : buildGeneralSystemMessage(refs.length > 0),
+          content:
+            search.isDocumental || manualsMissing
+              ? buildRagSystemMessage({
+                  hasManuals: chunks.length > 0,
+                  hasAttachments: attachments.items.length > 0,
+                })
+              : buildGeneralSystemMessage(refs.length > 0),
         };
         const providerMessages: ChatMessage[] = [systemMessage, ...messages];
         if (chunks.length || refs.length) {
@@ -638,14 +766,16 @@ export async function POST(request: Request) {
           if (!send({ type: "sources", sources })) return;
         }
         let accumulated = "";
-        for await (const delta of chatProvider.streamResponse({
-          messages: providerMessages,
-          abortSignal: request.signal,
-        })) {
+        for await (const delta of vision.stream(
+          chatProvider,
+          providerMessages,
+          Boolean(sources.length),
+        )) {
           if (request.signal.aborted) return;
           accumulated += delta;
           if (!send({ type: "content", content: [{ type: "text", text: accumulated }] })) return;
         }
+        if (vision.sources.length) await publishSources([...sources, ...vision.sources]);
       } catch (error) {
         if (!isAbortError(error, request.signal)) {
           if (error instanceof PeopleNetScopeError) {

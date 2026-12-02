@@ -20,6 +20,7 @@ import {
   Surface,
   Table,
   type TableProps,
+  ToastNotice,
 } from "@/components/system";
 import { PRIMAVERA_MONTHS, round2, type PrimaveraParameters } from "@/lib/primavera/cuadre";
 import { getWorkspaceScopeLabel } from "@/lib/workspaces/scope-label";
@@ -302,11 +303,7 @@ function PrimaveraDownload({ parameters }: { parameters: PrimaveraParameters }) 
         <Download aria-hidden="true" className="size-4" />
         {pending ? "Preparando…" : "Exportar a Excel"}
       </Button>
-      {error ? (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      ) : null}
+      {error ? <ToastNotice title="No se pudo exportar el cuadre" description={error} /> : null}
     </div>
   );
 }
@@ -339,8 +336,14 @@ function PrimaveraResults({
       <div className="flex justify-end">
         <PrimaveraDownload parameters={parameters} />
       </div>
+      {badMonths > 0 ? (
+        <ToastNotice
+          status="warning"
+          title={`${badMonths} ${badMonths === 1 ? "mes" : "meses"} con descuadre o sin nómina`}
+        />
+      ) : null}
       <Callout
-        status={badMonths === 0 ? "success" : "error"}
+        status={badMonths === 0 ? "success" : "info"}
         title={
           badMonths === 0
             ? "Todo cuadrado"
@@ -525,9 +528,7 @@ export function PrimaveraConsult() {
           />
         ) : null}
         {state.status === "error" ? (
-          <Callout status="error" title="No se ha podido mostrar el cuadre">
-            {state.message}
-          </Callout>
+          <ToastNotice title="No se ha podido mostrar el cuadre" description={state.message} />
         ) : null}
         {state.status === "ready" ? (
           <PrimaveraResults

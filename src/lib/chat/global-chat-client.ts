@@ -1,7 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import type { ChatTools } from "@/lib/ai/chat-provider";
+import type { ChatMessage, ChatToolMessage, ChatTools } from "@/lib/ai/chat-provider";
 
 export type GlobalChatStatus = {
   configured: boolean;
@@ -15,6 +15,7 @@ export type GlobalChatErrorCode =
   | "CHAT_RATE_LIMITED"
   | "CHAT_SERVICE_UNAVAILABLE"
   | "CHAT_NETWORK_ERROR"
+  | "CHAT_IMAGE_UNAVAILABLE"
   | "CHAT_INVALID_RESPONSE";
 
 const ERROR_MESSAGES: Record<GlobalChatErrorCode, string> = {
@@ -25,6 +26,8 @@ const ERROR_MESSAGES: Record<GlobalChatErrorCode, string> = {
   CHAT_SERVICE_UNAVAILABLE:
     "El proveedor de chat está saturado ahora mismo. Inténtalo de nuevo en unos segundos.",
   CHAT_NETWORK_ERROR: "No se pudo conectar con el proveedor de chat.",
+  CHAT_IMAGE_UNAVAILABLE:
+    "El proveedor no pudo procesar las imágenes. Puedes volver a generar la respuesta.",
   CHAT_INVALID_RESPONSE: "La respuesta del proveedor de chat no es válida.",
 };
 
@@ -73,10 +76,7 @@ const readGlobalChatConfiguration = () => ({
   model: requiredSetting("AI_MODEL"),
 });
 
-export type GlobalChatMessage = {
-  role: "system" | "user" | "assistant";
-  content: string;
-};
+export type GlobalChatMessage = ChatMessage;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
@@ -137,6 +137,29 @@ const errorForStatus = (status: number): GlobalChatError => {
 };
 
 const RETRYABLE_STATUSES = new Set([502, 503, 504]);
+const IMAGE_REJECTION_STATUSES = new Set([400, 404, 413, 415, 422]);
+
+async function completionError(response: Response, messages: readonly ChatToolMessage[]) {
+  const status = response.status;
+  if (
+    IMAGE_REJECTION_STATUSES.has(status) &&
+    messages.some(
+      ({ content }) => Array.isArray(content) && content.some(({ type }) => type === "image_url"),
+    )
+  ) {
+    if (status !== 404) return new GlobalChatError("CHAT_IMAGE_UNAVAILABLE");
+    const payload = await readBoundedToolResponse(response).catch((error: unknown) => {
+      if (isAbortError(error)) throw error;
+      return null;
+    });
+    const parsed = z.object({ error: z.object({ message: z.string() }) }).safeParse(payload);
+    if (parsed.success && /\b(?:image|vision|multimodal)\b/i.test(parsed.data.error.message)) {
+      return new GlobalChatError("CHAT_IMAGE_UNAVAILABLE");
+    }
+  }
+  return errorForStatus(status);
+}
+
 const MAX_FETCH_ATTEMPTS = 4;
 const RETRY_DELAYS_MS = [400, 900, 1800];
 
@@ -182,15 +205,16 @@ const fetchChatCompletion = async (
           stream: true,
         }),
         signal: abortSignal,
+        redirect: "error",
       });
     } catch (error) {
       if (isAbortError(error, abortSignal)) throw error;
       throw new GlobalChatError("CHAT_NETWORK_ERROR");
     }
     if (response.ok) return response;
-    const statusError = errorForStatus(response.status);
     const isLastAttempt = attempt === MAX_FETCH_ATTEMPTS - 1;
-    if (!RETRYABLE_STATUSES.has(response.status) || isLastAttempt) throw statusError;
+    if (!RETRYABLE_STATUSES.has(response.status) || isLastAttempt)
+      throw await completionError(response, messages);
     await sleep(RETRY_DELAYS_MS[attempt] ?? RETRY_DELAYS_MS.at(-1)!, abortSignal);
   }
   // Unreachable - the loop always returns or throws - but keeps TS satisfied.
@@ -339,7 +363,7 @@ export function getGlobalChatTools(): ChatTools | undefined {
         if (isAbortError(error, abortSignal)) throw error;
         throw new GlobalChatError("CHAT_NETWORK_ERROR");
       }
-      if (!response.ok) throw errorForStatus(response.status);
+      if (!response.ok) throw await completionError(response, messages);
       const parsed = toolResponse.safeParse(await readBoundedToolResponse(response));
       const choice = parsed.success ? parsed.data.choices[0] : undefined;
       if (!choice || choice.finish_reason === "length" || choice.finish_reason === "content_filter")

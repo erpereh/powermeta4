@@ -8,7 +8,8 @@ los datos de producto viven en SQLite local. El chat usa una única configuraci�
 OpenAI-compatible global y server-side mediante `AI_BASE_URL`, `AI_API_KEY` y
 `AI_MODEL`; no hay configuración por empresa ni picker interactivo. El modelo
 recibe texto de la rama seleccionada, referencias de manuales y texto
-extraído de los archivos que adjunta el usuario en los turnos documentales.
+extraído de los archivos que adjunta el usuario en los turnos documentales y
+las imágenes pertinentes de la rama en los turnos con visión.
 Las consultas operativas del chat se ejecutan con los lectores de Inicio. El
 modelo global configurado en el servidor puede seleccionar y encadenar esas lecturas.
 
@@ -69,8 +70,8 @@ Thread salvo petición expresa.
 - Una empresa autenticada es un workspace local de powermeta4, no una entidad
   ERP sincronizada. Crear o eliminarla no debe presentarse como una operación
   externa.
-- Los usuarios ERP no son cuentas autenticadas y no tienen persistencia local,
-  tipos de dominio, formularios, tablas ni CRUD en esta fase.
+- Las cuentas ERP se consultan y editan en PeopleNet. Las cuentas autenticadas
+  de powermeta4 y su sesión local se gestionan por separado.
 - Los estados de mensaje persistidos son `complete`, `incomplete`, `cancelled` o
   `failed`; una cancelación o un fallo no se presenta como completado ni se
   reinicia al recargar.
@@ -115,11 +116,15 @@ van en bloques delimitados como datos. Excluye el placeholder actual, las
 partes internas de la UI y los turnos operativos anteriores del historial
 general y del RAG.
 
-Los adjuntos del chat se guardan localmente por conversación y mensaje y se
-resuelven solo en la rama activa. El texto extraído queda fuera del índice de
-manuales y del proveedor de embeddings. Las fuentes persistidas por turno
-las genera el servidor a partir de los datos enviados al modelo. Los endpoints
-de adjuntos y fuentes requieren sesión y resuelven rutas gestionadas en servidor.
+Los adjuntos del chat se guardan localmente por conversación y mensaje, se
+resuelven solo en la rama activa y se eliminan en disco al borrar la conversación.
+El texto extraído y las imágenes quedan fuera del índice de manuales y del
+proveedor de embeddings. El proveedor de chat recibe una copia de las imágenes
+pertinentes sin metadatos como partes `image_url` en planificación y redacción.
+Los documentos conservan su tratamiento como texto extraído. Las fuentes
+persistidas por turno las genera el servidor a partir de los datos enviados al
+modelo. Los endpoints de adjuntos y fuentes requieren sesión y resuelven rutas
+gestionadas en servidor.
 
 El cliente server-only normaliza `AI_BASE_URL` a `/chat/completions`, envía
 `model`, `messages` y `stream: true`, y procesa solo deltas textuales SSE.
@@ -137,7 +142,7 @@ minimizadas. Las consultas locales siguen disponibles cuando falta la
 configuración o el modelo rechaza o ignora las Tools. Antes de cada lectura
 se valida sesión, conversación y sociedad activa.
 El proveedor configurado recibe métricas mínimas, estados y referencias opacas.
-Identidades obtenidas de PeopleNet, tablas completas, archivos y enlaces
+Identidades, tablas completas, archivos y enlaces obtenidos de PeopleNet
 permanecen en servidor. Los importes de las métricas pedidas en una lectura de
 una sola persona y el valor de un análisis sí llegan al modelo, que puede
 escribirlos en su respuesta; decisión del usuario del 2026-11-27, para que el
@@ -198,8 +203,8 @@ portal:soap-catalog`) y `SELECT` parametrizadas en PeopleNet guardadas por
   la URL solo elige entre los documentos de esa persona.
 - Todas las escrituras del portal (`generico_actualizar`, `CR_*`, GTA,
   delegaciones…) se presentan como formulario completo y validado con el
-  envío deshabilitado, el método Meta4 y su pendiente. No se ejecutan ni se
-  simulan: la única escritura ERP aprobada sigue siendo el alta de personas.
+  envío deshabilitado, el método Meta4 y su pendiente. Las escrituras ERP
+  habilitadas fuera del portal se detallan en «Rutas y límites actuales».
 - Los datos de otra persona solo se leen para el equipo del responsable: su
   jerarquía en ORO (`ID_RESPONSABLE`, hasta 10 niveles, `COMPUTA = '1'`),
   calculada en la base desde su matrícula (`src/lib/portal/data/team-scope.ts`).
@@ -301,20 +306,75 @@ recibe solo el texto de búsqueda y vuelve a leer en servidor, sin guardar fiche
 cambio de puesto, categoría, unidad organizativa, ubicación, estructura y
 Atradius y muestra el plan de grabación (rol nuevo si la fecha de corte no es
 el inicio del rol, actualización si lo es; el periodo nunca se crea, regla
-`SRCO_PM_VAL_NEW_ROLE_JOB_POS`). **No escribe**: el envío queda deshabilitado,
-el bloqueo de nómina (`SRCO_PM_PAYROLL_LOCK`) se avisa como no comprobado y
-todo está en `src/lib/meta4/job-change` y en
+`SRCO_PM_VAL_NEW_ROLE_JOB_POS`). Los datos que comparten tabla son un solo
+tramo: una fila con todas sus columnas, porque la clave es sociedad, matrícula,
+rol y fecha de inicio. Del bloqueo de nómina (`SRCO_VAL_PAYROLL_LOCK`) se lee
+su parámetro de aplicación
+(`CONFIGURATION / SCO_PAYROLL / SCO_MNG_LOCKED_PAYS` en `M4RAV_APP_VALUE`, que
+sin fila vale `0` y deja el control inactivo) y solo se avisa cuando está
+activado, porque entonces powermeta4 no reproduce las lecturas de pagas
+cerradas y bloqueadas. `write.ts` ejecuta los `INSERT` y `UPDATE` del plan en una
+transacción única, clonando la fila de origen de PeopleNet y sellando
+`ID_SECUSER`/`ID_APPROLE` como la LDB. «Ensayar en PeopleNet (sin guardar)»
+**siempre acaba en `ROLLBACK`** y comprueba claves, tipos, obligatorios y
+restricciones sin dejar nada escrito. «Grabar en PeopleNet» confirma la
+transacción y solo está disponible con `META4_JOB_CHANGE_MODE=directo`
+(`ensayo` es el valor por defecto); un fallo en cualquier paso deshace el
+cambio entero. Un tramo que empieza justo en la fecha de corte y cuya clave
+cambia no se cierra —dejaría el fin antes del inicio—: se borra y se vuelve a
+insertar, como los registros `D` de la auditoría. Antes de escribir se comprueba la máscara del rol
+(`M4RDC_SEC_LOBJ`, `MASK_INS`) como en el alta. La
+auditoría solo se escribe en las tablas que Meta4 usa en esta base
+(`AUC_H_HR_JOB`, `AUC_H_HR_WUNIT`, `AUC_H_HR_WLOCATION`; `AUC_HR_ROLE` y
+`AUC_H_CENT_COS` están vacías), con un `ID_EXECUTION` de `M4RDC_SEQUENCE` por
+ensayo, `ID_ORDER` 1..n por tabla e `ID_TYPE` `I`/`U`/`D`. Segunda excepción al «solo
+`SELECT`», aprobada por el usuario el 2026-11-30: primero el ensayo y después
+la grabación, para poder probar el cambio con datos que se mantengan.
+Contrastado en PRE: el rol anterior queda cerrado el día antes, el rol nuevo
+abierto con el puesto y la categoría nuevos, y la auditoría con una ejecución
+`I`/`U` igual que las que escribe Meta4.
+Todo está en `src/lib/meta4/job-change` y en
 [docs/cambio-puesto-categoria-peoplenet.md](docs/cambio-puesto-categoria-peoplenet.md).
 Las rutas antiguas `/tools/users/search` y `/tools/users/[userId]` solo
 redirigen a `/tools/users`. `/login` es pública y `/inbox` se eliminó sin
 redirección.
 
-No añadir APIs ficticias, permisos reales, invitaciones ni persistencia remota.
-El alta de personas es la excepción de escritura ERP aprobada. Contra
-PeopleNet solo se ejecutan `SELECT`; nunca `UPDATE`, `DELETE` ni `INSERT`,
-con una única excepción aprobada por el usuario el 2026-11-24, que sustituyó
-la importación del Excel por SOAP (`SRTC_LAUNCH_IMPORT`, retirada): el alta
-directa (`src/lib/meta4/hire/direct`). Graba cada persona como la categoría
+No añadir APIs ficticias, invitaciones ni persistencia remota. Los cambios de
+acceso se limitan a las operaciones ERP aprobadas que se detallan aquí.
+Las escrituras ERP aprobadas son tres: el alta de personas, el cambio de
+puesto o categoría (`src/lib/meta4/job-change/write.ts`, aprobado el
+2026-11-30, con `META4_JOB_CHANGE_MODE=directo`; en `ensayo` deshace siempre
+la transacción) y la edición de las tres vistas de usuarios
+(`src/lib/meta4/app-users/write.ts`, `maintenance-write.ts` e
+`impersonation-write.ts`, aprobada el 2026-12-01, con `META4_APP_USER_MODE=directo`; `ensayo` es el valor por
+defecto y deshace siempre la transacción). Esta última reproduce el guardado
+de `M4RSMT_C_APPUSER` y de `SRTC_MT_INTERNAL_APPUSERS`, que escriben columna a
+columna y sin procedimiento en `M4RSC_APPUSER` y, en «Mantenimiento de
+usuarios», también las altas, cambios y bajas de `M4RSC_APP_USR_ROLE` (clave
+usuario + rol + sociedad, con la comprobación de duplicados
+`CHECK_DUPLICATE_ROLE`) y de `M4RSC_USER_ALIAS` (clave usuario + dominio), todo
+en una sola transacción como la pantalla de Meta4; «Impersonarse» escribe las tres tablas de la
+suplantación del usuario conectado (`M4RSC_USERS_TO_IMPERSONATE`,
+`M4RSC_DEBUG_USERS` y `M4RSC_USER_IMPERS`), solo con cuentas de la sociedad
+activa y comprobando en `M4RDC_SEC_LOBJ` que la máscara del rol permite cada
+operación sobre cada objeto; una fila en `M4RSC_USERS_TO_IMPERSONATE`
+**autoriza a un usuario a actuar como otro**, así que la pantalla lo avisa.
+Ninguna de esas tablas tiene auditoría en esta base, así que del cambio solo
+quedan `ID_SECUSER`, `ID_APPROLE` y `DT_LAST_UPDATE` de cada fila. «Usuario
+bloqueado» es editable con su regla LN4 traducida
+(`src/lib/meta4/app-users/lock.ts`, decisión del usuario del 2026-12-01). La
+pantalla muestra el valor que deriva `FILL_IS_LOCK_USER` del bloqueo del
+administrador y los intentos agotados. El navegador solo envía el estado del
+conmutador. `LOCK_UNLOCK_USER` lo traduce al grabar y, al desbloquear, pone
+`WTRY_CONNECT` a cero y sella `INACTIVITY_RESET`. La contraseña
+(`N_PASSWORD`, cifrada por Meta4) y la casilla de impedir el acceso al portal
+siguen siendo de solo lectura. `SAVE_FORBID_PORTAL_LOGIN` crea o borra una fila en
+`M4RSC_LOGON_TYPE_FORBIDDEN` con `C_LOGON_TYPE_USR_PWD` y
+`C_CLIENT_TYPE_GRP_PORTAL` (las dos valen `1` en `M4RCH_ITEMS`), una cuarta
+tabla que powermeta4 solo lee. Las demás operaciones de PeopleNet solo
+ejecutan `SELECT`. El alta directa (`src/lib/meta4/hire/direct`), aprobada
+el 2026-11-24, sustituyó la importación del Excel por SOAP
+(`SRTC_LAUNCH_IMPORT`, retirada). Graba cada persona como la categoría
 `SAVE_HIRE` de Meta4, en una transacción SQL Server: vuelve a comprobar con
 bloqueo que el ID y el documento están libres, hace `INSERT` solo en las tablas
 del modelo generado (`npm run hire:model`, solo `SELECT` del diccionario y de

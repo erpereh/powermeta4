@@ -4,7 +4,16 @@ import { Plus, RotateCw, UserMinus, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useAppState } from "@/features/registro-retributivo/state/AppState";
 import { SettingsSectionHeader } from "@/features/registro-retributivo/components/settings/SettingsSectionHeader";
-import { Button, Callout, EmptyState, Input, Modal, StatefulButton, Surface } from "@/components/system";
+import {
+  Button,
+  Callout,
+  EmptyState,
+  Input,
+  Modal,
+  StatefulButton,
+  Surface,
+  ToastNotice,
+} from "@/components/system";
 import { normalizeEmployeeId } from "@/features/registro-retributivo/utils/normalize";
 
 function parseEmployeeIds(value: string): string[] {
@@ -149,9 +158,11 @@ export function EmployeeExclusionsCard() {
       </Surface>
 
       {pending ? (
+        <>
+        <ToastNotice status="warning" title="El análisis abierto aún no refleja esta lista" />
         <Callout
           status="info"
-          title="El análisis abierto aún no refleja esta lista"
+          title="Exclusiones pendientes"
           className="mt-4"
           action={
             canReanalyze ? (
@@ -173,6 +184,7 @@ export function EmployeeExclusionsCard() {
             ? "Vuelve a analizar para aplicar los cambios."
             : "Se aplicará en el próximo análisis. Para actualizar este, vuelve a cargar los archivos en Inicio."}
         </Callout>
+        </>
       ) : null}
 
       <Modal

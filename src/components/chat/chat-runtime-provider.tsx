@@ -19,12 +19,14 @@ import {
 } from "@/app/actions/workspace";
 import { runGlobalChatStream } from "@/lib/chat/chat-runtime-adapter";
 import { PeopleNetChatContext } from "@/components/chat/peoplenet-card";
+import { ToastNotice } from "@/components/system/toast";
 import { detectPeopleNetTurn } from "@/lib/chat/peoplenet-query";
 import {
   createChatAttachmentAdapter,
   getRuntimeAttachments,
 } from "@/lib/chat/chat-attachment-adapter";
 import {
+  isChatImage,
   withChatAttachments,
   withChatSources,
   type ChatAttachment,
@@ -102,15 +104,17 @@ export function ChatRuntimeProvider({ companyId, chatId, children }: ChatRuntime
   const schedulerRef = useRef<StreamingPersistenceScheduler | null>(null);
   const [runningMessageId, setRunningMessageId] = useState<string | null>(null);
   const [autoOpenMessageId, setAutoOpenMessageId] = useState<string | null>(null);
+  const [runError, setRunError] = useState<string | null>(null);
   const attachmentAdapter = useMemo(
     () => createChatAttachmentAdapter(companyId, chatId),
     [companyId, chatId],
   );
 
+  // Reproyecta las vistas locales al liberar los archivos al terminar el turno.
   const messageRepository = useMemo<ExportedMessageRepository>(() => {
     if (!chat) return { headId: null, messages: [] };
-    return toExportedMessageRepository(chat);
-  }, [chat]);
+    return toExportedMessageRepository(chat, companyId, attachmentAdapter.pendingImage);
+  }, [attachmentAdapter, chat, companyId, runningMessageId]);
 
   const runConversation = useCallback(
     async (
@@ -121,7 +125,13 @@ export function ChatRuntimeProvider({ companyId, chatId, children }: ChatRuntime
       options: RunOptions = {},
     ): Promise<void> => {
       const attached = options.attachments ?? [];
-      const cleanInput = input.trim() || (attached.length ? "Resume los archivos adjuntos." : "");
+      const cleanInput =
+        input.trim() ||
+        (attached.length
+          ? attached.every(({ mimeType }) => isChatImage(mimeType))
+            ? "Describe las imágenes adjuntas."
+            : "Resume los archivos adjuntos."
+          : "");
       if (!cleanInput || controllerRef.current) return;
       const userMessage: Message = options.userMessage ?? {
         id: createRuntimeId(),
@@ -190,6 +200,7 @@ export function ChatRuntimeProvider({ companyId, chatId, children }: ChatRuntime
       };
 
       controllerRef.current = controller;
+      setRunError(null);
       setRunningMessageId(assistantMessage.id);
       setChatMessages(chatId, nextMessages, companyId);
       setChatHead(chatId, assistantMessage.id, companyId);
@@ -218,6 +229,7 @@ export function ChatRuntimeProvider({ companyId, chatId, children }: ChatRuntime
           });
           const userError = actionFailed(userResult);
           if (userError) throw userError;
+          attachmentAdapter.release(attached.map(({ id }) => id));
         }
 
         const currentChat = getChat(
@@ -336,6 +348,7 @@ export function ChatRuntimeProvider({ companyId, chatId, children }: ChatRuntime
         }
         showContent(failedContent);
         setMessageStatus(chatId, assistantMessage.id, interruptedStatus, companyId);
+        if (interruptedStatus === "failed") setRunError(errorMessage);
         await hydrateWorkspaceStore();
       } finally {
         attachmentAdapter.release(attached.map(({ id }) => id));
@@ -484,6 +497,9 @@ export function ChatRuntimeProvider({ companyId, chatId, children }: ChatRuntime
   );
   return (
     <PeopleNetChatContext.Provider value={peopleNetContext}>
+      {runError ? (
+        <ToastNotice title="No se pudo completar la respuesta" description={runError} />
+      ) : null}
       <AssistantRuntimeProvider runtime={runtime}>{children}</AssistantRuntimeProvider>
     </PeopleNetChatContext.Provider>
   );

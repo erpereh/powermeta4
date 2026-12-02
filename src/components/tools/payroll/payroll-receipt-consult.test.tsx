@@ -2,6 +2,7 @@
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/components/system/toast";
 
 import type { PayrollPayOption } from "@/types/payroll-receipt";
 
@@ -81,7 +82,7 @@ describe("PayrollReceiptConsult", () => {
       ok: false,
       message: "No hay recibo de esta paga para el empleado en la sociedad activa.",
     });
-    render(<PayrollReceiptConsult pays={PAYS} paysError={null} />);
+    render(<PayrollReceiptConsult pays={PAYS} paysError={null} />, { wrapper: ToastProvider });
 
     fireEvent.change(screen.getByLabelText("Matrícula"), { target: { value: " 1013 " } });
     fireEvent.click(screen.getByRole("button", { name: "Consultar recibos" }));
@@ -130,9 +131,12 @@ describe("PayrollReceiptConsult", () => {
         pays={[]}
         paysError="No se ha podido cargar el calendario de pagas desde PeopleNet."
       />,
+      { wrapper: ToastProvider },
     );
 
-    expect(screen.getByText("Calendario de pagas no disponible")).toBeTruthy();
+    expect(
+      screen.getByText("Calendario de pagas no disponible").closest("[data-toast-stack]"),
+    ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Consultar recibos" })).toHaveProperty(
       "disabled",
       true,

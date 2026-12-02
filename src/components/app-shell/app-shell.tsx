@@ -6,6 +6,7 @@ import { AppCommandPaletteProvider } from "@/components/app-shell/app-command-pa
 import { SettingsDialog } from "@/components/settings/settings-dialog";
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/system";
+import { ImpersonationHeader, ImpersonationProvider } from "@/features/impersonation/simulation";
 import { hydrateWorkspaceStore } from "@/stores/use-workspace-store";
 
 const WorkspaceHydrationContext = createContext(false);
@@ -49,7 +50,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         <AppCommandPaletteProvider>
           <SidebarProvider defaultOpen>
             <AppSidebar />
-            <SidebarInset className="min-h-svh min-w-0 bg-background">{children}</SidebarInset>
+            <ImpersonationProvider>
+              <SidebarInset className="min-h-svh min-w-0 bg-background [--impersonation-header-height:0px] has-[>[data-impersonation-header]]:[--impersonation-header-height:3rem]">
+                <ImpersonationHeader />
+                {children}
+              </SidebarInset>
+            </ImpersonationProvider>
           </SidebarProvider>
         </AppCommandPaletteProvider>
         <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />

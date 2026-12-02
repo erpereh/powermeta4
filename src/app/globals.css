@@ -376,6 +376,12 @@
   }
 }
 
+@media (width < 640px) {
+  body:has([data-toast-clearance="composer"]) {
+    --toast-bottom-offset: 6rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

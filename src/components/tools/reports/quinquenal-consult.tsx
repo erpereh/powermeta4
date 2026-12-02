@@ -6,7 +6,6 @@ import { CalendarRange, Download, Maximize2 } from "lucide-react";
 import { getQuinquenalAction } from "@/app/actions/quinquenal";
 import {
   Button,
-  Callout,
   Drawer,
   EmptyState,
   Input,
@@ -20,6 +19,7 @@ import {
   TabsList,
   TabsTrigger,
   type TableProps,
+  ToastNotice,
 } from "@/components/system";
 import type { QuinquenalParameters } from "@/lib/quinquenal/parameters";
 import { getWorkspaceScopeLabel } from "@/lib/workspaces/scope-label";
@@ -110,11 +110,7 @@ function QuinquenalDownload({
         <Download aria-hidden="true" className="size-4" />
         {pending ? "Preparando…" : total === 1 ? "Exportar a Excel" : `Exportar ${total} a Excel`}
       </Button>
-      {error ? (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      ) : null}
+      {error ? <ToastNotice title="No se pudo exportar el informe" description={error} /> : null}
     </div>
   );
 }
@@ -431,9 +427,7 @@ export function QuinquenalConsult() {
           />
         ) : null}
         {state.status === "error" ? (
-          <Callout status="error" title="No se ha podido mostrar la consulta">
-            {state.message}
-          </Callout>
+          <ToastNotice title="No se ha podido mostrar la consulta" description={state.message} />
         ) : null}
         {state.status === "ready" ? (
           <Section

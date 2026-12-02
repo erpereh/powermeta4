@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readChatSources, withChatSources, type ChatSource } from "@/lib/chat/chat-data";
+import {
+  readChatSources,
+  withChatAttachments,
+  withChatSources,
+  type ChatSource,
+} from "@/lib/chat/chat-data";
 import type { ChatToolCall, ChatToolMessage } from "@/lib/ai/chat-provider";
 import type { Message } from "@/types/chat";
 
@@ -12,6 +17,9 @@ const fake = vi.hoisted(() => ({
   protect: vi.fn(),
   unprotect: vi.fn(),
   retrieve: vi.fn(),
+  manuals: vi.fn(),
+  files: vi.fn(),
+  images: vi.fn(),
 }));
 vi.mock("@/lib/auth/session", () => ({
   getCurrentAuthContext: fake.session,
@@ -27,6 +35,15 @@ vi.mock("@/lib/security/dpapi", () => ({
   createDpapiAdapter: () => ({ protectSecret: fake.protect, unprotectSecret: fake.unprotect }),
 }));
 vi.mock("@/lib/knowledge/retrieval-service", () => ({ retrieveRelevantChunks: fake.retrieve }));
+vi.mock("@/lib/knowledge/manuals/retrieve", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/knowledge/manuals/retrieve")>()),
+  retrieveManuals: fake.manuals,
+}));
+vi.mock("@/lib/chat/attachment-service", () => ({ loadChatAttachmentContext: fake.files }));
+vi.mock("@/lib/chat/chat-image-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/chat/chat-image-context")>()),
+  loadChatImages: fake.images,
+}));
 
 import { POST as run } from "./route";
 import { POST as result } from "../peoplenet/result/route";
@@ -128,6 +145,9 @@ const card = (id: string, callId: string, fields?: object) =>
 
 beforeEach(() => {
   vi.resetAllMocks();
+  fake.manuals.mockResolvedValue({ evidence: [] });
+  fake.files.mockResolvedValue({ items: [], sources: [], omitted: 0 });
+  fake.images.mockResolvedValue({ images: [], sources: [], unavailable: [] });
   transcript = [];
   ciphertexts = new Map();
   protectedValues = new Map();
@@ -273,7 +293,7 @@ describe("Function Calling de PeopleNet con fixtures DEBUG", () => {
       }
       if (round === 2) {
         const payroll = messages.find((item) => item.role === "tool" && item.tool_call_id === "b");
-        payrollRef = JSON.parse(payroll?.content ?? "{}").ref;
+        payrollRef = JSON.parse(payroll?.role === "tool" ? payroll.content : "{}").ref;
         projectionRef = data.ref;
         return reply([
           call("d", "analizar_resultados", {
@@ -384,7 +404,10 @@ describe("Function Calling de PeopleNet con fixtures DEBUG", () => {
         return reply([
           call("difference", "analizar_resultados", {
             operation: "difference",
-            left: { ref: JSON.parse(first?.content ?? "{}").ref, metric: "net" },
+            left: {
+              ref: JSON.parse(first?.role === "tool" ? first.content : "{}").ref,
+              metric: "net",
+            },
             right: { ref: lastTool(messages).ref, metric: "net" },
           }),
         ]);
@@ -483,6 +506,158 @@ describe("Function Calling de PeopleNet con fixtures DEBUG", () => {
     );
     expect(await answer(id)).toContain("No tengo información suficiente");
     expect(callSources(id)).toHaveLength(0);
+  });
+
+  it("entrega al planificador la pregunta documental anterior de la misma rama", async () => {
+    const first = "¿Cómo se configura una plantilla de consulta de nómina en PeopleNet?";
+    const followup = "¿Y qué tipos de cálculo se pueden seleccionar?";
+    const previous = start(first, "previo");
+    transcript[1].status = "complete";
+    const id = start(followup, "assistant", previous);
+    const fetch = stubProvider(({ messages }, round) => {
+      if (round !== 0) return reply(undefined, "GENERAL");
+      expect(messages.slice(-2)).toEqual([
+        { role: "user", content: first },
+        { role: "user", content: followup },
+      ]);
+      return reply([
+        call("m", "consultar_manual", {
+          pregunta: "Tipos de cálculo de la plantilla de consulta de nómina",
+        }),
+      ]);
+    });
+
+    expect(await answer(id)).toContain("No tengo información suficiente");
+    expect(fetch).toHaveBeenCalled();
+    expect(fake.manuals).toHaveBeenCalledWith(
+      "Tipos de cálculo de la plantilla de consulta de nómina",
+      expect.any(Object),
+    );
+  });
+
+  it("combina una captura y un XLSX con el manual y la lectura de PeopleNet", async () => {
+    const id = start(
+      "Usa los datos de los adjuntos para consultar el recibo y explicar su campo en el manual.",
+    );
+    const image = {
+      id: crypto.randomUUID(),
+      name: "captura.png",
+      mimeType: "image/png",
+      sizeBytes: 12,
+    };
+    const sheet = {
+      id: crypto.randomUUID(),
+      name: "periodo.xlsx",
+      mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      sizeBytes: 15,
+    };
+    transcript[0].content = withChatAttachments(transcript[0].content, [image, sheet]);
+    const imageUrl = "data:image/jpeg;base64,ZmljdGljaW8=";
+    const attachmentSource = ({ id, name }: { id: string; name: string }) => ({
+      kind: "attachment",
+      id,
+      name,
+      partial: false,
+    });
+    fake.images.mockResolvedValue({
+      images: [{ name: image.name, url: imageUrl }],
+      sources: [attachmentSource(image)],
+      unavailable: [],
+    });
+    fake.files.mockResolvedValue({
+      items: [{ name: sheet.name, text: "Periodo octubre de 2026", partial: false }],
+      sources: [attachmentSource(sheet)],
+      omitted: 0,
+    });
+    fake.manuals.mockResolvedValue({
+      evidence: [
+        {
+          documentId: "manual-demo",
+          documentName: "manual.pdf",
+          title: "Manual de prueba",
+          page: 3,
+          section: "Recibo de prueba",
+          release: "1",
+          text: "El líquido corresponde al resultado final del recibo.",
+        },
+      ],
+    });
+    stubProvider(({ messages }, round) => {
+      const payload = JSON.stringify(messages);
+      expect(payload).toContain(imageUrl);
+      expect(payload).toContain("Periodo octubre de 2026");
+      if (round === 0) {
+        return reply([
+          call("m", "consultar_manual", { pregunta: "campo líquido del recibo" }),
+          call("p", "consultar_nomina", {
+            person: who,
+            periods: [{ year: 2026, month: 10 }],
+            metrics: ["net"],
+          }),
+        ]);
+      }
+      if (round === 1) return reply(undefined, "GENERAL");
+      expect(payload).toContain("El líquido corresponde al resultado final");
+      expect(payload).toContain("lecturasDePeopleNet");
+      return new Response(
+        'data: {"choices":[{"delta":{"content":"El líquido es el resultado final. [[R1]] Consulta el recibo en la tarjeta."}}]}\n\ndata: [DONE]\n\n',
+      );
+    });
+    const sse = await answer(id);
+    expect(sse).toContain("Consulta el recibo en la tarjeta");
+    expect(sse).not.toContain(imageUrl);
+    const sources = readChatSources(transcript[1].content);
+    expect(sources).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: "manual", id: "manual-demo", page: 3 }),
+        expect.objectContaining({ kind: "peoplenet-call", action: "payroll.consult" }),
+        attachmentSource(image),
+        attachmentSource(sheet),
+      ]),
+    );
+    expect(fake.files).toHaveBeenCalledTimes(1);
+    expect(fake.manuals).toHaveBeenCalledWith("campo líquido del recibo", expect.anything());
+    expect((await card(id, callSources(id)[0].id)).ok).toBe(true);
+  });
+
+  it("conserva el documento si el proveedor rechaza las imágenes", async () => {
+    const id = start("Resume los archivos adjuntos.");
+    const image = {
+      id: crypto.randomUUID(),
+      name: "captura.png",
+      mimeType: "image/png",
+      sizeBytes: 12,
+    };
+    const doc = {
+      id: crypto.randomUUID(),
+      name: "nota.txt",
+      mimeType: "text/plain",
+      sizeBytes: 15,
+    };
+    transcript[0].content = withChatAttachments(transcript[0].content, [image, doc]);
+    const docSource = { kind: "attachment", id: doc.id, name: doc.name, partial: false };
+    fake.images.mockResolvedValue({
+      images: [{ name: image.name, url: "data:image/jpeg;base64,YQ==" }],
+      sources: [{ kind: "attachment", id: image.id, name: image.name, partial: false }],
+      unavailable: [],
+    });
+    fake.files.mockResolvedValue({
+      items: [{ name: doc.name, text: "Nota de prueba", partial: false }],
+      sources: [docSource],
+      omitted: 0,
+    });
+    const fetch = stubProvider(({ messages, tools }) => {
+      if (messages.some(({ content }) => Array.isArray(content)))
+        return new Response(null, { status: 415 });
+      if (tools) return reply(undefined, "GENERAL");
+      expect(JSON.stringify(messages)).toContain("Nota de prueba");
+      return new Response(
+        'data: {"choices":[{"delta":{"content":"Resumen de la nota"}}]}\n\ndata: [DONE]\n\n',
+      );
+    });
+    expect(await answer(id)).toMatch(/no pudo analizar las imágenes.*Resumen de la nota/);
+    expect(fetch).toHaveBeenCalledTimes(4);
+    expect(readChatSources(transcript[1].content)).toEqual([docSource]);
   });
 
   it("vigila el workspace y la sesión antes de publicar una lectura", async () => {

@@ -1,5 +1,9 @@
+/** @vitest-environment jsdom */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/components/system/toast";
 import { renderToStaticMarkup } from "react-dom/server";
+import { cleanup, render, screen } from "@testing-library/react";
 const mocks = vi.hoisted(() => ({ auth: vi.fn(), read: vi.fn() }));
 vi.mock("@/lib/auth/session", () => ({ requireAuthContext: mocks.auth }));
 vi.mock("@/lib/portal/data/projections", () => ({ getProjections: mocks.read }));
@@ -19,7 +23,10 @@ beforeEach(() => {
     message: "Necesita Meta4",
   });
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
 describe("puerta de la muestra de proyecciones", () => {
   it("requiere desarrollo, flag y sesión debug válida; no llama a PeopleNet", async () => {
     vi.stubEnv("NODE_ENV", "development");
@@ -62,9 +69,12 @@ describe("puerta de la muestra de proyecciones", () => {
       { status: "team", employeeId: "0042" },
     );
     mocks.read.mockClear();
+    const view = await ProjectionsView({ context, params: { employee: "00 42" } });
+    expect(renderToStaticMarkup(view)).toContain("Datos no disponibles.");
+    render(view, { wrapper: ToastProvider });
     expect(
-      renderToStaticMarkup(await ProjectionsView({ context, params: { employee: "00 42" } })),
-    ).toContain("La matrícula indicada no es válida.");
+      screen.getByText("La matrícula indicada no es válida.").closest("[data-toast-stack]"),
+    ).toBeTruthy();
     expect(mocks.read).not.toHaveBeenCalled();
   });
 });

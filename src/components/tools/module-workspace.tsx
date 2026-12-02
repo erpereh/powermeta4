@@ -22,7 +22,7 @@ import {
 import { recordToolVisitAction } from "@/app/actions/workspace";
 import { ToolCard } from "@/components/tools/tool-card";
 import { MODULE_TONES } from "@/lib/theme/icon-tones";
-import { TOOL_ICONS, type ToolModuleDefinition } from "@/lib/tools/registry";
+import { isToolVisible, TOOL_ICONS, type ToolModuleDefinition } from "@/lib/tools/registry";
 import { hydrateWorkspaceStore, useWorkspaceStore } from "@/stores/use-workspace-store";
 import { createClientMutationId } from "@/lib/client-mutation-id";
 import { getWorkspaceScopeLabel } from "@/lib/workspaces/scope-label";
@@ -37,7 +37,8 @@ export function ModuleWorkspace({ module }: { module: ToolModuleDefinition }) {
   const [feedback, setFeedback] = useState("");
   const ModuleIcon = TOOL_ICONS[module.icon];
   const headingId = `${module.id}-actions-heading`;
-  const available = module.tools.filter((tool) => tool.implemented).length;
+  const tools = module.tools.filter((tool) => isToolVisible(tool, auth?.mode === "debug"));
+  const available = tools.filter((tool) => tool.implemented).length;
 
   const handleToolVisit = (toolId: string) => {
     if (!activeCompanyId) return;
@@ -81,19 +82,21 @@ export function ModuleWorkspace({ module }: { module: ToolModuleDefinition }) {
           tone={MODULE_TONES[module.id]}
           title={module.name}
           badge={
-            <span data-development-only>
-              <Badge status="neutral" size="sm" showIcon={false}>
-                Sin conexión ERP
-              </Badge>
-            </span>
+            module.local ? undefined : (
+              <span data-development-only>
+                <Badge status="neutral" size="sm" showIcon={false}>
+                  Sin conexión ERP
+                </Badge>
+              </span>
+            )
           }
-          description={hideDevelopmentText ? undefined : module.description}
+          description={module.local || hideDevelopmentText ? undefined : module.description}
         />
 
         <Section title="Acciones disponibles" headingId={headingId}>
           <Surface flush className="p-1.5">
             <HoverList aria-labelledby={headingId}>
-              {module.tools.map((tool) => (
+              {tools.map((tool) => (
                 <li key={tool.id}>
                   <ToolCard
                     tool={tool}
@@ -106,26 +109,28 @@ export function ModuleWorkspace({ module }: { module: ToolModuleDefinition }) {
           </Surface>
         </Section>
 
-        <Section title="Estado" headingId={`${module.id}-status-heading`} data-development-only>
-          <PropertyList
-            aria-label={`Estado de ${module.name}`}
-            items={[
-              { id: "scope", label: "Alcance", value: scopeLabel, icon: Building2 },
-              {
-                id: "available",
-                label: "Acciones disponibles",
-                value: `${available} de ${module.tools.length}`,
-                icon: ListChecks,
-              },
-              { id: "erp", label: "Conexión ERP", value: "Pendiente", icon: PlugZap },
-            ]}
-            footer={
-              <p className="text-muted-foreground">
-                Las acciones se conectarán a sistemas ERP externos en una futura fase.
-              </p>
-            }
-          />
-        </Section>
+        {!module.local && (
+          <Section title="Estado" headingId={`${module.id}-status-heading`} data-development-only>
+            <PropertyList
+              aria-label={`Estado de ${module.name}`}
+              items={[
+                { id: "scope", label: "Alcance", value: scopeLabel, icon: Building2 },
+                {
+                  id: "available",
+                  label: "Acciones disponibles",
+                  value: `${available} de ${tools.length}`,
+                  icon: ListChecks,
+                },
+                { id: "erp", label: "Conexión ERP", value: "Pendiente", icon: PlugZap },
+              ]}
+              footer={
+                <p className="text-muted-foreground">
+                  Las acciones se conectarán a sistemas ERP externos en una futura fase.
+                </p>
+              }
+            />
+          </Section>
+        )}
 
         <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
           {feedback}

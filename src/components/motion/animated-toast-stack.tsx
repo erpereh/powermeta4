@@ -84,6 +84,7 @@ export interface AnimatedToastStackProps {
   className?: string;
   classNames?: ToastClassNames;
   icons?: Partial<Record<ToastStatus, ReactNode>>;
+  dismissLabel?: string;
   renderToast?: (toast: AnimatedToast) => ReactNode;
 }
 
@@ -267,6 +268,7 @@ export function AnimatedToastStack({
   className,
   classNames,
   icons,
+  dismissLabel = "Dismiss toast",
   renderToast,
 }: AnimatedToastStackProps) {
   const [portalTarget, setPortalTarget] = useState<Element | null>(null);
@@ -281,6 +283,7 @@ export function AnimatedToastStack({
 
   const stack = (
     <ol
+      data-toast-stack
       aria-live="polite"
       aria-atomic="false"
       className={cn(
@@ -302,6 +305,7 @@ export function AnimatedToastStack({
             onDismiss={onDismiss}
             classNames={classNames}
             icons={icons}
+            dismissLabel={dismissLabel}
             renderToast={renderToast}
           />
         ))}
@@ -326,6 +330,7 @@ const ToastItem = memo(function ToastItem({
   onDismiss,
   classNames,
   icons,
+  dismissLabel,
   renderToast,
 }: {
   toast: AnimatedToast;
@@ -333,6 +338,7 @@ const ToastItem = memo(function ToastItem({
   onDismiss?: (id: string) => void;
   classNames?: ToastClassNames;
   icons?: Partial<Record<ToastStatus, ReactNode>>;
+  dismissLabel: string;
   renderToast?: (toast: AnimatedToast) => ReactNode;
 }) {
   const reduce = useReducedMotion();
@@ -381,7 +387,7 @@ const ToastItem = memo(function ToastItem({
     >
       <div
         className={cn(
-          "relative overflow-hidden rounded-2xl border border-border bg-card/95 p-3 shadow-2xl backdrop-blur-xl",
+          "relative max-h-[28dvh] overflow-y-auto rounded-2xl border border-border bg-card/95 p-3 shadow-2xl backdrop-blur-xl",
           classNames?.surface,
         )}
       >
@@ -488,7 +494,7 @@ const ToastItem = memo(function ToastItem({
               <button
                 type="button"
                 onClick={() => onDismiss?.(toast.id)}
-                aria-label="Dismiss toast"
+                aria-label={dismissLabel}
                 className={cn(
                   "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground",
                   classNames?.close,

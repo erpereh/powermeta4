@@ -6,7 +6,7 @@ import Link from "next/link";
 
 import { debugLoginAction, loginAction, quickLoginAction, type LoginState } from "@/app/actions/auth";
 import { PowermetaLogo } from "@/components/branding/powermeta-logo";
-import { Input, StatefulButton } from "@/components/system";
+import { Input, StatefulButton, ToastNotice } from "@/components/system";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const initialState: LoginState = {};
@@ -69,10 +69,8 @@ export function LoginForm({
               autoComplete="current-password"
               required
             />
-            {meta4State.error && (
-              <p role="alert" className="text-sm text-destructive">
-                {meta4State.error}
-              </p>
+            {meta4State.error && !meta4Pending && (
+              <ToastNotice title="No se pudo iniciar sesión" description={meta4State.error} />
             )}
             <StatefulButton
               type="submit"
@@ -93,10 +91,8 @@ export function LoginForm({
           )}
           {quickLoginUsername && (
             <form action={quickFormAction} className="mb-3 grid gap-3">
-              {quickState.error && (
-                <p role="alert" className="text-sm text-destructive">
-                  {quickState.error}
-                </p>
+              {quickState.error && !quickPending && (
+                <ToastNotice title="No se pudo iniciar sesión" description={quickState.error} />
               )}
               <StatefulButton
                 type="submit"
@@ -114,10 +110,11 @@ export function LoginForm({
           {debugAuthEnabled && (
             <>
               <form action={debugFormAction} className="grid gap-3">
-                {debugState.error && (
-                  <p role="alert" className="text-sm text-destructive">
-                    {debugState.error}
-                  </p>
+                {debugState.error && !debugPending && (
+                  <ToastNotice
+                    title="No se pudo iniciar sesión de desarrollo"
+                    description={debugState.error}
+                  />
                 )}
                 <StatefulButton
                   type="submit"

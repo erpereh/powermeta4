@@ -31,7 +31,7 @@ export function RetributivoShell({
   return (
     <div
       data-registro-retributivo-root
-      className="flex h-svh min-h-0 min-w-0 flex-col overflow-hidden bg-background"
+      className="flex h-[calc(100svh-var(--impersonation-header-height,0px))] min-h-0 min-w-0 flex-col overflow-hidden bg-background"
     >
       <ToolsPageHeader
         title="Registro Retributivo"

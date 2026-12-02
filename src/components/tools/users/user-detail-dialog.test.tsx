@@ -2,6 +2,7 @@
 
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/components/system/toast";
 
 import { getMeta4EmployeeDetailViewAction } from "@/app/actions/meta4-employee-detail";
 
@@ -28,7 +29,7 @@ describe("UserDetailDialog", () => {
     expect(document.querySelector('[aria-busy="true"]')).toBeTruthy();
   });
 
-  it("shows a destructive alert when the view is unavailable", async () => {
+  it("shows an error toast when the view is unavailable", async () => {
     mockedAction.mockResolvedValue({
       available: false,
       employeeId: "1013",
@@ -38,7 +39,9 @@ describe("UserDetailDialog", () => {
       emails: [],
     });
 
-    render(<UserDetailDialog employeeId="1013" open onOpenChange={() => {}} />);
+    render(<UserDetailDialog employeeId="1013" open onOpenChange={() => {}} />, {
+      wrapper: ToastProvider,
+    });
 
     await waitFor(() => {
       expect(
