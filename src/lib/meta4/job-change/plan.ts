@@ -25,6 +25,7 @@ import type {
   JobChangeFieldChange,
   JobChangeOperation,
   JobChangePlan,
+  JobChangeFieldErrors,
   JobChangeRequest,
   JobChangeSituation,
   JobChangeSlice,
@@ -93,28 +94,36 @@ const INTEGER = /^\d{1,4}$/;
 const slicesOf = (situation: JobChangeSituation, field: JobChangeFieldId) =>
   situation.fields.find((entry) => entry.field === field)?.slices ?? [];
 
-const validate = (input: JobChangePlanInput): string[] => {
+const validate = (input: JobChangePlanInput): JobChangeFieldErrors => {
   const { situation, request } = input;
-  const errors: string[] = [];
+  const errors: JobChangeFieldErrors = {};
+  const add = (field: keyof JobChangeFieldErrors, message: string) => {
+    (errors[field] ??= []).push(message);
+  };
   const { cutDate } = request;
   if (!isDate(cutDate)) {
-    errors.push("La fecha de corte no es una fecha válida.");
+    add("cutDate", "La fecha efectiva debe ser una fecha válida.");
     return errors;
   }
   if (before(cutDate, situation.role.startDate)) {
-    errors.push(`La fecha de corte es anterior al inicio del rol (${situation.role.startDate}).`);
+    add(
+      "cutDate",
+      `La fecha efectiva es anterior al inicio del rol (${situation.role.startDate}).`,
+    );
   }
   if (situation.role.endDate !== END_OF_TIME && before(situation.role.endDate, cutDate)) {
-    errors.push(`La fecha de corte es posterior al fin del rol (${situation.role.endDate}).`);
+    add("cutDate", `La fecha efectiva es posterior al fin del rol (${situation.role.endDate}).`);
   }
   if (before(cutDate, situation.period.startDate)) {
-    errors.push(
-      `La fecha de corte es anterior al alta del periodo (${situation.period.startDate}).`,
+    add(
+      "cutDate",
+      `La fecha efectiva es anterior al alta del periodo (${situation.period.startDate}).`,
     );
   }
   if (situation.period.endDate !== END_OF_TIME && before(situation.period.endDate, cutDate)) {
-    errors.push(
-      `La fecha de corte es posterior a la baja del periodo (${situation.period.endDate}).`,
+    add(
+      "cutDate",
+      `La fecha efectiva es posterior a la baja del periodo (${situation.period.endDate}).`,
     );
   }
   // El rol se queda sin puesto o sin posición si la rama elegida no tiene ninguno.
@@ -122,24 +131,24 @@ const validate = (input: JobChangePlanInput): string[] => {
     const hasJob =
       requestedValue(request, "job") !== "" ||
       sliceAt(slicesOf(situation, "job"), cutDate) !== null;
-    if (!hasJob) errors.push("Indica el puesto que quieres asignar.");
+    if (!hasJob) add("job", "Indica el puesto que quieres asignar.");
   } else {
     const current = sliceAt(slicesOf(situation, "position"), cutDate);
     const requested = requestedValue(request, "position");
     if (requested === "" && current === null) {
-      errors.push("Indica la posición que quieres asignar.");
+      add("position", "Indica la posición que quieres asignar.");
     }
     const occupation = occupationValue(request);
     const pattern = request.occupationType === "headcount" ? INTEGER : DECIMAL_2;
     const amount = Number(occupation.value.replace(",", "."));
     if (occupation.value === "") {
       if (requested !== "" || current === null) {
-        errors.push("Indica la ocupación de la posición (horas, EJC o efectivos).");
+        add("occupation", "Indica la ocupación de la posición.");
       }
     } else if (!pattern.test(occupation.value)) {
-      errors.push("La ocupación de la posición no tiene un valor válido.");
+      add("occupation", "La ocupación de la posición no tiene un valor válido.");
     } else if (request.occupationType === "hours" && (amount <= 0 || amount > 168)) {
-      errors.push("Las horas de la posición deben estar entre 0 y 168.");
+      add("occupation", "Las horas de la posición deben estar entre 0 y 168.");
     }
   }
   return errors;
@@ -256,7 +265,8 @@ const roleColumns = (
  */
 export const planJobChange = (input: JobChangePlanInput): JobChangePlan => {
   const { situation, request, auditTables } = input;
-  const errors = validate(input);
+  const fieldErrors = validate(input);
+  const errors = Object.values(fieldErrors).flat();
   const changes = changesOf(input);
   if (errors.length === 0 && changes.length === 0) {
     errors.push("No hay ningún cambio respecto a la situación actual.");
@@ -280,6 +290,7 @@ export const planJobChange = (input: JobChangePlanInput): JobChangePlan => {
       operations,
       warnings,
       errors,
+      fieldErrors,
     };
   }
 
@@ -352,9 +363,7 @@ export const planJobChange = (input: JobChangePlanInput): JobChangePlan => {
     const endColumn = present[0]?.endColumn ?? "DT_END";
     if (present.some((spec) => spec.id === "categoryGroup") && touched) {
       if (input.derived.categoryGroup === null) {
-        warnings.push(
-          "La agrupación de categoría (CALCULA_VACIOS) no se ha podido calcular para el puesto nuevo.",
-        );
+        warnings.push("No se pudo calcular la agrupación de categoría para el puesto nuevo.");
       }
     }
     if (present.some((spec) => spec.id === "categoryEquivalence") && touched) {
@@ -474,13 +483,10 @@ export const planJobChange = (input: JobChangePlanInput): JobChangePlan => {
       );
     }
   }
-  if (request.reason.trim() === "") {
-    warnings.push("Sin motivo del cambio: Meta4 lo guarda en el rol y en los históricos.");
-  }
   // SRCO_VAL_PAYROLL_LOCK solo bloquea si el parámetro de aplicación lo pide.
   if (input.payrollLock.managed) {
     warnings.push(
-      "Meta4 controla el bloqueo de nómina (SCO_MNG_LOCKED_PAYS distinto de 0) y powermeta4 todavía no lo reproduce: comprueba en PeopleNet que la fecha de corte es posterior a la última paga cerrada o bloqueada.",
+      "Comprueba el bloqueo de nómina en PeopleNet. La fecha efectiva debe ser posterior a la última paga cerrada o bloqueada.",
     );
   }
 

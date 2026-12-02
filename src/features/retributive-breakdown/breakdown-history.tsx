@@ -19,6 +19,7 @@ import {
   MenuTrigger,
   Modal,
   StatefulButton,
+  ToastNotice,
 } from "@/components/system";
 import { cn } from "@/lib/utils";
 
@@ -250,9 +251,7 @@ export function BreakdownHistoryView({
         }
       >
         {deleteError && (
-          <p role="alert" className="text-sm text-destructive">
-            {deleteError}
-          </p>
+          <ToastNotice title="No se pudo eliminar el análisis" description={deleteError} />
         )}
       </Modal>
     </section>

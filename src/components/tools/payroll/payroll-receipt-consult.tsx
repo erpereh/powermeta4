@@ -6,7 +6,6 @@ import { ReceiptText } from "lucide-react";
 import { getPayrollReceiptAction } from "@/app/actions/payroll-receipt";
 import {
   Button,
-  Callout,
   Combobox,
   ComboboxContent,
   ComboboxEmpty,
@@ -24,6 +23,7 @@ import {
   TabsList,
   TabsTrigger,
   type ComboboxFilter,
+  ToastNotice,
 } from "@/components/system";
 import { matchesPayFilter } from "@/lib/payroll/pay-category";
 import {
@@ -296,9 +296,7 @@ export function PayrollReceiptConsult({
       </div>
 
       {paysError ? (
-        <Callout status="error" title="Calendario de pagas no disponible">
-          {paysError}
-        </Callout>
+        <ToastNotice title="Calendario de pagas no disponible" description={paysError} />
       ) : null}
 
       <Section title="Ejecución del recibo de nómina" description="Parámetros de la consulta">
@@ -428,9 +426,7 @@ export function PayrollReceiptConsult({
           />
         ) : null}
         {state.status === "error" ? (
-          <Callout status="error" title="No se ha podido mostrar el recibo">
-            {state.message}
-          </Callout>
+          <ToastNotice title="No se ha podido mostrar el recibo" description={state.message} />
         ) : null}
         {state.status === "ready" ? (
           <PayrollReceiptRange

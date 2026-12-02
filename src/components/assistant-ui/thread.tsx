@@ -44,7 +44,14 @@ import {
 } from "@/components/chat/chat-attachments";
 import { ATTACHMENT_FORMATS_LABEL } from "@/lib/chat/chat-data";
 import { PeopleNetCard } from "@/components/chat/peoplenet-card";
-import { Badge, Button, MessageBubble, MessageBubbleContent, Loader } from "@/components/system";
+import {
+  Badge,
+  Button,
+  MessageBubble,
+  MessageBubbleContent,
+  Loader,
+  ToastNotice,
+} from "@/components/system";
 import { getChatStatusLabel, type ChatStatus } from "@/lib/chat/chat-status";
 import { cn } from "@/lib/utils";
 
@@ -166,6 +173,7 @@ const Composer = ({ inputRef, chatStatus }: ComposerProps) => {
   useAuiEvent("composer.send", () => setAttachmentError(""));
   return (
     <ComposerPrimitive.Root
+      data-toast-clearance="composer"
       className="relative flex w-full flex-col"
       onSubmit={(event) => {
         if (blockedByAttachment) event.preventDefault();
@@ -250,9 +258,7 @@ const Composer = ({ inputRef, chatStatus }: ComposerProps) => {
             </div>
           </div>
           {attachmentError ? (
-            <p role="alert" className="px-2 text-xs text-destructive">
-              {attachmentError}
-            </p>
+            <ToastNotice title="No se pudo adjuntar el archivo" description={attachmentError} />
           ) : null}
         </div>
       </ComposerPrimitive.AttachmentDropzone>
@@ -315,7 +321,7 @@ const AssistantMessage: FC = () => {
               </div>
             ) : null}
             <MessagePrimitive.Error>
-              <ErrorPrimitive.Root className="mt-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+              <ErrorPrimitive.Root className="mt-2 text-xs text-muted-foreground">
                 <ErrorPrimitive.Message />
               </ErrorPrimitive.Root>
             </MessagePrimitive.Error>

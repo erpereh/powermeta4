@@ -4,7 +4,7 @@ import { ArrowLeft, FlaskConical, Save } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { rehearseAppUserAction, saveAppUserAction } from "@/app/actions/app-users";
-import { Avatar, Button, Callout, Modal, Section, Surface } from "@/components/system";
+import { Avatar, Button, Callout, Modal, Section, Surface, ToastNotice } from "@/components/system";
 import { EditableField, FIELD_GRID } from "@/features/user-maintenance/editable-field";
 import { PendingNotes } from "@/features/user-maintenance/read-only-fields";
 import {
@@ -31,21 +31,24 @@ const SECTIONS: readonly { id: AppUserFieldSection; title: string }[] = [
 function WriteReport({ report }: { report: AppUserWriteReport }) {
   if (report.changes.length === 0) {
     return (
-      <Callout title="No hay nada que grabar">
-        Los campos coinciden con lo que ya tiene PeopleNet.
-      </Callout>
+      <ToastNotice
+        status="info"
+        title="No hay nada que grabar"
+        description="Los campos coinciden con lo que ya tiene PeopleNet."
+      />
     );
   }
 
   return (
-    <Callout
-      status={report.committed ? "success" : "info"}
-      title={
-        report.committed
-          ? `Grabado en PeopleNet: ${report.changes.length} campos`
-          : `Ensayo correcto: ${report.changes.length} campos, transacción deshecha`
-      }
-    >
+    <section className="space-y-2 text-sm" aria-label="Campos del cambio">
+      <ToastNotice
+        status="success"
+        title={
+          report.committed
+            ? `Grabado en PeopleNet: ${report.changes.length} campos`
+            : `Ensayo correcto: ${report.changes.length} campos, transacción deshecha`
+        }
+      />
       <ul className="space-y-1">
         {report.changes.map((change) => (
           <li key={change.column}>
@@ -54,12 +57,7 @@ function WriteReport({ report }: { report: AppUserWriteReport }) {
           </li>
         ))}
       </ul>
-      {report.committed ? null : (
-        <p className="mt-2 text-xs">
-          PeopleNet aceptó el cambio y la transacción acabó en ROLLBACK: no se ha escrito nada.
-        </p>
-      )}
-    </Callout>
+    </section>
   );
 }
 
@@ -181,9 +179,7 @@ export function ApplicationUserEditor({
         </Callout>
 
         {message ? (
-          <p role="alert" className="text-sm text-destructive">
-            {message}
-          </p>
+          <ToastNotice title="No se pudo completar la operación" description={message} />
         ) : null}
 
         {report ? <WriteReport report={report} /> : null}

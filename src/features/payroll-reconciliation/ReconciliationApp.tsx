@@ -20,6 +20,7 @@ import {
   TabsList,
   TabsTrigger,
   Tooltip,
+  ToastNotice,
 } from "@/components/system";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 import { METRICS } from "@/lib/payroll-reconciliation/catalogue";
@@ -229,6 +230,7 @@ function ReconciliationFrame({ companyId, demo }: { companyId: string | null; de
     });
   return (
     <main className="flex min-h-svh min-w-0 flex-col">
+      {error ? <ToastNotice title="No se pudo completar la operación" description={error} /> : null}
       <PageHeader
         title="Cuadre de nómina"
         icon={FileSpreadsheet}
@@ -258,11 +260,7 @@ function ReconciliationFrame({ companyId, demo }: { companyId: string | null; de
       />
       <div className="mx-auto w-full min-w-0 max-w-7xl space-y-5 p-4 sm:p-6" aria-busy={busy}>
         {error && !selected && (
-          <div
-            role="alert"
-            className="rounded-lg border border-destructive p-3 text-sm text-destructive"
-          >
-            {error}
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Button
               variant="ghost"
               size="sm"
@@ -639,11 +637,6 @@ function ReconciliationFrame({ companyId, demo }: { companyId: string | null; de
         )}
       </div>
       <Modal open={newOpen} onOpenChange={setNewOpen} title="Nuevo expediente" size="lg">
-        {error && (
-          <p role="alert" className="mb-3 text-sm text-destructive">
-            {error}
-          </p>
-        )}
         <SelectionForm
           runs={runs}
           demo={demo}
@@ -669,11 +662,6 @@ function ReconciliationFrame({ companyId, demo }: { companyId: string | null; de
         description="Las nuevas instantáneas sustituirán a las guardadas. Se recalcularán los controles y las revisiones afectadas quedarán invalidadas."
         size="lg"
       >
-        {error && (
-          <p role="alert" className="mb-3 text-sm text-destructive">
-            {error}
-          </p>
-        )}
         {dossier && (
           <SelectionForm
             key={dossier.revision}
@@ -746,8 +734,7 @@ function ReconciliationFrame({ companyId, demo }: { companyId: string | null; de
         dismissible={!busy}
       >
         {error && (
-          <p role="alert" className="mb-3 text-sm text-destructive">
-            {error}
+          <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
             <Button
               size="sm"
               variant="outline"
@@ -774,7 +761,7 @@ function ReconciliationFrame({ companyId, demo }: { companyId: string | null; de
             >
               Volver a cargar expediente
             </Button>
-          </p>
+          </div>
         )}
         {selected && (
           <ReviewFields

@@ -1,8 +1,19 @@
 /** @vitest-environment jsdom */
 
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render as renderView,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { ToastProvider } from "@/components/system/toast";
+
+const render = (ui: Parameters<typeof renderView>[0]) => renderView(ui, { wrapper: ToastProvider });
 
 vi.mock("@/app/actions/meta4-hire", () => ({
   launchMeta4HireAction: vi.fn(),
@@ -249,9 +260,11 @@ describe("UsersHireForm", () => {
     render(<UsersHireForm catalogs={CATALOGS} />);
     fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "Conservar" } });
     await user.click(screen.getByRole("button", { name: "Rellenar datos de prueba" }));
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "No se ha encontrado una población compatible para los datos de prueba.",
-    );
+    expect(
+      await screen.findByText(
+        "No se ha encontrado una población compatible para los datos de prueba.",
+      ),
+    ).toBeTruthy();
     expect(inputValue("Nombre")).toBe("Conservar");
     expect(inputValue("Primer apellido")).toBe("");
     expect(inputValue("Núm. de documento")).toBe("");
@@ -1054,14 +1067,12 @@ describe("UsersHireForm", () => {
     await user.click(screen.getByRole("button", { name: "Lanzar alta" }));
     await user.click(screen.getByRole("button", { name: "Confirmar" }));
 
-    const dialog = await screen.findByRole("dialog", { name: "No se ha podido dar de alta" });
-    expect(within(dialog).getByRole("alert").textContent).toBe(
-      "Meta4 no permite dar de alta con el rol M4EMPLOYEE.Persona 1: Conéctate a Meta4 con un rol de RRHH.",
-    );
-    await user.click(within(dialog).getByRole("button", { name: "Entendido" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "No se ha podido dar de alta" })).toBeNull(),
-    );
+    expect(await screen.findByText("No se ha podido dar de alta")).toBeTruthy();
+    expect(
+      screen.getByText(/Meta4 no permite dar de alta.*Conéctate a Meta4 con un rol de RRHH/),
+    ).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Cerrar aviso" }));
+    await waitFor(() => expect(screen.queryByText("No se ha podido dar de alta")).toBeNull());
     expect(launchHire).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByRole("button", { name: "Lanzar alta" })).toBeTruthy();
@@ -1120,10 +1131,12 @@ describe("UsersHireForm", () => {
     await user.click(screen.getByRole("button", { name: "Confirmar" }));
 
     expect(launchHire).toHaveBeenCalledTimes(1);
-    expect((await screen.findByRole("status")).textContent).toBe(
-      "Alta de 2 personas completada en PeopleNet (IDs 1821, 1822)" +
-        "Persona 2: ya hay otra persona con el mismo nombre en PeopleNet.",
-    );
+    expect(
+      await screen.findByText("Alta de 2 personas completada en PeopleNet (IDs 1821, 1822)"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Persona 2: ya hay otra persona con el mismo nombre en PeopleNet."),
+    ).toBeTruthy();
     expect(launchHire.mock.calls.at(0)?.at(0)).toMatchObject([
       {
         firstName: "Nuria",

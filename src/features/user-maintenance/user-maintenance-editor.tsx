@@ -4,7 +4,16 @@ import { ArrowLeft, FlaskConical, Plus, Save, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { rehearseUserMaintenanceAction, saveUserMaintenanceAction } from "@/app/actions/app-users";
-import { Avatar, Button, Callout, Input, Modal, Section, Surface } from "@/components/system";
+import {
+  Avatar,
+  Button,
+  Callout,
+  Input,
+  Modal,
+  Section,
+  Surface,
+  ToastNotice,
+} from "@/components/system";
 import { userMaintenanceFields } from "@/lib/meta4/app-users/editable";
 import type {
   UserMaintenanceAccessValue,
@@ -30,21 +39,24 @@ function WriteReport({ report }: { report: UserMaintenanceReport }) {
   const total = report.account.length + report.accesses.length + report.aliases.length;
   if (total === 0) {
     return (
-      <Callout title="No hay nada que grabar">
-        La ficha coincide con lo que ya tiene PeopleNet.
-      </Callout>
+      <ToastNotice
+        status="info"
+        title="No hay nada que grabar"
+        description="La ficha coincide con lo que ya tiene PeopleNet."
+      />
     );
   }
 
   return (
-    <Callout
-      status={report.committed ? "success" : "info"}
-      title={
-        report.committed
-          ? `Grabado en PeopleNet: ${total} cambios`
-          : `Ensayo correcto: ${total} cambios, transacción deshecha`
-      }
-    >
+    <section className="space-y-2 text-sm" aria-label="Cambios en la ficha">
+      <ToastNotice
+        status="success"
+        title={
+          report.committed
+            ? `Grabado en PeopleNet: ${total} cambios`
+            : `Ensayo correcto: ${total} cambios, transacción deshecha`
+        }
+      />
       <ul className="space-y-1">
         {report.account.map((change) => (
           <li key={change.column}>
@@ -63,12 +75,7 @@ function WriteReport({ report }: { report: UserMaintenanceReport }) {
           </li>
         ))}
       </ul>
-      {report.committed ? null : (
-        <p className="mt-2 text-xs">
-          PeopleNet aceptó cada sentencia y la transacción acabó en ROLLBACK: no se ha escrito nada.
-        </p>
-      )}
-    </Callout>
+    </section>
   );
 }
 
@@ -214,9 +221,7 @@ export function UserMaintenanceEditorScreen({
         </Callout>
 
         {message ? (
-          <p role="alert" className="text-sm text-destructive">
-            {message}
-          </p>
+          <ToastNotice title="No se pudo completar la operación" description={message} />
         ) : null}
 
         {issues.length > 0 ? (

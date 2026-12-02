@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { listAppUsersAction } from "@/app/actions/app-users";
-import { Button, Callout, Surface } from "@/components/system";
+import { Button, Surface, ToastNotice } from "@/components/system";
 import type { AppUserIdentity, AppUsersView } from "@/lib/meta4/app-users/types";
 
 import type { UserIdentity } from "./identity";
@@ -20,17 +20,13 @@ const toPickerIdentity = (identity: AppUserIdentity): UserIdentity => ({
 
 function Retry({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <Callout
-      status="error"
-      title="No se pudo leer en PeopleNet"
-      action={
-        <Button variant="outline" size="sm" onClick={onRetry}>
-          Reintentar
-        </Button>
-      }
-    >
-      {message}
-    </Callout>
+    <div className="flex flex-wrap items-center gap-2">
+      <ToastNotice title="No se pudo leer en PeopleNet" description={message} />
+      <p className="text-sm text-muted-foreground">Consulta no disponible.</p>
+      <Button variant="outline" size="sm" onClick={onRetry}>
+        Reintentar
+      </Button>
+    </div>
   );
 }
 

@@ -15,6 +15,7 @@ import {
   MenuTrigger,
   Modal,
   StatefulButton,
+  ToastNotice,
 } from "@/components/system";
 import type { StoredAnalysis } from "@/features/registro-retributivo/types";
 import { displayText } from "@/features/registro-retributivo/ui/displayText";
@@ -219,7 +220,9 @@ export function HistoryView() {
         <p className="text-sm leading-6 text-muted-foreground">
           Esta acción elimina el análisis guardado de la base SQLite local. No se pueden recuperar los resultados una vez borrados.
         </p>
-        {deletionError ? <p role="alert" className="mt-3 text-sm font-semibold text-destructive">{deletionError}</p> : null}
+        {deletionError ? (
+          <ToastNotice title="No se pudo eliminar el análisis" description={deletionError} />
+        ) : null}
       </Modal>
     </div>
   );

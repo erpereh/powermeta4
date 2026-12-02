@@ -13,6 +13,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  ToastNotice,
 } from "@/components/system";
 import type { HireCatalogState } from "@/lib/meta4/hire/catalogs";
 import type { Meta4HireIssue } from "@/lib/meta4/hire/errors";
@@ -100,7 +101,7 @@ export function UsersHireForm({ catalogs }: { catalogs: HireCatalogState }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<FormError | null>(null);
-  /** Errors of the launch itself (PeopleNet, Meta4, security) open in a modal. */
+  /** Errors returned by PeopleNet after the form passes field validation. */
   const [launchError, setLaunchError] = useState<FormError | null>(null);
   const [success, setSuccess] = useState<{ message: string; note?: string } | null>(null);
   const [feedback, setFeedback] = useState<Readonly<Record<number, PersonFeedback>>>({});
@@ -317,7 +318,7 @@ export function UsersHireForm({ catalogs }: { catalogs: HireCatalogState }) {
             : result.message,
           issues: issues.filter((issue) => !issue.field),
         };
-        // Field problems stay next to the marked fields; the rest opens in a modal.
+        // Field problems stay next to the marked fields.
         if (firstField) setError(failure);
         else setLaunchError(failure);
         return;
@@ -522,10 +523,7 @@ export function UsersHireForm({ catalogs }: { catalogs: HireCatalogState }) {
           </div>
         ) : null}
         {success ? (
-          <div role="status" className="space-y-1 text-sm">
-            <p className="text-foreground">{success.message}</p>
-            {success.note ? <p className="text-muted-foreground">{success.note}</p> : null}
-          </div>
+          <ToastNotice status="success" title={success.message} description={success.note} />
         ) : null}
 
         <div className="sticky bottom-0 z-10 -mx-4 mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
@@ -574,35 +572,17 @@ export function UsersHireForm({ catalogs }: { catalogs: HireCatalogState }) {
           }
         />
 
-        <Modal
-          open={launchError !== null}
-          onOpenChange={(open) => {
-            if (!open) setLaunchError(null);
-          }}
-          title="No se ha podido dar de alta"
-          size="md"
-          footer={
-            <Button type="button" size="sm" onClick={() => setLaunchError(null)}>
-              Entendido
-            </Button>
-          }
-        >
-          {launchError ? (
-            <div role="alert" className="space-y-2 text-sm">
-              <p className="text-foreground">{launchError.message}</p>
-              {launchError.issues.length > 0 ? (
-                <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-                  {launchError.issues.map((issue, index) => (
-                    <li key={`${issue.person ?? 0}-${index}`}>
-                      {issue.person ? `Persona ${issue.person}: ` : ""}
-                      {issue.message}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
-          ) : null}
-        </Modal>
+        {launchError ? (
+          <ToastNotice
+            title="No se ha podido dar de alta"
+            description={[
+              launchError.message,
+              ...launchError.issues.map((issue) =>
+                issue.person ? `Persona ${issue.person}. ${issue.message}` : issue.message,
+              ),
+            ].join(" ")}
+          />
+        ) : null}
       </div>
     </HireCatalogsProvider>
   );

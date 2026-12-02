@@ -1,5 +1,18 @@
 # powermeta4 - estado de tareas
 
+## Cambio de puesto y avisos globales — 2026-12-01
+
+- [x] Sustituir el contenido apilado por Persona, Cambio y Revisión.
+      Conservar el borrador al volver y pedir confirmación antes de grabar.
+- [x] Retirar los avisos técnicos de la pantalla y mostrar los resultados
+      con el toast global. Mantener las validaciones vinculadas a los campos
+      y los controles de recuperación en sus pantallas.
+- [x] Revisar el flujo y la posición de los avisos con datos ficticios en
+      Chromium, en claro y oscuro, a 1440, 1024, 768 y 390 px.
+- [x] Pasan el chequeo de tipos, la compilación, la revisión del diff y la
+      suite en cuatro lotes (1.967 aprobadas y dos omitidas). El lint
+      mantiene nueve avisos y formato previo en 826 archivos.
+
 ## Integración de `salvadev` en `davidev` — 2026-12-01
 
 - [x] Conservar los cambios de ambas ramas y reunir sus entradas de tareas y

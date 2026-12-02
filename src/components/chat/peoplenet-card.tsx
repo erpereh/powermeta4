@@ -2,7 +2,7 @@
 
 import { useAuiState } from "@assistant-ui/react";
 import { createContext, useContext, useEffect, useState } from "react";
-import { Button } from "@/components/system";
+import { Button, ToastNotice } from "@/components/system";
 import { readChatSources } from "@/lib/chat/chat-data";
 import {
   PEOPLENET_PAGE_SIZE,
@@ -178,7 +178,7 @@ function PeopleNetResultCard({
       ) : null}
       {page !== null && state.type === "error" ? (
         <div className="mt-2 space-y-2">
-          <p role="alert">{state.message}</p>
+          <ToastNotice title="No se pudo abrir el resultado" description={state.message} />
           <Button
             type="button"
             size="sm"

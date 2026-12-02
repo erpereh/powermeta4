@@ -6,7 +6,6 @@ import { FileSpreadsheet } from "lucide-react";
 import { getPayrollReportRunAction } from "@/app/actions/payroll-reports";
 import {
   Badge,
-  Callout,
   Combobox,
   ComboboxContent,
   ComboboxEmpty,
@@ -20,6 +19,7 @@ import {
   Table,
   type ComboboxFilter,
   type TableProps,
+  ToastNotice,
 } from "@/components/system";
 import { payrollReportRunId } from "@/lib/payroll-reports/run-key";
 import { getWorkspaceScopeLabel } from "@/lib/workspaces/scope-label";
@@ -201,9 +201,10 @@ export function PayrollResultsConsult({
       </div>
 
       {runsError ? (
-        <Callout status="error" title="Resultados no disponibles">
-          {runsError}
-        </Callout>
+        <>
+          <ToastNotice title="Resultados no disponibles" description={runsError} />
+          <p className="text-sm text-muted-foreground">No hay ejecuciones disponibles.</p>
+        </>
       ) : (
         <Section title="Resultados para informes">
           <div className="space-y-3">
@@ -285,9 +286,7 @@ export function PayrollResultsConsult({
           </p>
         ) : null}
         {state.status === "error" ? (
-          <Callout status="error" title="No se ha podido mostrar el resultado">
-            {state.message}
-          </Callout>
+          <ToastNotice title="No se ha podido mostrar el resultado" description={state.message} />
         ) : null}
         {state.status === "ready" ? (
           <PayrollResultDetail key={state.id} detail={state.detail} />

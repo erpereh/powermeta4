@@ -95,8 +95,12 @@ acento conserva únicamente su título y selector.
   API controlada: `open`, `onOpenChange`, `title`, `description`, `children`,
   `footer`, `size`. Sin hold-to-confirm.
 - **Un Toast**: un solo `AnimatedToastStack` vía `ToastProvider` +
-  `useToast().toast({ title, description, status })`. Status:
-  `neutral | info | loading | success | error`. `warning` se mapea a `error`.
+  `useToast().toast({ title, description, status })` o `ToastNotice` para
+  avisos ligados a un resultado. Vive abajo a la derecha, fuera del flujo de
+  la página. Los éxitos e informaciones breves caducan. Las advertencias y
+  errores se mantienen hasta cerrar el aviso o retirar su resultado.
+  `warning` usa el estilo `error` de beUI. Los campos conservan sus
+  validaciones y los estados de pantalla usan texto contextual sin tarjeta.
 - **Tabs** variante pill por defecto.
 - **Table** beUI (fachada `Table`).
 - **Drawer**: ancho inicial medido sobre el contenido, con `md` (26rem) y
@@ -390,6 +394,18 @@ Agrupaciones conserva los filtros y las cabeceras de media y mediana dentro
 de `DataTableShell`. El historial usa `HoverList` con la fecha, el periodo,
 los recuentos y un menú separado de la acción de abrir. El borrado individual
 y el borrado del historial se confirman mediante `Modal`.
+
+## Cambio de puesto o categoría
+
+Persona, Cambio y Revisión se muestran de uno en uno en una misma
+superficie. Cambio deja visibles la fecha, el motivo, el puesto o posición y
+la categoría. «Situación actual» y «Más opciones» empiezan plegados. La
+revisión compara los valores actual y nuevo de cada campo modificado y
+permite volver al borrador conservando los valores.
+
+«Ensayar sin guardar» identifica el ensayo. En modo directo, el guardado
+abre un Modal de confirmación con persona y fecha. El resultado se anuncia
+en el toast global y los detalles del rechazo se consultan en la revisión.
 
 ## Chat y recomendaciones
 

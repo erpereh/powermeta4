@@ -7,7 +7,7 @@ import { EmployeeExclusionsCard } from "@/features/registro-retributivo/componen
 import { ConceptMapEditor } from "@/features/registro-retributivo/components/settings/concept-map/ConceptMapEditor";
 import { SettingsSectionHeader } from "@/features/registro-retributivo/components/settings/SettingsSectionHeader";
 import { personStatusMeta } from "@/features/registro-retributivo/components/common/personStatus";
-import { Callout, HoverList, Input, Surface } from "@/components/system";
+import { HoverList, Input, Surface, ToastNotice } from "@/components/system";
 import { formatEuro } from "@/features/registro-retributivo/utils/money";
 import { cn } from "@/lib/utils";
 
@@ -128,9 +128,11 @@ function GeneralSection() {
           />
         </div>
         {incident <= tolerance ? (
-          <Callout status="info" title="Nadie quedará «A revisar»" className="mt-4">
-            El importe de «Con diferencia» es igual o menor que el margen de tolerancia.
-          </Callout>
+          <ToastNotice
+            status="warning"
+            title="Nadie quedará «A revisar»"
+            description="El importe de «Con diferencia» es igual o menor que el margen de tolerancia."
+          />
         ) : null}
       </Surface>
       <p className="mt-3 text-xs text-muted-foreground">Los cambios se guardan al momento y se aplican en el próximo análisis.</p>

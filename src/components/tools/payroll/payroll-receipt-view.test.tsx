@@ -1,9 +1,12 @@
 /** @vitest-environment jsdom */
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render as renderView, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { ToastProvider } from "@/components/system/toast";
 import { sampleReceipt as receipt } from "./payroll-receipt.fixture";
+
+const render = (ui: Parameters<typeof renderView>[0]) => renderView(ui, { wrapper: ToastProvider });
 
 import { PayrollReceiptView } from "./payroll-receipt-view";
 

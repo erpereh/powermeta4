@@ -2,8 +2,6 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  AlertCircle,
-  CheckCircle2,
   Database,
   Download,
   FileArchive,
@@ -27,8 +25,8 @@ import {
   StatefulButton,
   Switch,
   ThemeModeControl,
+  ToastNotice,
 } from "@/components/system";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { useDevelopmentText } from "@/hooks/use-development-text";
@@ -283,19 +281,11 @@ export function SettingsContent({ variant = "page", className }: SettingsContent
   return (
     <div className={cn("flex min-h-0 flex-1 flex-col gap-4", className)}>
       {(error || notice) && (
-        <Alert
-          variant={error ? "destructive" : "default"}
-          className={cn(
-            "border-border",
-            error ? "border-destructive/30 bg-destructive/5" : "bg-muted/40",
-          )}
-        >
-          {error ? <AlertCircle /> : <CheckCircle2 />}
-          <AlertTitle>
-            {error ? "No se pudo completar la operación" : "Operación completada"}
-          </AlertTitle>
-          <AlertDescription>{error || notice}</AlertDescription>
-        </Alert>
+        <ToastNotice
+          title={error ? "No se pudo completar la operación" : "Operación completada"}
+          description={error || notice}
+          status={error ? "error" : "success"}
+        />
       )}
 
       <div
@@ -434,21 +424,17 @@ export function SettingsContent({ variant = "page", className }: SettingsContent
                 <Skeleton className="h-20 w-full" />
               </div>
             ) : isDebugMode || profile?.debugMode ? (
-              <Alert data-development-only className="border-border bg-muted/40">
-                <AlertCircle />
-                <AlertTitle>Modo de desarrollo</AlertTitle>
-                <AlertDescription>
-                  El perfil Meta4 no está disponible en modo debug.
-                </AlertDescription>
-              </Alert>
+              <p data-development-only className="text-sm text-muted-foreground">
+                El perfil Meta4 no está disponible en modo debug.
+              </p>
             ) : !profile?.available ? (
-              <Alert variant="destructive" className="border-destructive/30 bg-destructive/5">
-                <AlertCircle />
-                <AlertTitle>Perfil no disponible</AlertTitle>
-                <AlertDescription>
-                  No se han podido cargar los datos del usuario desde Meta4.
-                </AlertDescription>
-              </Alert>
+              <>
+                <ToastNotice
+                  title="Perfil no disponible"
+                  description="No se han podido cargar los datos del usuario desde Meta4."
+                />
+                <p className="text-sm text-muted-foreground">Perfil Meta4 no disponible.</p>
+              </>
             ) : (
               <section className="space-y-6">
                 <div className="flex flex-wrap items-center gap-2">

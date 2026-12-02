@@ -2,8 +2,8 @@
 
 /**
  * Cambio de puesto o categoría: lee la situación actual y prepara el plan con
- * la sociedad del contexto operativo, nunca la del navegador. No graba nada en
- * PeopleNet.
+ * la sociedad del contexto operativo. El modo del servidor decide si se puede
+ * grabar un cambio confirmado.
  */
 import { requireAuthContext } from "@/lib/auth/session";
 import { parseJobChangeRequest } from "@/lib/meta4/job-change/request";

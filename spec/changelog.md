@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-01 - Cambio de puesto en tres pasos y avisos globales
+
+- «Cambiar puesto o categoría» mantiene un solo panel con Persona, Cambio
+  y Revisión. La situación actual y los campos secundarios quedan plegados.
+  La revisión compara los cambios y el guardado pide confirmación.
+- Los avisos de operaciones se muestran con beUI abajo a la derecha.
+  Los errores y advertencias permanecen hasta cerrar el aviso o resolver
+  la situación. Los campos conservan sus indicaciones.
+- Revisión en Chromium con datos ficticios y ambos temas a 1440, 1024,
+  768 y 390 px. Pasan el chequeo de tipos, la compilación, la revisión del
+  diff y la suite en cuatro lotes (1.967 aprobadas y dos omitidas). El
+  lint conserva nueve avisos y formato previo en 826 archivos.
+
 ## 2026-12-01 - Integración de `salvadev` en `davidev`
 
 - Incorpora el cambio de puesto y las tres vistas de usuarios de PeopleNet

@@ -17,6 +17,7 @@ import {
   Input,
   Modal,
   Surface,
+  ToastNotice,
 } from "@/components/system";
 import type { AppUserIdentity } from "@/lib/meta4/app-users/types";
 import type {
@@ -106,21 +107,24 @@ function WriteReport({ report }: { report: ImpersonationWriteReport }) {
   const total = report.targets.length + report.debugUser.length + report.identities.length;
   if (total === 0) {
     return (
-      <Callout title="No hay nada que grabar">
-        La suplantación coincide con lo que ya tiene PeopleNet.
-      </Callout>
+      <ToastNotice
+        status="info"
+        title="No hay nada que grabar"
+        description="La suplantación coincide con lo que ya tiene PeopleNet."
+      />
     );
   }
 
   return (
-    <Callout
-      status={report.committed ? "success" : "info"}
-      title={
-        report.committed
-          ? `Grabado en PeopleNet: ${total} cambios`
-          : `Ensayo correcto: ${total} cambios, transacción deshecha`
-      }
-    >
+    <section className="space-y-2 text-sm" aria-label="Cambios de suplantación">
+      <ToastNotice
+        status="success"
+        title={
+          report.committed
+            ? `Grabado en PeopleNet: ${total} cambios`
+            : `Ensayo correcto: ${total} cambios, transacción deshecha`
+        }
+      />
       <ul className="space-y-1">
         {report.targets.map((operation) => (
           <li key={`target-${operation.kind}-${operation.appUserId}`}>
@@ -144,12 +148,7 @@ function WriteReport({ report }: { report: ImpersonationWriteReport }) {
           </li>
         ))}
       </ul>
-      {report.committed ? null : (
-        <p className="mt-2 text-xs">
-          PeopleNet aceptó cada sentencia y la transacción acabó en ROLLBACK: no se ha escrito nada.
-        </p>
-      )}
-    </Callout>
+    </section>
   );
 }
 
@@ -264,9 +263,7 @@ export function PeopleNetImpersonationEditor({ editor }: { editor: Impersonation
       </Callout>
 
       {message ? (
-        <p role="alert" className="text-sm text-destructive">
-          {message}
-        </p>
+        <ToastNotice title="No se pudo completar la operación" description={message} />
       ) : null}
 
       {issues.length > 0 ? (

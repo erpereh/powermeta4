@@ -15,11 +15,11 @@ import {
   Avatar,
   Badge,
   Button,
-  Callout,
   EmptyState,
   Modal,
   Surface,
   Tooltip,
+  ToastNotice,
 } from "@/components/system";
 import { ToolsPageHeader } from "@/components/tools/tools-page-header";
 import type { ActionResult } from "@/lib/local-database/dtos";
@@ -210,11 +210,7 @@ function RemoveDialog({
         </>
       }
     >
-      {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
+      {error ? <ToastNotice title="No se pudo completar la operación" description={error} /> : null}
     </Modal>
   );
 }
@@ -256,9 +252,13 @@ function PeopleNetImpersonation() {
 
   if (!view.available) {
     return (
-      <Callout status="error" title="No se pudo leer la suplantación de PeopleNet">
-        {view.message}
-      </Callout>
+      <>
+        <ToastNotice
+          title="No se pudo leer la suplantación de PeopleNet"
+          description={view.message}
+        />
+        <p className="text-sm text-muted-foreground">Datos no disponibles.</p>
+      </>
     );
   }
 
@@ -388,9 +388,7 @@ function VisitImpersonations({ companyId, scope }: { companyId: CompanyId; scope
           />
         )}
         {error && dialog === null ? (
-          <p role="alert" className="mt-4 text-sm text-destructive">
-            {error}
-          </p>
+          <ToastNotice title="No se pudo completar la operación" description={error} />
         ) : null}
       </Body>
 
@@ -516,7 +514,7 @@ function SavedImpersonations({ companyId, scope }: { companyId: CompanyId; scope
           </p>
         ) : !list.ok ? (
           <Surface className="text-sm">
-            <p role="alert">{list.message}</p>
+            <ToastNotice title="No se pudo cargar la lista" description={list.message} />
             <Button
               variant="outline"
               size="sm"

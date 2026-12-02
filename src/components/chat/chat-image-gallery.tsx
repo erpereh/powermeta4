@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, FileImage, X } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useId, useState } from "react";
 
-import { Button, Modal } from "@/components/system";
+import { Button, Modal, ToastNotice } from "@/components/system";
 import { cn } from "@/lib/utils";
 
 function useImageSource(attachment?: Attachment) {
@@ -89,9 +89,12 @@ function ImageTile({
         ) : null}
       </div>
       {error ? (
-        <p id={errorId} role="alert" className="mt-1 text-xs wrap-anywhere text-destructive">
-          {error}
-        </p>
+        <>
+          <ToastNotice title="No se pudo subir la imagen" description={error} />
+          <span id={errorId} className="sr-only">
+            {error}
+          </span>
+        </>
       ) : null}
     </li>
   );

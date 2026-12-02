@@ -16,6 +16,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  ToastNotice,
 } from "@/components/system";
 import type { PayrollReportRun, PayrollReportRunKey } from "@/types/payroll-report";
 import type { Parameters } from "@/lib/payroll-reconciliation/types";
@@ -243,9 +244,10 @@ export function SelectionForm({
             <p role="status">Cargando las ejecuciones disponibles de PeopleNet…</p>
           )}
           {catalogError && (
-            <p role="alert" className="text-sm text-destructive">
-              {catalogError}
-            </p>
+            <ToastNotice
+              title="Ejecuciones de PeopleNet no disponibles"
+              description={catalogError}
+            />
           )}
           {catalogReady && !runs.length && (
             <p role="status">

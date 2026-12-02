@@ -134,8 +134,7 @@ export const runJobChangePlan = async (
     if (commit && jobChangeMode() !== "directo") {
       return {
         ok: false,
-        message:
-          "La grabación está desactivada en este servidor (META4_JOB_CHANGE_MODE). Solo se puede ensayar.",
+        message: "En este entorno solo se puede ensayar el cambio.",
       };
     }
     const context = await getMeta4OperationalContext(authSession);
@@ -153,11 +152,22 @@ export const runJobChangePlan = async (
     }
     const owner: JobChangeRowOwner = { secUser: user.secUser, appRole: user.appRole };
     const report = await applyJobChange(situation, plan, owner, { commit });
-    // Grabado: la pantalla tiene que ver el estado nuevo, no el de antes.
-    const after = report.committed
-      ? await loadJobChangeSituation(context.society, request.employeeId)
-      : situation;
-    return { ok: true, situation: after, plan, report };
+    if (!report.committed) return { ok: true, situation, plan, report };
+    try {
+      const after = await loadJobChangeSituation(context.society, request.employeeId);
+      return { ok: true, situation: after, plan, report };
+    } catch (error) {
+      console.error("[peoplenet] job change committed; refresh failed", {
+        name: error instanceof Error ? error.name : "unknown",
+      });
+      return {
+        ok: true,
+        situation,
+        plan,
+        report,
+        refreshWarning: "No se pudo actualizar la situación actual. Vuelve a consultar la persona.",
+      };
+    }
   } catch (error) {
     return {
       ok: false,

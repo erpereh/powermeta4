@@ -25,6 +25,7 @@ import {
   Surface,
   Switch,
   Tooltip,
+  ToastNotice,
 } from "@/components/system";
 import { Textarea } from "@/components/ui/textarea";
 import { isRuleEnabledForComparison, mergeConceptMap, normalizeConceptMappingRule, normalizePdfConcept } from "@/features/registro-retributivo/compare/conceptMapping";
@@ -545,23 +546,38 @@ export function ConceptMapEditor() {
 
       <div className="flex flex-col gap-3">
         {unmappedCount && usageFilter !== "Sin regla" ? (
-          <Callout
-            status="info"
-            title={`${unmappedCount} ${unmappedCount === 1 ? "concepto de las nóminas no tiene" : "conceptos de las nóminas no tienen"} regla`}
-            action={
-              <Button type="button" variant="outline" size="sm" onClick={() => setUsageFilter("Sin regla")}>
-                Revisarlos
-              </Button>
-            }
-          >
-            Sus importes no cuentan en la comparación hasta que les asignes un código o decidas ignorarlos.
-          </Callout>
+          <>
+            <ToastNotice
+              status="warning"
+              title="Hay conceptos de nómina sin regla"
+              description="Sus importes quedan fuera de la comparación."
+            />
+            <Callout
+              status="info"
+              title={`${unmappedCount} ${unmappedCount === 1 ? "concepto de las nóminas no tiene" : "conceptos de las nóminas no tienen"} regla`}
+              action={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setUsageFilter("Sin regla")}
+                >
+                  Revisarlos
+                </Button>
+              }
+            >
+              Sus importes no cuentan en la comparación hasta que les asignes un código o decidas
+              ignorarlos.
+            </Callout>
+          </>
         ) : null}
 
         {changed && activeResult ? (
+          <>
+          <ToastNotice status="warning" title="El análisis abierto aún no refleja estos cambios" />
           <Callout
             status="info"
-            title="El análisis abierto aún no refleja estos cambios"
+            title="Reglas pendientes de aplicar"
             action={
               canReanalyze ? (
                 <StatefulButton
@@ -582,6 +598,7 @@ export function ConceptMapEditor() {
               ? "El mapa ya está guardado; vuelve a analizar para aplicarlo."
               : "El mapa ya está guardado y se aplicará en el próximo análisis."}
           </Callout>
+          </>
         ) : null}
       </div>
 

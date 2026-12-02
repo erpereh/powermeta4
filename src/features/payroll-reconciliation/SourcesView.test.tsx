@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { useState, type ComponentProps } from "react";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render as renderView, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TableProps } from "@/components/system/table";
@@ -15,6 +15,10 @@ vi.mock("@/components/system/table", async (importOriginal) => {
   return { Table: <T,>(props: TableProps<T>) => <Table {...props} autoHeight /> };
 });
 import { SourcesView } from "./SourcesView";
+
+import { ToastProvider } from "@/components/system/toast";
+
+const render = (ui: Parameters<typeof renderView>[0]) => renderView(ui, { wrapper: ToastProvider });
 
 let saved: Dossier;
 let failure: { path: string; filename: string; status: number } | undefined;
@@ -257,7 +261,7 @@ describe("source checking and explicit application", () => {
     render(<Harness />);
     await user.upload(input(), [file("gym-large.xlsx"), file("meal-large.xlsx")]);
     await check(user);
-    expect(screen.getByRole("alert").textContent).toContain("dos millones de celdas");
+    expect(await screen.findByText(/dos millones de celdas/)).toBeTruthy();
     expect(disabled("Aplicar")).toBe(true);
     expect(saved.sources).toHaveLength(0);
     await user.click(button("Quitar de la lista meal-large.xlsx"));

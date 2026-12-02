@@ -1,7 +1,7 @@
 import { CircleAlert, Lock, PlugZap } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { Accordion, Callout, IconChip } from "@/components/system";
+import { Accordion, IconChip, ToastNotice } from "@/components/system";
 import { DevelopmentText } from "@/components/system/development-text";
 import { PENDING_LABELS } from "@/lib/portal/pending";
 import type { PendingId, WriteOperation } from "@/lib/portal/types";
@@ -164,9 +164,10 @@ export function WriteBlockedNotice({
 
 export function PortalError({ message }: { message: string }) {
   return (
-    <Callout status="error" title="No se han podido cargar los datos">
-      {message}
-    </Callout>
+    <>
+      <ToastNotice title="No se han podido cargar los datos" description={message} />
+      <p className="text-sm text-muted-foreground">Datos no disponibles.</p>
+    </>
   );
 }
 

@@ -5,7 +5,6 @@ import { useMemo, useState } from "react";
 import { useAppState } from "@/features/registro-retributivo/state/AppState";
 import { DataTableShell } from "@/features/registro-retributivo/components/common/DataTableShell";
 import {
-  Callout,
   Drawer,
   EmptyState,
   Input,
@@ -16,6 +15,7 @@ import {
   SelectValue,
   Table,
   type TableProps,
+  ToastNotice,
 } from "@/components/system";
 import {
   GAP_BLOCKS,
@@ -661,7 +661,13 @@ export function AgrupacionesView() {
             ))}
           </div>
         </div>
-        {activeSheet.truncated ? <Callout status="info" title="Hoja guardada parcialmente">{TRUNCATED_HISTORY_MESSAGE}</Callout> : null}
+        {activeSheet.truncated ? (
+          <ToastNotice
+            status="warning"
+            title="Hoja guardada parcialmente"
+            description={TRUNCATED_HISTORY_MESSAGE}
+          />
+        ) : null}
       </div>
 
       {message ? (
@@ -727,9 +733,11 @@ export function AgrupacionesView() {
         </>
       ) : (
         <>
-          <Callout status="info" title="Esta hoja no tiene el formato de brecha esperado">
-            Se muestra tal cual viene en el Excel.
-          </Callout>
+          <ToastNotice
+            status="info"
+            title="Esta hoja no tiene el formato de brecha esperado"
+            description="Se muestra tal cual viene en el Excel."
+          />
           <RawSheetTable sheet={activeSheet} />
         </>
       )}

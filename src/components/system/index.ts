@@ -172,7 +172,7 @@ export { AccentControl } from "./accent-control";
 export type { AccentControlProps } from "./accent-control";
 export type { ThemeMode, ThemeModeControlProps, ThemeToggleProps } from "./theme-toggle";
 
-export { ToastProvider, useToast } from "./toast";
+export { ToastNotice, ToastProvider, useToast } from "./toast";
 export type { ProductToastStatus, ToastOptions } from "./toast";
 
 export { Tooltip } from "./tooltip";

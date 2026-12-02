@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  type ReactNode,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from "react";
 
 import {
   AnimatedToastStack,
@@ -45,43 +39,72 @@ function mapStatus(status: ProductToastStatus | undefined): ToastStatus {
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const stack = useAnimatedToastStack({ limit: 5, defaultDuration: 4200 });
+  const { toasts, showToast, dismissToast, clearToasts } = useAnimatedToastStack({
+    defaultDuration: 4200,
+  });
 
   const toast = useCallback(
     (options: ToastOptions) => {
-      return stack.showToast({
+      const persistent = options.status === "warning" || options.status === "error";
+      return showToast({
         title: options.title,
         description: options.description,
         status: mapStatus(options.status),
-        duration: options.duration,
+        duration: options.duration ?? (persistent ? 0 : undefined),
         dismissible: options.dismissible,
       });
     },
-    [stack],
+    [showToast],
   );
 
   const api = useMemo<ToastApi>(
     () => ({
       toast,
-      dismiss: stack.dismissToast,
-      clear: stack.clearToasts,
+      dismiss: dismissToast,
+      clear: clearToasts,
     }),
-    [toast, stack.dismissToast, stack.clearToasts],
+    [toast, dismissToast, clearToasts],
   );
 
   return (
     <ToastContext.Provider value={api}>
       {children}
       <AnimatedToastStack
-        toasts={stack.toasts}
-        onDismiss={stack.dismissToast}
+        toasts={toasts}
+        onDismiss={dismissToast}
         position="bottom-right"
         fixed
         portal
         maxVisible={3}
+        dismissLabel="Cerrar aviso"
+        className="bottom-[calc(env(safe-area-inset-bottom)+var(--toast-bottom-offset,1rem))] z-[110]"
+        classNames={{
+          title: "whitespace-normal wrap-anywhere",
+          description: "line-clamp-none wrap-anywhere",
+          close: "focus-visible:outline-2 focus-visible:outline-ring",
+        }}
       />
     </ToastContext.Provider>
   );
+}
+
+/** Publishes a notice for as long as its originating result is present. */
+export function ToastNotice({
+  title,
+  description,
+  status = "error",
+}: {
+  title: string;
+  description?: string | null;
+  status?: ProductToastStatus;
+}) {
+  const api = useContext(ToastContext);
+  useEffect(() => {
+    if (!api) return;
+    const id = api.toast({ title, description, status });
+    return () => api.dismiss(id);
+  }, [api, title, description, status]);
+  return null;
 }
 
 export function useToast(): ToastApi {

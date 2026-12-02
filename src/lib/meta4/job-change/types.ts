@@ -93,6 +93,10 @@ export type JobChangeFieldChange = {
   to: string | null;
 };
 
+export type JobChangeFieldErrors = Partial<
+  Record<"cutDate" | "job" | "position" | "occupation", string[]>
+>;
+
 export type JobChangePlan = {
   /** `SRCO_PM_VAL_NEW_ROLE_JOB_POS`: rol nuevo o actualización del rol actual. */
   mode: "new-role" | "update-role";
@@ -108,6 +112,7 @@ export type JobChangePlan = {
   warnings: readonly string[];
   /** Motivos por los que la operación no se puede preparar. */
   errors: readonly string[];
+  fieldErrors?: JobChangeFieldErrors;
 };
 
 export type JobChangeSituationResult =
@@ -149,6 +154,7 @@ export type JobChangeRehearsalResult =
       situation: JobChangeSituation;
       plan: JobChangePlan;
       report: JobChangeRehearsalReport;
+      refreshWarning?: string;
     }
   | { ok: false; message: string };
 

@@ -19,6 +19,7 @@ import {
 } from "@/app/actions/workspace";
 import { runGlobalChatStream } from "@/lib/chat/chat-runtime-adapter";
 import { PeopleNetChatContext } from "@/components/chat/peoplenet-card";
+import { ToastNotice } from "@/components/system/toast";
 import { detectPeopleNetTurn } from "@/lib/chat/peoplenet-query";
 import {
   createChatAttachmentAdapter,
@@ -103,6 +104,7 @@ export function ChatRuntimeProvider({ companyId, chatId, children }: ChatRuntime
   const schedulerRef = useRef<StreamingPersistenceScheduler | null>(null);
   const [runningMessageId, setRunningMessageId] = useState<string | null>(null);
   const [autoOpenMessageId, setAutoOpenMessageId] = useState<string | null>(null);
+  const [runError, setRunError] = useState<string | null>(null);
   const attachmentAdapter = useMemo(
     () => createChatAttachmentAdapter(companyId, chatId),
     [companyId, chatId],
@@ -198,6 +200,7 @@ export function ChatRuntimeProvider({ companyId, chatId, children }: ChatRuntime
       };
 
       controllerRef.current = controller;
+      setRunError(null);
       setRunningMessageId(assistantMessage.id);
       setChatMessages(chatId, nextMessages, companyId);
       setChatHead(chatId, assistantMessage.id, companyId);
@@ -345,6 +348,7 @@ export function ChatRuntimeProvider({ companyId, chatId, children }: ChatRuntime
         }
         showContent(failedContent);
         setMessageStatus(chatId, assistantMessage.id, interruptedStatus, companyId);
+        if (interruptedStatus === "failed") setRunError(errorMessage);
         await hydrateWorkspaceStore();
       } finally {
         attachmentAdapter.release(attached.map(({ id }) => id));
@@ -493,6 +497,9 @@ export function ChatRuntimeProvider({ companyId, chatId, children }: ChatRuntime
   );
   return (
     <PeopleNetChatContext.Provider value={peopleNetContext}>
+      {runError ? (
+        <ToastNotice title="No se pudo completar la respuesta" description={runError} />
+      ) : null}
       <AssistantRuntimeProvider runtime={runtime}>{children}</AssistantRuntimeProvider>
     </PeopleNetChatContext.Provider>
   );

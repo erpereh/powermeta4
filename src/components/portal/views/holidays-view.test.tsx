@@ -6,6 +6,7 @@ import { HolidaysView, HolidayResult } from "./holidays-view";
 import { FeatureDispatch } from "./feature-dispatch";
 import { getPortalFeatureByRoute } from "@/lib/portal/registry";
 import { mockPortalLayout } from "@/test/portal-layout";
+import { ToastProvider } from "@/components/system/toast";
 
 const mocks = vi.hoisted(() => ({ auth: vi.fn(), load: vi.fn() }));
 vi.mock("@/lib/auth/session", () => ({ requireAuthContext: mocks.auth }));
@@ -104,13 +105,15 @@ describe("estados y ruta de festivos", () => {
     expect(message.closest("[data-development-only]")).toBeNull();
   });
   it("distingue falta de asignación y error sin mostrar datos", () => {
-    const view = render(<HolidayResult result={{ status: "unassigned", year: 2026 }} />);
+    const view = render(<HolidayResult result={{ status: "unassigned", year: 2026 }} />, {
+      wrapper: ToastProvider,
+    });
     expect(screen.getByText("Sin calendario asignado")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
     view.rerender(
       <HolidayResult result={{ status: "error", message: "La lectura no está disponible." }} />,
     );
-    expect(screen.getByRole("alert").textContent).toContain("La lectura no está disponible.");
+    expect(screen.getByText("La lectura no está disponible.")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
   });
   it("la vista obtiene una sesión antes de cargar el calendario", async () => {

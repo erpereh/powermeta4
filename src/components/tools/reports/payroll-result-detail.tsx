@@ -27,6 +27,7 @@ import {
   TabsList,
   TabsTrigger,
   type TableProps,
+  ToastNotice,
 } from "@/components/system";
 import { buildPayrollSummary, type PayrollSummaryRow } from "@/lib/payroll-reports/summary";
 import type { PayrollReportRunDetail } from "@/types/payroll-report";
@@ -162,11 +163,7 @@ function PayrollResultDownload({ detail }: { detail: PayrollReportRunDetail }) {
         <Download aria-hidden="true" className="size-4" />
         {pending ? "Preparando…" : "Descargar Excel"}
       </Button>
-      {error ? (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      ) : null}
+      {error ? <ToastNotice title="No se pudo descargar el Excel" description={error} /> : null}
     </div>
   );
 }

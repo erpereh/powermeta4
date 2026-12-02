@@ -13,7 +13,7 @@ import {
 import { countPeopleByStatus } from "@/features/registro-retributivo/components/common/personStatus";
 import { payrollSourceLabel } from "@/features/registro-retributivo/components/common/analysisLabels";
 import { UploadPanel } from "@/features/registro-retributivo/components/upload/UploadPanel";
-import { Button, Callout, Drawer } from "@/components/system";
+import { Button, Drawer, ToastNotice } from "@/components/system";
 import { displayText } from "@/features/registro-retributivo/ui/displayText";
 import { formatEuro } from "@/features/registro-retributivo/utils/money";
 
@@ -100,9 +100,11 @@ export function DashboardView() {
       <AnalysisVerdict total={total} statuses={statuses} onGoToPeople={goToPeople} />
 
       {excludedCount ? (
-        <Callout status="info" title={`${excludedCount} ${excludedCount === 1 ? "matrícula excluida" : "matrículas excluidas"} del análisis`}>
-          Se configuran en Ajustes → Exclusiones y no cuentan en ninguna cifra.
-        </Callout>
+        <ToastNotice
+          status="info"
+          title={`${excludedCount} ${excludedCount === 1 ? "matrícula excluida" : "matrículas excluidas"} del análisis`}
+          description="Las exclusiones se configuran en Ajustes."
+        />
       ) : null}
 
       <AmountsPanel result={result} />

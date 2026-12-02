@@ -16,9 +16,9 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  ToastNotice,
 } from "@/components/system";
 import { ToolsPageHeader } from "@/components/tools/tools-page-header";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getStandaloneToolTone } from "@/lib/theme/icon-tones";
 import { cn } from "@/lib/utils";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
@@ -350,9 +350,7 @@ function BreakdownSession() {
           </p>
         )}
         {failure && failure.action !== "analyze" && failure.action !== "delete" && (
-          <Alert variant="destructive">
-            <AlertDescription>{failure.message}</AlertDescription>
-          </Alert>
+          <ToastNotice title="No se pudo completar la operación" description={failure.message} />
         )}
         {pending === "load" ? (
           <Skeleton className="h-44 w-full" aria-label="Cargando historial de análisis" />
@@ -418,9 +416,7 @@ function BreakdownSession() {
                         {status}
                       </p>
                       {error && (
-                        <Alert variant="destructive">
-                          <AlertDescription>{error}</AlertDescription>
-                        </Alert>
+                        <ToastNotice title="No se pudo analizar el archivo" description={error} />
                       )}
                     </div>
                   </form>
@@ -439,20 +435,19 @@ function BreakdownSession() {
             )}
             <TabsContent value="history" className="min-w-0">
               {historyError ? (
-                <Alert variant="destructive">
-                  <AlertDescription>
-                    {historyError}
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      disabled={busy}
-                      onClick={() => void loadHistory()}
-                    >
-                      Reintentar
-                    </Button>
-                  </AlertDescription>
-                </Alert>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ToastNotice title="No se pudo cargar el historial" description={historyError} />
+                  <p className="text-sm text-muted-foreground">Historial no disponible.</p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => void loadHistory()}
+                  >
+                    Reintentar
+                  </Button>
+                </div>
               ) : (
                 <BreakdownHistoryView
                   entries={history.entries}

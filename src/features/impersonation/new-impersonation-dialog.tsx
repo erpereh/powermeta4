@@ -15,6 +15,7 @@ import {
   ComboboxTrigger,
   Modal,
   Tooltip,
+  ToastNotice,
 } from "@/components/system";
 
 import { DEMO_OPERATOR } from "./demo-people";
@@ -181,11 +182,7 @@ export function NewImpersonationDialog({
             </p>
           ) : null}
         </div>
-        {error ? (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        ) : null}
+        {error ? <ToastNotice title="No se pudo añadir la identidad" description={error} /> : null}
       </div>
     </Modal>
   );

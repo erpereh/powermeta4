@@ -1,9 +1,8 @@
 import { Suspense } from "react";
-import { AlertCircle } from "lucide-react";
 
 import { ToolsPageHeader } from "@/components/tools/tools-page-header";
 import { UsersHireForm } from "@/components/tools/users/users-hire-form";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { ToastNotice } from "@/components/system";
 import { requireAuthContext } from "@/lib/auth/session";
 import { Meta4SessionRequiredError } from "@/lib/meta4/errors";
 import { loadHireCatalogState } from "@/lib/meta4/hire/catalog-queries";
@@ -30,11 +29,10 @@ async function HirePageContent() {
     const error = new Meta4SessionRequiredError();
     return (
       <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6">
-        <Alert>
-          <AlertCircle />
-          <AlertTitle>Sesión Meta4 requerida</AlertTitle>
-          <AlertDescription>{error.message}</AlertDescription>
-        </Alert>
+        <ToastNotice title="Sesión Meta4 requerida" description={error.message} />
+        <p className="text-sm text-muted-foreground">
+          Inicia sesión con Meta4 para usar esta acción.
+        </p>
       </div>
     );
   }

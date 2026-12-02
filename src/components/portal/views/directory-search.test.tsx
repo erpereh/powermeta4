@@ -1,13 +1,15 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render as renderView, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PortalResult } from "@/lib/portal/result";
 import type { DirectoryEntry } from "@/lib/portal/data/organization-core";
 import { workspaceStore } from "@/stores/use-workspace-store";
 import { mockPortalLayout } from "@/test/portal-layout";
+import { ToastProvider } from "@/components/system/toast";
 const mocks = vi.hoisted(() => ({ search: vi.fn() }));
 vi.mock("@/app/actions/portal", () => ({ searchPortalDirectoryAction: mocks.search }));
 import { DirectorySearch } from "./directory-search";
+const render = (ui: Parameters<typeof renderView>[0]) => renderView(ui, { wrapper: ToastProvider });
 const person = (name: string): DirectoryEntry => ({
   key: name,
   society: "CYC",
@@ -77,7 +79,7 @@ describe("búsqueda accesible del directorio", () => {
     mocks.search.mockRejectedValue(new Error("synthetic"));
     render(<DirectorySearch />);
     await search("Ana");
-    expect(screen.getByRole("alert").textContent).toContain("No se ha podido completar");
+    expect(screen.getByText(/No se ha podido completar/)).toBeTruthy();
     expect(screen.queryByLabelText("Buscando personas")).toBeNull();
   });
   it("no muestra la respuesta de otra sociedad", async () => {
@@ -85,6 +87,6 @@ describe("búsqueda accesible del directorio", () => {
     render(<DirectorySearch />);
     await search("Ajena");
     expect(screen.queryByText("Ajena")).toBeNull();
-    expect(screen.getByRole("alert").textContent).toContain("La sociedad ha cambiado");
+    expect(screen.getByText(/La sociedad ha cambiado/)).toBeTruthy();
   });
 });

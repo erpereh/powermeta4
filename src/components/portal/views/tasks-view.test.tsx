@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/components/system/toast";
 import { mockPortalLayout } from "@/test/portal-layout";
 import type { PortalTaskLine } from "@/lib/portal/data/tasks-core";
 import { TasksView } from "./tasks-view";
@@ -54,8 +55,8 @@ describe("grupos de tareas", () => {
         message: "Servicio pendiente",
       })
       .mockResolvedValueOnce({ status: "ok", society: "CYC", data: [] });
-    render(await TasksView({ context }));
-    expect(screen.getByText("Error de lectura")).toBeTruthy();
+    render(await TasksView({ context }), { wrapper: ToastProvider });
+    expect(screen.getByText("Error de lectura").closest("[data-toast-stack]")).toBeTruthy();
     expect(screen.getByText("La conexión necesaria todavía no está disponible.")).toBeTruthy();
     expect(screen.getByText("No hay registros para este apartado.")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();

@@ -29,6 +29,7 @@ import {
   DonutChartLegend,
   DonutChartPlot,
   CompositionChart,
+  ToastNotice,
 } from "@/components/system";
 import type { ProjectionPageData, ProjectionSegment } from "@/lib/portal/projections/types";
 import { DevelopmentText } from "@/components/system/development-text";
@@ -206,6 +207,7 @@ export function ProjectionReportView({
     startTransition(() => router.push(`${pathname}?${next}`, { scroll: false }));
   };
   const report = data.report;
+  const notices = [...new Set([...data.notices, ...(report?.notices ?? [])])];
   const direct = (id: string) => report?.direct.find((segment) => segment.id === id);
   const benefitTables =
     report?.sections.filter((section) => section.placement === "benefits") ?? [];
@@ -328,14 +330,12 @@ export function ProjectionReportView({
           ) : null}
         </div>
       </div>
-      {data.notices.length ? (
-        <Callout status="info" title="Información pendiente">
-          <ul className="space-y-1">
-            {data.notices.map((notice) => (
-              <li key={notice}>{notice}</li>
-            ))}
-          </ul>
-        </Callout>
+      {notices.length ? (
+        <ToastNotice
+          status="warning"
+          title="Información pendiente"
+          description={notices.join(" ")}
+        />
       ) : null}
       {!report ? (
         <EmptyState
@@ -426,15 +426,6 @@ export function ProjectionReportView({
               />
             ) : null}
           </div>
-          {report.notices.length ? (
-            <Callout status="info" title="Sobre los importes de este informe">
-              <ul className="space-y-1">
-                {report.notices.map((notice) => (
-                  <li key={notice}>{notice}</li>
-                ))}
-              </ul>
-            </Callout>
-          ) : null}
           <Section
             title="Desglose de haberes y beneficios"
             description="Todos los conceptos y pagas del ejercicio, en el orden del informe."

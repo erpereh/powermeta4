@@ -297,13 +297,13 @@ describe("planJobChange", () => {
 
   it("rechaza una fecha de corte fuera del rol y del periodo", () => {
     const early = planJobChange(input({ request: request({ cutDate: "2019-01-01" }) }));
-    expect(early.errors).toContain("La fecha de corte es anterior al inicio del rol (2024-01-01).");
+    expect(early.errors).toContain("La fecha efectiva es anterior al inicio del rol (2024-01-01).");
     expect(early.operations).toEqual([]);
   });
 
   it("rechaza una fecha de corte inválida", () => {
     const plan = planJobChange(input({ request: request({ cutDate: "01/12/2026" }) }));
-    expect(plan.errors).toEqual(["La fecha de corte no es una fecha válida."]);
+    expect(plan.errors).toEqual(["La fecha efectiva debe ser una fecha válida."]);
   });
 
   it("rechaza que no haya ningún cambio", () => {
@@ -388,11 +388,11 @@ describe("planJobChange", () => {
 
   it("avisa del bloqueo de nómina solo cuando el parámetro lo activa", () => {
     const plan = planJobChange(input({ payrollLock: { managed: true, closedPays: "3" } }));
-    expect(plan.warnings.some((warning) => warning.includes("SCO_MNG_LOCKED_PAYS"))).toBe(true);
+    expect(plan.warnings.some((warning) => warning.includes("bloqueo de nómina"))).toBe(true);
   });
 
-  it("avisa si no se indica motivo del cambio", () => {
+  it("permite preparar el cambio sin indicar el motivo", () => {
     const plan = planJobChange(input({ request: request({ reason: "" }) }));
-    expect(plan.warnings.some((warning) => warning.includes("Sin motivo del cambio"))).toBe(true);
+    expect(plan.errors).toEqual([]);
   });
 });

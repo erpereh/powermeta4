@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { Callout } from "@/components/system";
+import { Callout, ToastNotice } from "@/components/system";
 import type {
   AppUserDateRange,
   AppUserIndicator,
@@ -82,12 +82,19 @@ export function timestampValue(value: string | null): ReactNode {
 export function PendingNotes({ notes }: { notes: readonly string[] }) {
   if (notes.length === 0) return null;
   return (
-    <Callout title="Lecturas pendientes de confirmar">
-      <ul className="list-disc space-y-1 ps-4">
-        {notes.map((note) => (
-          <li key={note}>{note}</li>
-        ))}
-      </ul>
-    </Callout>
+    <>
+      <ToastNotice
+        status="warning"
+        title="Lecturas pendientes de confirmar"
+        description={notes.join(" ")}
+      />
+      <Callout title="Datos pendientes">
+        <ul className="list-disc space-y-1 ps-4">
+          {notes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      </Callout>
+    </>
   );
 }
