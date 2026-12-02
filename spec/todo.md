@@ -10,6 +10,9 @@
 - [x] Revisar el lint. El checkout local conserva nueve avisos de oxlint y
       oxfmt señala 828 archivos. Con finales LF, la integración no introduce
       incumplimientos de formato.
+- [x] Preparar la comprobación de tipos en un checkout nuevo. El primer run
+      del PR falló por `RouteContext`, que genera Next.js. Pasaron en local
+      `npm exec -- next typegen` y `npm run typecheck` en ese orden.
 
 ## Cambio de puesto y avisos globales — 2026-12-01
 

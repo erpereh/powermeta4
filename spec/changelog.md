@@ -9,6 +9,9 @@
   desbloqueo pasan con datos ficticios. El lint global conserva los avisos
   de oxlint y el formato pendiente en el checkout local. El cotejo en LF
   de los archivos integrados solo detecta incidencias previas.
+- El primer run de GitHub Actions falló al comprobar tipos porque el checkout
+  recién creado carecía del `RouteContext` generado. El workflow ejecuta
+  `next typegen` antes de TypeScript. La secuencia pasó en local.
 
 ## 2026-12-01 - Cambio de puesto en tres pasos y avisos globales
 
