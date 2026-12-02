@@ -1,5 +1,16 @@
 # powermeta4 - estado de tareas
 
+## Sincronización de ramas — 2026-12-02
+
+- [x] Integrar `davidev` y `salvadev` con sus avisos globales y el bloqueo de
+      cuentas. Comprobar que Git excluye los volcados privados de PeopleNet.
+- [x] Pasan typecheck, build y la revisión del diff. La suite completa
+      aprueba 1.978 pruebas y omite dos. Pasan las diez pruebas dirigidas
+      del bloqueo con datos ficticios.
+- [x] Revisar el lint. El checkout local conserva nueve avisos de oxlint y
+      oxfmt señala 828 archivos. Con finales LF, la integración no introduce
+      incumplimientos de formato.
+
 ## Cambio de puesto y avisos globales — 2026-12-01
 
 - [x] Sustituir el contenido apilado por Persona, Cambio y Revisión.
@@ -119,9 +130,38 @@
       el valor nuevo, y un segundo cambio lo dejó como estaba. La fila quedó
       sellada con usuario, rol y fecha, como hace la LDB. La base es prenómina,
       que se recopia de producción cada día.
-- [ ] Siguen fuera, por falta de sus reglas LN4: `LOCK_UNLOCK_USER` y
-      `SAVE_FORBID_PORTAL_LOGIN`. La contraseña no se podrá editar nunca desde
-      aquí: la cifra Meta4.
+- [x] `LOCK_UNLOCK_USER` y `FILL_IS_LOCK_USER` traducidas del LN4
+      (`M4RCH_RULES3`, objeto `SRTC_APPUSER_PRG`): «Usuario bloqueado» ya se
+      edita. La ficha muestra el valor derivado —bloqueo del administrador o
+      intentos agotados— y dice cuál de los dos es; al grabar, bloquear escribe
+      `IS_LOCK`, y desbloquear escribe además el contador a cero y el sello de
+      `INACTIVITY_RESET`. La regla solo se aplica si el conmutador se ha
+      tocado. `IS_LOCK` no está en el catálogo del formulario, así que el
+      navegador solo mueve el conmutador.
+- [x] Comprobado contra la base que la derivación no da falsos positivos:
+      ninguna cuenta tiene los dos contadores a cero, que daría «bloqueado» por
+      `0 >= 0`. Hay unas pocas bloqueadas, por el administrador y por intentos.
+- [x] Ensayo real del bloqueo con la sesión del usuario: sin tocar el
+      conmutador no se escribe ninguna columna; al tocarlo, el cambio llega al
+      `UPDATE` como `IS_LOCK` y la transacción acaba en `ROLLBACK` sin dejar
+      nada escrito.
+- [ ] Sin ensayar contra la base el camino del desbloqueo, que escribe tres
+      columnas: no hay ninguna cuenta de persona bloqueada en la sociedad
+      activa, y la pantalla no deja abrir cuentas de otra. Cubierto solo por
+      pruebas unitarias.
+- [x] `SAVE_FORBID_PORTAL_LOGIN` traducida, y resultó no escribir
+      `LOGON_TYPES_FORBIDDEN`: crea o borra una fila en
+      `M4RSC_LOGON_TYPE_FORBIDDEN`. La casilla sigue sin editarse —sería una
+      cuarta tabla, fuera de lo aprobado—, pero ya se lee de esa tabla y la
+      ficha muestra su estado real con el motivo corregido. Decisión del
+      usuario del 2026-12-01: solo el bloqueo.
+- [x] Resueltas las constantes `C_LOGON_TYPE_USR_PWD` y
+      `C_CLIENT_TYPE_GRP_PORTAL`: están en `M4RCH_ITEMS` como constantes del
+      nodo, las dos con valor `1`. La del portal cuadra con
+      `M4RSC_CLIENT_TYPE_GROUP`, que tiene una sola fila. La del tipo de
+      conexión no cuadra con su nombre —el `1` de `M4RSC_LOGON_TYPES` es LDAP y
+      el repositorio Meta4 es el `0`—, y queda anotado en el código.
+- [ ] La contraseña no se podrá editar nunca desde aquí: la cifra Meta4.
 
 ## Las tres vistas, como las lee PeopleNet — 2026-12-01
 

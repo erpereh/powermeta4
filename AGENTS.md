@@ -360,14 +360,21 @@ activa y comprobando en `M4RDC_SEC_LOBJ` que la máscara del rol permite cada
 operación sobre cada objeto; una fila en `M4RSC_USERS_TO_IMPERSONATE`
 **autoriza a un usuario a actuar como otro**, así que la pantalla lo avisa.
 Ninguna de esas tablas tiene auditoría en esta base, así que del cambio solo
-quedan `ID_SECUSER`, `ID_APPROLE` y `DT_LAST_UPDATE` de cada fila. La contraseña (`N_PASSWORD`, cifrada por Meta4) y los dos
-conmutadores que Meta4 resuelve con acciones LN4 (`IS_LOCK` con
-`LOCK_UNLOCK_USER` y `LOGON_TYPES_FORBIDDEN` con `SAVE_FORBID_PORTAL_LOGIN`)
-quedan fuera de la edición y la pantalla explica por qué. Las demás operaciones
-de PeopleNet solo ejecutan `SELECT`. El alta directa
-(`src/lib/meta4/hire/direct`), aprobada el 2026-11-24, sustituyó la importación
-del Excel por SOAP (`SRTC_LAUNCH_IMPORT`, retirada). Graba cada persona como
-la categoría
+quedan `ID_SECUSER`, `ID_APPROLE` y `DT_LAST_UPDATE` de cada fila. «Usuario
+bloqueado» es editable con su regla LN4 traducida
+(`src/lib/meta4/app-users/lock.ts`, decisión del usuario del 2026-12-01). La
+pantalla muestra el valor que deriva `FILL_IS_LOCK_USER` del bloqueo del
+administrador y los intentos agotados. El navegador solo envía el estado del
+conmutador. `LOCK_UNLOCK_USER` lo traduce al grabar y, al desbloquear, pone
+`WTRY_CONNECT` a cero y sella `INACTIVITY_RESET`. La contraseña
+(`N_PASSWORD`, cifrada por Meta4) y la casilla de impedir el acceso al portal
+siguen siendo de solo lectura. `SAVE_FORBID_PORTAL_LOGIN` crea o borra una fila en
+`M4RSC_LOGON_TYPE_FORBIDDEN` con `C_LOGON_TYPE_USR_PWD` y
+`C_CLIENT_TYPE_GRP_PORTAL` (las dos valen `1` en `M4RCH_ITEMS`), una cuarta
+tabla que powermeta4 solo lee. Las demás operaciones de PeopleNet solo
+ejecutan `SELECT`. El alta directa (`src/lib/meta4/hire/direct`), aprobada
+el 2026-11-24, sustituyó la importación del Excel por SOAP
+(`SRTC_LAUNCH_IMPORT`, retirada). Graba cada persona como la categoría
 `SAVE_HIRE` de Meta4, en una transacción SQL Server: vuelve a comprobar con
 bloqueo que el ID y el documento están libres, hace `INSERT` solo en las tablas
 del modelo generado (`npm run hire:model`, solo `SELECT` del diccionario y de

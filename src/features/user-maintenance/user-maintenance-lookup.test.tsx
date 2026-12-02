@@ -49,6 +49,7 @@ const EDITOR: UserMaintenanceEditor = {
   record: {
     ...IDENTITY,
     blocked: { active: false, raw: "0" },
+    blockedByAttempts: { active: false, raw: "0" },
     dates: { start: "2024-01-01", end: null },
     userType: "Person",
     userTypeName: "Person",

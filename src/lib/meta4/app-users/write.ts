@@ -82,6 +82,8 @@ export const appUserChanges = (
   for (const [column, next] of values) {
     const field = appUserEditableField(column);
     if (!field) continue;
+    // Un campo derivado no es una columna: su regla ya puso las que toca.
+    if (field.virtual === true) continue;
     if (sameValue(current[column], next)) continue;
     changes.push({ column, label: field.label, from: text(current[column]), to: next });
   }

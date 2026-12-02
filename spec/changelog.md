@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-02 - Integración de `davidev` y `salvadev`
+
+- El merge reúne los avisos globales y la edición del bloqueo de cuentas,
+  conserva las entradas de ambos historiales y excluye los volcados privados.
+- Pasaron typecheck, build, la revisión del diff y 1.978 pruebas de la suite
+  completa, con dos omitidas. Las diez pruebas dirigidas de bloqueo y
+  desbloqueo pasan con datos ficticios. El lint global conserva los avisos
+  de oxlint y el formato pendiente en el checkout local. El cotejo en LF
+  de los archivos integrados solo detecta incidencias previas.
+
 ## 2026-12-01 - Cambio de puesto en tres pasos y avisos globales
 
 - «Cambiar puesto o categoría» mantiene un solo panel con Persona, Cambio
@@ -45,6 +55,33 @@
   proveedor controlado.
 - Pasaron typecheck, build y 1.883 pruebas en 252 archivos, con dos
   omitidas. El lint global conserva el formato pendiente en 741 archivos.
+
+## 2026-12-01 - El bloqueo de la cuenta se edita, con su regla LN4
+
+- Traducidas del LN4 las dos reglas que dejaban conmutadores en gris
+  (`M4RCH_RULES3`, objeto `SRTC_APPUSER_PRG`), documentadas en
+  `docs/vistas-usuarios-peoplenet.md`.
+- «Usuario bloqueado» ya se edita, en `src/lib/meta4/app-users/lock.ts`. La
+  pantalla no muestra `IS_LOCK`: muestra el valor que deriva
+  `FILL_IS_LOCK_USER` —bloqueo del administrador o intentos agotados— y dice
+  cuál de los dos es. Al grabar, `LOCK_UNLOCK_USER` lo traduce: bloquear
+  escribe una columna y desbloquear escribe además el contador de intentos a
+  cero y el sello del reinicio por inactividad. La regla solo se aplica si el
+  conmutador se ha tocado, como en Meta4.
+- `IS_LOCK` no entra en el catálogo del formulario, así que el navegador solo
+  puede mover el conmutador derivado y la columna se escribe desde la regla, en
+  servidor.
+- La casilla de impedir el acceso al portal resultó no escribir la columna que
+  parecía: crea o borra una fila en `M4RSC_LOGON_TYPE_FORBIDDEN`. Sigue sin
+  editarse, porque sería una cuarta tabla fuera de lo aprobado, pero ahora se
+  lee de esa tabla, la ficha muestra su estado real y el motivo es el correcto.
+- Resueltas las dos constantes del nodo que quedaban pendientes: están en
+  `M4RCH_ITEMS` y las dos valen `1`.
+- Comprobado contra la base que la derivación del bloqueo no da falsos
+  positivos, y ensayado el bloqueo con la sesión del usuario: el cambio llega
+  al `UPDATE` como una columna y la transacción acaba en `ROLLBACK`. El camino
+  del desbloqueo no se ha podido ensayar contra la base, porque no hay ninguna
+  cuenta de persona bloqueada en la sociedad activa.
 
 ## 2026-12-01 - Primera grabación real de «Mantenimiento de usuarios»
 

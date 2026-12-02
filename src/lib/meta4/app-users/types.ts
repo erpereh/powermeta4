@@ -100,7 +100,11 @@ export type AppUserAccount = AppUserIdentity & {
     readonly verificationMethodCode: string | null;
   };
   readonly access: {
+    /** Derivado como en Meta4: bloqueo del administrador o por intentos. */
     readonly blocked: AppUserIndicator;
+    readonly blockedByAttempts: AppUserIndicator;
+    /** La casilla real: una fila en `M4RSC_LOGON_TYPE_FORBIDDEN`. */
+    readonly portalLoginForbidden: AppUserIndicator;
     readonly activated: AppUserIndicator;
     readonly debuggerEnabled: AppUserIndicator;
     readonly attempts: string | null;
@@ -144,7 +148,9 @@ export type AppUserProfile = {
 
 /** Ficha de «Mantenimiento de usuarios», solo lectura. */
 export type UserMaintenanceRecord = AppUserIdentity & {
+  /** Derivado como en Meta4: bloqueo del administrador o por intentos. */
   readonly blocked: AppUserIndicator;
+  readonly blockedByAttempts: AppUserIndicator;
   readonly dates: AppUserDateRange;
   readonly userType: string | null;
   readonly userTypeName: string | null;
