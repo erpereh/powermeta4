@@ -18,7 +18,8 @@ import "server-only";
  */
 import sql from "mssql";
 
-import { getPeopleNetWritePool } from "@/lib/peoplenet/client";
+import { createPeopleNetTransaction, getPeopleNetWritePool } from "@/lib/peoplenet/client";
+import type { PeopleNetRequest } from "@/lib/peoplenet/sql-surface";
 
 import {
   appUserEditableField,
@@ -92,7 +93,7 @@ export const appUserChanges = (
 
 /** Vincula un valor con el tipo SQL que le corresponde a su columna. */
 export const bindAppUserValue = (
-  request: sql.Request,
+  request: PeopleNetRequest,
   name: string,
   field: AppUserEditableField,
   value: AppUserFieldValue,
@@ -137,9 +138,9 @@ export const applyAppUserUpdate = async (
 
   const assignments: string[] = [];
   const pool = await getPeopleNetWritePool();
-  const transaction = new sql.Transaction(pool);
+  const transaction = createPeopleNetTransaction(pool);
   await transaction.begin();
-  const request = new sql.Request(transaction);
+  const request = transaction.request();
 
   changes.forEach((change, index) => {
     const field = appUserEditableField(change.column);

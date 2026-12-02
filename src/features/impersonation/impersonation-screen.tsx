@@ -66,13 +66,20 @@ export function ImpersonationScreen() {
 }
 
 function Header({ actions, debug }: { actions?: ReactNode; debug?: boolean }) {
+  const offline = useWorkspaceStore((state) => state.auth?.offline === true);
   return (
     <ToolsPageHeader
       title="Impersonarse"
       moduleId="views"
       icon="impersonation"
       contentClassName="mx-auto max-w-[45rem]"
-      description={debug ? <span className="text-xs">Datos de ejemplo</span> : undefined}
+      description={
+        debug ? (
+          <span className="text-xs">Datos de ejemplo</span>
+        ) : offline ? (
+          <span className="text-xs">Datos locales de pruebas</span>
+        ) : undefined
+      }
       actions={actions}
     />
   );

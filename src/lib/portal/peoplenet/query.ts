@@ -3,6 +3,7 @@ import "server-only";
 import sql from "mssql";
 
 import { getPeopleNetPool } from "@/lib/peoplenet/client";
+import type { PeopleNetRequest } from "@/lib/peoplenet/sql-surface";
 
 export type PortalSqlParam =
   | { readonly type: "varchar"; readonly length: number; readonly value: string }
@@ -73,7 +74,7 @@ export const assertReadOnlySql = (statement: string): void => {
   }
 };
 
-const bind = (request: sql.Request, name: string, param: PortalSqlParam): void => {
+const bind = (request: PeopleNetRequest, name: string, param: PortalSqlParam): void => {
   switch (param.type) {
     case "varchar":
       request.input(name, sql.VarChar(param.length), param.value);

@@ -13,11 +13,12 @@ import { ToolsModuleDock, type ModuleFilter } from "@/components/tools/tools-mod
 import { ToolsRecentActivity } from "@/components/tools/tools-recent-activity";
 import { ToolsSearchTrigger } from "@/components/tools/tools-search-trigger";
 import { useDevelopmentText } from "@/hooks/use-development-text";
+import { isDebugSession } from "@/lib/auth/debug-session";
 
 export function ToolsLaunchpad() {
   const [hideDevelopmentText] = useDevelopmentText();
   const activeCompanyId = useWorkspaceStore((state) => state.activeCompanyId);
-  const debugSession = useWorkspaceStore((state) => state.auth?.mode === "debug");
+  const debugSession = useWorkspaceStore((state) => isDebugSession(state.auth));
   const workspace = useWorkspaceStore((state) =>
     state.activeCompanyId ? state.workspaces[state.activeCompanyId] : undefined,
   );

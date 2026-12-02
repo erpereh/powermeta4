@@ -57,6 +57,7 @@ describe("workspace repository", () => {
       canUseMeta4: false,
       societyCode: null,
       availableSocieties: [],
+      offline: false,
     });
     expect(JSON.stringify(snapshot)).not.toContain("sessionId");
     expect(JSON.stringify(snapshot)).not.toContain("cookieHash");
@@ -87,6 +88,7 @@ describe("workspace repository", () => {
       canUseMeta4: true,
       societyCode: "CYC",
       availableSocieties: ["CYC", "IBER"],
+      offline: false,
     });
   });
 

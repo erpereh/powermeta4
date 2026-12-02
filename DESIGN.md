@@ -179,7 +179,9 @@ La sidebar de producto (migración posterior) usará la fachada beUI
 - en sesión Meta4 con varias sociedades muestra un selector de solo lectura
   (`CYC` | `IBER` | `COLL` detectadas) sin crear ni eliminar workspaces;
   con una sola sociedad el header no es interactivo; en modo debug muestra
-  `Modo desarrollo` sin sociedades inventadas;
+  `Modo desarrollo` sin sociedades inventadas, y con el espejo local de
+  PeopleNet muestra la sociedad y el aviso `Datos locales de pruebas`, que las
+  vistas de usuarios repiten en su cabecera;
 - el aislamiento interno por `activeCompanyId` / `society_code` se gestiona
   en servidor: el navegador no elige la sociedad de una operación SOAP;
 - expandida muestra Inicio y Nuevo chat, la sección Herramientas con Reg.

@@ -112,6 +112,7 @@ const toAuthView = (auth: AuthView): AuthView => ({
   societyCode: auth.mode === "meta4" ? (auth.societyCode ?? null) : null,
   availableSocieties:
     auth.mode === "meta4" ? orderMeta4Societies(auth.availableSocieties ?? []) : [],
+  offline: auth.offline === true,
 });
 
 const mapCompany = (row: Row): Company => ({

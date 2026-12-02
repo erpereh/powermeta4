@@ -20,6 +20,9 @@ vi.mock("mssql", () => {
     async rollback() {
       state.rolledBack += 1;
     }
+    request() {
+      return new Request();
+    }
   }
   class Request {
     private inputs: Record<string, unknown> = {};
@@ -63,7 +66,13 @@ vi.mock("mssql", () => {
   return { default: mssql, ...mssql };
 });
 
-vi.mock("@/lib/peoplenet/client", () => ({ getPeopleNetWritePool: async () => ({}) }));
+vi.mock("@/lib/peoplenet/client", async () => {
+  const sql = (await import("mssql")) as unknown as { Transaction: new () => unknown };
+  return {
+    getPeopleNetWritePool: async () => ({}),
+    createPeopleNetTransaction: () => new sql.Transaction(),
+  };
+});
 
 const { writeDirectHire } = await import("./write");
 

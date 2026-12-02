@@ -90,6 +90,45 @@ Thread salvo petición expresa.
   `M4SSP_CENTR_COSTO`. Una sociedad con más de una ficha se descarta y el
   login exige la conexión de lectura a PeopleNet.
 
+## Modo DEBUG con espejo local de PeopleNet
+
+Entrar con el usuario `DEBUG` (solo `NODE_ENV=development` y
+`POWERMETA4_DEBUG_AUTH=true`) hace que PeopleNet lo responda un espejo local en
+SQLite: `data/peoplenet-offline.sqlite`, fuera de git, creado y sembrado solo
+la primera vez. Así powermeta4 funciona completo fuera de la máquina y sin la
+base real. No hay ninguna variable de entorno nueva: lo decide la sesión
+(`src/lib/peoplenet/offline/mode.ts`), y un login Meta4 borra la de `DEBUG`, de
+modo que una sesión real sigue hablando con la base de verdad.
+
+`debugLogin` resuelve el perfil y las sociedades con la misma lectura que un
+login real, así que la sesión de DEBUG tiene workspace, sociedad e identidad de
+portal y el resto de la aplicación la trata como una sesión Meta4
+(`authContext.offline` lo marca y la interfaz muestra «Datos locales de
+pruebas»; el origen se presenta como `ESPEJO LOCAL (DEBUG)`). Con el espejo
+activo la pantalla ya no usa las muestras `debug.fixture` del portal ni las del
+chat: lee del espejo.
+
+El esquema (`src/lib/peoplenet/offline/schema.generated.json`,
+`npm run peoplenet:offline-schema`) se genera solo con metadatos ya
+versionados —`docs/portal/implementacion/evidencias-vm/contracts.json` y el
+modelo del alta— y con las tablas que citan las sentencias del código. Los
+datos son inventados (`src/lib/peoplenet/offline/seed*`): 12 fichas de CYC y 4
+de IBER, 24 periodos de nómina, catálogos, plantilla `RECIBO`, acumulados y
+seguridad. Las claves se generan por nombre de columna para que los `JOIN` del
+original encuentren fila. Nunca se siembra un dato real de PeopleNet.
+
+`src/lib/peoplenet/offline/tsql.ts` traduce las sentencias T-SQL del
+repositorio al dialecto de SQLite (`TOP`, `CONVERT`, `ISNULL`, `APPLY`,
+`DATEPART`, `INFORMATION_SCHEMA`, secuencias, pistas de bloqueo…); lo que no
+sabe reproducir falla con un mensaje explícito en lugar de inventar datos, y
+una tabla o columna que falte se crea vacía avisando por consola. Las tres
+escrituras aprobadas usan el espejo con la misma fachada
+(`src/lib/peoplenet/sql-surface.ts`, `createPeopleNetTransaction`,
+`transaction.request()`): el ensayo deshace y la grabación confirma, contra el
+espejo. `npm run peoplenet:offline-check` lo comprueba e imprime solo
+recuentos. Detalle en
+[docs/modo-debug-espejo-peoplenet.md](docs/modo-debug-espejo-peoplenet.md).
+
 ## Chat global y herramientas SOAP
 
 El transcript visible en SQLite es la fuente real del chat: mensajes del
@@ -146,8 +185,9 @@ Identidades, tablas completas, archivos y enlaces obtenidos de PeopleNet
 permanecen en servidor. Los importes de las métricas pedidas en una lectura de
 una sola persona y el valor de un análisis sí llegan al modelo, que puede
 escribirlos en su respuesta; decisión del usuario del 2026-11-27, para que el
-chat interprete las cifras en lugar de remitir siempre a la tarjeta. DEBUG usa
-solo muestras ficticias.
+chat interprete las cifras en lugar de remitir siempre a la tarjeta. Sin
+espejo local, DEBUG usa solo muestras ficticias; con el espejo activo las
+lecturas son las reales sobre datos locales inventados.
 
 `POST /api/chat/peoplenet/result` vuelve a autorizar la lectura al abrir cada
 tarjeta. Los turnos de Function Calling guardan referencias públicas y una

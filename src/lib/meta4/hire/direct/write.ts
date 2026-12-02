@@ -2,7 +2,8 @@ import "server-only";
 
 import sql from "mssql";
 
-import { getPeopleNetWritePool } from "@/lib/peoplenet/client";
+import { createPeopleNetTransaction, getPeopleNetWritePool } from "@/lib/peoplenet/client";
+import type { PeopleNetTransaction } from "@/lib/peoplenet/sql-surface";
 
 import { Meta4HireError } from "../errors";
 import type { HireModel, HireModelColumn } from "./model-types";
@@ -65,7 +66,7 @@ const sqlTypeOf = (column: HireModelColumn): sql.ISqlType | (() => sql.ISqlType)
 };
 
 const insertRow = async (
-  transaction: sql.Transaction,
+  transaction: PeopleNetTransaction,
   model: HireModel,
   row: HireRow,
   extra: Record<string, SqlScalar> = {},
@@ -75,7 +76,7 @@ const insertRow = async (
     throw new Meta4HireError("META4_HIRE_CONFIG", `El alta no puede escribir en ${row.table}.`);
   }
   const values = { ...row.values, ...extra };
-  const request = new sql.Request(transaction);
+  const request = transaction.request();
   const names: string[] = [];
   const params: string[] = [];
   definition.columns.forEach((column, index) => {
@@ -117,10 +118,10 @@ export const writeDirectHire = async (
   target: DirectHireTarget,
 ): Promise<void> => {
   const pool = await getPeopleNetWritePool();
-  const transaction = new sql.Transaction(pool);
+  const transaction = createPeopleNetTransaction(pool);
   await transaction.begin(sql.ISOLATION_LEVEL.SERIALIZABLE);
   try {
-    const check = new sql.Request(transaction);
+    const check = transaction.request();
     check.input("id", sql.VarChar(9), target.personId);
     check.input("doc", sql.VarChar(30), target.document);
     const taken = await check.query<{ total: number }>(
@@ -135,7 +136,7 @@ WHERE STD_ID_PERSON = @id OR UPPER(REPLACE(REPLACE(STD_SSN, ' ', ''), '-', '')) 
     }
     for (const row of plan.rows) await insertRow(transaction, model, row);
     if (plan.audit.length > 0) {
-      const sequence = await new sql.Request(transaction).query<{ id: number }>(
+      const sequence = await transaction.request().query<{ id: number }>(
         "SELECT NEXT VALUE FOR [M4RDC_SEQUENCE] AS id",
       );
       const execution = Number(sequence.recordset[0]?.id);
@@ -149,7 +150,7 @@ WHERE STD_ID_PERSON = @id OR UPPER(REPLACE(REPLACE(STD_SSN, ' ', ''), '-', '')) 
         await insertRow(transaction, model, row, { ID_EXECUTION: execution });
     }
     if (target.counter) {
-      const counter = new sql.Request(transaction);
+      const counter = transaction.request();
       counter.input("society", sql.VarChar(4), target.counter.society);
       counter.input("process", sql.VarChar(30), target.counter.process);
       counter.input("sequence", sql.Numeric(12, 0), target.counter.sequence);

@@ -15,7 +15,8 @@ import "server-only";
  */
 import sql from "mssql";
 
-import { getPeopleNetWritePool } from "@/lib/peoplenet/client";
+import { createPeopleNetTransaction, getPeopleNetWritePool } from "@/lib/peoplenet/client";
+import type { PeopleNetRequest } from "@/lib/peoplenet/sql-surface";
 
 import type { AppUserAccessOperation, AppUserAliasOperation } from "./accesses";
 import { appUserEditableField, type AppUserFieldValue } from "./editable";
@@ -63,12 +64,12 @@ export const applyUserMaintenance = async (
   }
 
   const pool = await getPeopleNetWritePool();
-  const transaction = new sql.Transaction(pool);
+  const transaction = createPeopleNetTransaction(pool);
   await transaction.begin();
   const updatedAt = new Date();
 
   /** Sello que pone la LDB en cada fila que escribe. */
-  const stamp = (request: sql.Request): void => {
+  const stamp = (request: PeopleNetRequest): void => {
     request.input("secUser", sql.VarChar(30), owner.secUser);
     request.input("appRole", sql.VarChar(30), owner.appRole);
     request.input("updatedAt", sql.DateTime, updatedAt);
@@ -76,11 +77,11 @@ export const applyUserMaintenance = async (
 
   const run = async (
     statement: string,
-    bindings: (request: sql.Request) => void,
+    bindings: (request: PeopleNetRequest) => void,
     description: string,
   ): Promise<void> => {
     statements.push(statement);
-    const request = new sql.Request(transaction);
+    const request = transaction.request();
     bindings(request);
     const result = await request.query(statement);
     const affected = result.rowsAffected[0] ?? 0;
@@ -91,7 +92,7 @@ export const applyUserMaintenance = async (
 
   const accessBindings =
     (row: { appRole: string; society: string; start?: string | null; end?: string | null }) =>
-    (request: sql.Request): void => {
+    (request: PeopleNetRequest): void => {
       request.input("user", sql.VarChar(30), appUserId);
       request.input("role", sql.VarChar(30), row.appRole);
       request.input("society", sql.VarChar(4), row.society);
@@ -102,7 +103,7 @@ export const applyUserMaintenance = async (
   try {
     if (account.length > 0) {
       const assignments: string[] = [];
-      const request = new sql.Request(transaction);
+      const request = transaction.request();
       account.forEach((change, index) => {
         const field = appUserEditableField(change.column);
         if (!field) throw new AppUserWriteError(`La columna ${change.column} no es editable.`);

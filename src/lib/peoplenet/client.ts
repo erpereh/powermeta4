@@ -3,6 +3,9 @@ import "server-only";
 import { createHash } from "node:crypto";
 import sql from "mssql";
 
+import { isPeopleNetOffline } from "./offline/mode";
+import type { PeopleNetPool, PeopleNetTransaction } from "./sql-surface";
+
 export class PeopleNetConfigError extends Error {
   constructor(missing: readonly string[]) {
     super(`Faltan variables de conexión a PeopleNet: ${missing.join(", ")}.`);
@@ -90,10 +93,17 @@ export const peopleNetConfigFingerprint = (config: sql.config): string =>
     )
     .digest("hex");
 
+/** Origen del espejo local que sustituye a PeopleNet en el modo DEBUG. */
+export const OFFLINE_PEOPLENET_TARGET = {
+  server: "ESPEJO LOCAL (DEBUG)",
+  database: "M4PRENOMINA_DEBUG",
+} as const;
+
 /** Server and database actually used; never includes credentials. */
 export const getPeopleNetTarget = (
   env: NodeJS.ProcessEnv = process.env,
 ): { server: string; database: string } => {
+  if (isPeopleNetOffline()) return { ...OFFLINE_PEOPLENET_TARGET };
   const config = getPeopleNetConfig(env);
   return {
     server: config.server.toUpperCase(),
@@ -109,8 +119,30 @@ const poolCache = globalThis as typeof globalThis & {
   powermeta4PeopleNetWritePoolKey?: string;
 };
 
+/** Espejo local del modo DEBUG; se carga solo cuando hace falta. */
+const offlinePool = async (): Promise<PeopleNetPool> => {
+  const { createOfflinePool } = await import("./offline/pool");
+  return createOfflinePool();
+};
+
+/**
+ * Transacción de PeopleNet: la real de SQL Server o la del espejo local. Las
+ * escrituras aprobadas (alta, cambio de puesto, vistas de usuarios) la piden
+ * aquí en lugar de construir `sql.Transaction`, de modo que en modo DEBUG
+ * ensayen y graben contra el espejo sin tocar la base real.
+ */
+export const createPeopleNetTransaction = (pool: PeopleNetPool): PeopleNetTransaction => {
+  if (isPeopleNetOffline()) {
+    // El pool ya es el del espejo; la transacción comparte su base.
+    const offline = pool as PeopleNetPool & { transaction?: () => PeopleNetTransaction };
+    if (offline.transaction) return offline.transaction();
+  }
+  return new sql.Transaction(pool as unknown as sql.ConnectionPool);
+};
+
 /** Pool of the write connection; throws PeopleNetConfigError while it is not configured. */
-export const getPeopleNetWritePool = (): Promise<sql.ConnectionPool> => {
+export const getPeopleNetWritePool = (): Promise<PeopleNetPool> => {
+  if (isPeopleNetOffline()) return offlinePool();
   const config = getPeopleNetWriteConfig();
   if (!config)
     throw new PeopleNetConfigError(["PEOPLENET_DB_WRITE_USER", "PEOPLENET_DB_WRITE_PASSWORD"]);
@@ -135,7 +167,8 @@ export const getPeopleNetWritePool = (): Promise<sql.ConnectionPool> => {
   return connecting;
 };
 
-export const getPeopleNetPool = (): Promise<sql.ConnectionPool> => {
+export const getPeopleNetPool = (): Promise<PeopleNetPool> => {
+  if (isPeopleNetOffline()) return offlinePool();
   const config = getPeopleNetConfig();
   const key = peopleNetConfigFingerprint(config);
   const cached = poolCache.powermeta4PeopleNetPool;

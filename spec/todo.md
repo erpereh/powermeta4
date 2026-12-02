@@ -1,5 +1,28 @@
 # powermeta4 - estado de tareas
 
+## Modo DEBUG con espejo local de PeopleNet — 2026-12-02
+
+- [x] Esquema del espejo generado desde los metadatos ya versionados y las
+      tablas que cita el código: 330 tablas, 8.513 columnas.
+- [x] Traductor de T-SQL a SQLite con las construcciones del repositorio y
+      error explícito en lo que no reproduce.
+- [x] Pool, petición y transacción compatibles con `mssql` para lecturas y
+      escrituras, con secuencias de Meta4 y `INFORMATION_SCHEMA`.
+- [x] Población inventada y coherente por nombre de columna, con catálogos,
+      plantilla `RECIBO`, pagas, acumulados, seguridad y contador del alta.
+- [x] La sesión de DEBUG resuelve perfil, sociedad y workspace con la misma
+      lectura que un login real; la interfaz avisa de que los datos son
+      locales.
+- [x] `npm run peoplenet:offline-check`: lecturas reales, pantallas con sesión
+      DEBUG, escrituras con ensayo y las 145 sentencias del portal.
+- [ ] Reproducir el cálculo completo del Registro Retributivo
+      (`SSP_PROCESS_ACUM`) en el espejo; ahora responde con conceptos de
+      muestra.
+- [ ] Sembrar los PDF que PeopleNet guarda (recibos, certificados,
+      proyecciones) o dejar el aviso definitivo en la descarga.
+- [ ] Espejo de los servicios SOAP del portal, si alguna vez hace falta
+      probarlos sin la máquina.
+
 ## Sincronización de ramas — 2026-12-02
 
 - [x] Integrar `davidev` y `salvadev` con sus avisos globales y el bloqueo de

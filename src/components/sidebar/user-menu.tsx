@@ -27,7 +27,9 @@ export function UserMenu() {
   const { openSettings } = useSettingsDialog();
   const auth = useWorkspaceStore((store) => store.auth);
   const username = auth?.username ?? "Usuario";
-  const isDebugMode = auth?.mode === "debug";
+  // El espejo local del modo DEBUG trabaja con sesión Meta4 simulada: la
+  // insignia avisa igual de que los datos no son los de PeopleNet.
+  const isDebugMode = auth?.mode === "debug" || auth?.offline === true;
   const collapsed = !isMobile && state === "collapsed";
 
   return (
@@ -56,7 +58,7 @@ export function UserMenu() {
                       data-development-only
                       className="block truncate text-xs text-muted-foreground"
                     >
-                      Modo de desarrollo
+                      {auth?.offline === true ? "Datos locales de pruebas" : "Modo de desarrollo"}
                     </span>
                   ) : null}
                 </span>

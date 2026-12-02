@@ -18,16 +18,26 @@ export function SocietyHeader() {
   const collapsed = !isMobile && state === "collapsed";
 
   const isDebugMode = auth?.mode === "debug";
+  // El modo DEBUG con espejo local sí tiene sociedad: se muestra la sociedad y
+  // se avisa de que los datos son locales, no los de PeopleNet.
+  const isOffline = auth?.offline === true;
   const societyCode = auth?.societyCode ?? null;
 
   const title = isDebugMode ? "powermeta4" : isMeta4Society(societyCode) ? societyCode : "Meta4";
-  const subtitle = isDebugMode && !hideDevelopmentText ? "Modo desarrollo" : null;
+  const subtitle =
+    isOffline && !hideDevelopmentText
+      ? "Datos locales de pruebas"
+      : isDebugMode && !hideDevelopmentText
+        ? "Modo desarrollo"
+        : null;
   const tooltip = isDebugMode
     ? hideDevelopmentText
       ? "powermeta4"
       : "powermeta4 · Modo desarrollo"
     : isMeta4Society(societyCode)
-      ? `powermeta4 · ${societyCode} · ${META4_SOCIETY_LEGAL_NAMES[societyCode]}`
+      ? `powermeta4 · ${societyCode} · ${META4_SOCIETY_LEGAL_NAMES[societyCode]}${
+          isOffline ? " · datos locales de pruebas" : ""
+        }`
       : "powermeta4";
 
   return (

@@ -4,6 +4,7 @@ import sql from "mssql";
 
 import type { Meta4Society } from "@/lib/meta4/societies";
 import { getPeopleNetPool } from "@/lib/peoplenet/client";
+import type { PeopleNetRequest } from "@/lib/peoplenet/sql-surface";
 
 import { assertReadOnlySql } from "../peoplenet/query";
 import type { PortalDocumentKind } from "../types";
@@ -51,7 +52,7 @@ export const stripMeta4Blob = (data: Buffer): { extension: string | null; bytes:
   };
 };
 
-const bind = (request: sql.Request, key: DocumentKey) => {
+const bind = (request: PeopleNetRequest, key: DocumentKey) => {
   request.input("period", sql.Int, key.period);
   request.input("order", sql.Int, key.order);
   if (key.kind === "payslip") {

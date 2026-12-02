@@ -226,6 +226,24 @@ ejecuta la aplicación con `npm ci`; después reiniciar `npm run dev` o ejecutar
 producción incluidas en `package-lock.json`; copiar solo el código no instala
 esas librerías.
 
+## Modo DEBUG sin conexión a PeopleNet
+
+Entrar en `/login` con «modo desarrollo» (usuario `DEBUG`, solo con
+`NODE_ENV=development` y `POWERMETA4_DEBUG_AUTH=true`) hace que todas las
+lecturas y escrituras de PeopleNet las responda un espejo local en SQLite
+(`data/peoplenet-offline.sqlite`, fuera de git) con las mismas tablas y una
+población inventada. Así se puede usar powermeta4 completo fuera de la máquina.
+No hay variables de entorno nuevas; un login Meta4 real sigue hablando con la
+base de verdad.
+
+```text
+npm run peoplenet:offline-schema   # regenera el esquema del espejo
+npm run peoplenet:offline-check    # construye el espejo y comprueba las lecturas
+```
+
+Detalle y límites en
+[docs/modo-debug-espejo-peoplenet.md](docs/modo-debug-espejo-peoplenet.md).
+
 ## Cuadre de nómina
 
 La herramienta de la sidebar `/tools/cuadre-nomina` guarda expedientes locales

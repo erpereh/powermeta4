@@ -24,7 +24,8 @@ import "server-only";
  */
 import sql from "mssql";
 
-import { getPeopleNetWritePool } from "@/lib/peoplenet/client";
+import { createPeopleNetTransaction, getPeopleNetWritePool } from "@/lib/peoplenet/client";
+import type { PeopleNetRequest, PeopleNetTransaction } from "@/lib/peoplenet/sql-surface";
 
 import type { HireModel, HireModelColumn } from "../hire/direct/model-types";
 import { JOB_CHANGE_HISTORY_SPECS, ROLE_TABLE } from "./fields";
@@ -171,7 +172,7 @@ const sourceWhere = (
 };
 
 const bind = (
-  request: sql.Request,
+  request: PeopleNetRequest,
   columns: readonly HireModelColumn[],
   name: string,
   column: string,
@@ -243,13 +244,13 @@ const auditRow = (
 };
 
 const insertInto = async (
-  transaction: sql.Transaction,
+  transaction: PeopleNetTransaction,
   model: HireModel,
   table: string,
   values: Map<string, string | number | Date | null>,
 ): Promise<number> => {
   const columns = columnsOf(model, table);
-  const request = new sql.Request(transaction);
+  const request = transaction.request();
   const names: string[] = [];
   const params: string[] = [];
   let index = 0;
@@ -291,10 +292,10 @@ export const applyJobChange = async (
   // una fila borrada la clona de aquí, porque en la base ya no está.
   const sourceCache = new Map<string, Row>();
   const pool = await getPeopleNetWritePool();
-  const transaction = new sql.Transaction(pool);
+  const transaction = createPeopleNetTransaction(pool);
   await transaction.begin(sql.ISOLATION_LEVEL.SERIALIZABLE);
   try {
-    const sequence = await new sql.Request(transaction).query<{ id: number }>(
+    const sequence = await transaction.request().query<{ id: number }>(
       "SELECT NEXT VALUE FOR [M4RDC_SEQUENCE] AS id",
     );
     const execution = Number(sequence.recordset[0]?.id);
@@ -320,7 +321,7 @@ export const applyJobChange = async (
       };
       try {
         // La fila de origen, bloqueada dentro de la transacción.
-        const read = new sql.Request(transaction);
+        const read = transaction.request();
         read.input("org", sql.VarChar(4), situation.society);
         read.input("hr", sql.VarChar(30), situation.employeeId);
         for (const [name, value] of Object.entries(whereValues)) {
@@ -343,7 +344,7 @@ export const applyJobChange = async (
           continue;
         }
         if (operation.kind === "delete") {
-          const remove = new sql.Request(transaction);
+          const remove = transaction.request();
           remove.input("org", sql.VarChar(4), situation.society);
           remove.input("hr", sql.VarChar(30), situation.employeeId);
           for (const [name, value] of Object.entries(whereValues)) {
@@ -397,7 +398,7 @@ export const applyJobChange = async (
             step.audit = { table: audit, rows };
           }
         } else {
-          const update = new sql.Request(transaction);
+          const update = transaction.request();
           update.input("org", sql.VarChar(4), situation.society);
           update.input("hr", sql.VarChar(30), situation.employeeId);
           for (const [name, value] of Object.entries(whereValues)) {

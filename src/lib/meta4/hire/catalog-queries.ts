@@ -6,6 +6,7 @@ import type { ResolvedAuthSession } from "@/lib/auth/service";
 import { getMeta4OperationalContext } from "@/lib/meta4/operational-context";
 import type { Meta4Society } from "@/lib/meta4/societies";
 import { getPeopleNetPool, PeopleNetConfigError } from "@/lib/peoplenet/client";
+import type { PeopleNetPool } from "@/lib/peoplenet/sql-surface";
 
 import {
   contractOptionId,
@@ -424,7 +425,7 @@ WHERE ISNULL(BASE_0.STD_N_GEO_PLACESP, BASE_0.STD_N_GEO_PLACGEN) COLLATE Latin1_
 };
 
 const loadPlacesById = async (
-  pool: sql.ConnectionPool,
+  pool: PeopleNetPool,
   placeIds: readonly string[],
 ): Promise<HireCatalogOption[]> => {
   const unique = [...new Set(placeIds.filter(Boolean))];

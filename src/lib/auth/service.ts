@@ -19,6 +19,11 @@ import type { Meta4Client } from "@/lib/meta4/client";
 import { Meta4SessionRequiredError, Meta4SocietyNotAllowedError } from "@/lib/meta4/errors";
 import { Meta4ProfileError } from "@/lib/meta4/profile-errors";
 import { orderMeta4Societies, type Meta4Society } from "@/lib/meta4/societies";
+import {
+  isPeopleNetOffline,
+  resetPeopleNetOfflineCache,
+  withPeopleNetOnline,
+} from "@/lib/peoplenet/offline/mode";
 import { lookupMeta4SocietyProfilesFromDatabase } from "@/lib/peoplenet/user-profile";
 import type { SocietyLookupMatch } from "@/lib/meta4/user-profile-types";
 import {
@@ -30,6 +35,9 @@ import type { AuthRepository } from "./session-repository";
 import type { AuthContext, AuthMode } from "@/types/session";
 
 const RESTORE_CACHE_MS = 5 * 60 * 1000;
+
+/** Marca de la sesión Meta4 que el modo DEBUG no abre. */
+const OFFLINE_SESSION_TOKEN = "powermeta4-debug-offline";
 
 export type AuthService = ReturnType<typeof createAuthService>;
 
@@ -69,12 +77,14 @@ const createAuthContext = (
   username: string,
   societyCode: Meta4Society | null = null,
   availableSocieties: readonly Meta4Society[] = [],
+  offline = false,
 ): AuthContext => ({
   mode,
   username,
   canUseMeta4: mode === "meta4",
   societyCode: mode === "meta4" ? societyCode : null,
   availableSocieties: mode === "meta4" ? orderMeta4Societies(availableSocieties) : [],
+  offline,
 });
 
 export const createAuthService = ({
@@ -153,24 +163,6 @@ export const createAuthService = ({
     };
   };
 
-  const createBrowserSession = async (input: {
-    username: string;
-    authMode: AuthMode;
-    replaceExistingLocalSessions?: boolean;
-  }) => {
-    const payload = createBrowserSessionPayload(input);
-    if (input.replaceExistingLocalSessions) {
-      await repository.replaceLocalBrowserSessions(payload.data);
-    } else {
-      await repository.createLocalBrowserSession(payload.data);
-    }
-    return {
-      sessionNonce: payload.sessionNonce,
-      username: input.username,
-      expiresAt: payload.expiresAt,
-    };
-  };
-
   const encryptMatches = async (matches: readonly SocietyLookupMatch[]) =>
     Promise.all(
       matches.map(async (match) => ({
@@ -224,8 +216,11 @@ export const createAuthService = ({
   const login = async (username: string, password: string) => {
     if (!username || !password) throw new Error("El usuario y la contraseña son obligatorios.");
 
-    const loggedIn = await soap.login(username, password);
-    const lookup = await lookupProfile({ username, now, log: logProfileLookup });
+    // La sesión de DEBUG puede seguir abierta: el login real lee de PeopleNet.
+    const { loggedIn, lookup } = await withPeopleNetOnline(async () => ({
+      loggedIn: await soap.login(username, password),
+      lookup: await lookupProfile({ username, now, log: logProfileLookup }),
+    }));
 
     try {
       const currentTime = now();
@@ -267,14 +262,52 @@ export const createAuthService = ({
     }
   };
 
+  /**
+   * Entrada del usuario DEBUG. No habla con Meta4: crea la sesión local y,
+   * acto seguido, resuelve el perfil y las sociedades con la misma lectura que
+   * un login real, que en este modo responde el espejo local de PeopleNet
+   * (`src/lib/peoplenet/offline`). Así el resto de la aplicación trabaja con
+   * un workspace normal en lugar de quedarse sin sociedad.
+   */
   const debugLogin = async () => {
     if (!isDebugAuthEnabled()) throw createDebugAuthConfigurationError();
-    const { sessionNonce } = await createBrowserSession({
-      username: getDebugUsername(),
-      authMode: "debug",
-      replaceExistingLocalSessions: true,
-    });
-    return { sessionNonce };
+    const username = getDebugUsername();
+    const browser = createBrowserSessionPayload({ username, authMode: "debug" });
+    await repository.replaceLocalBrowserSessions(browser.data);
+    resetPeopleNetOfflineCache();
+    if (!isPeopleNetOffline()) return { sessionNonce: browser.sessionNonce };
+    try {
+      const currentTime = now();
+      const lookup = await lookupProfile({ username, now, log: logProfileLookup });
+      const [jsessionIdEncrypted, refreshSessionIdEncrypted, profiles] = await Promise.all([
+        dpapi.protectSecret(OFFLINE_SESSION_TOKEN),
+        dpapi.protectSecret(OFFLINE_SESSION_TOKEN),
+        encryptMatches(
+          lookup.matches.map((match) => ({
+            ...match,
+            profile: { ...match.profile, consultedUsername: username },
+          })),
+        ),
+      ]);
+      await repository.persistMeta4LoginState({
+        soap: {
+          username,
+          jsessionIdEncrypted,
+          refreshSessionIdEncrypted,
+          lastValidatedAt: currentTime,
+        },
+        profiles,
+        browserSession: browser.data,
+      });
+    } catch (error) {
+      // Sin perfil local la sesión sigue siendo válida: la aplicación mostrará
+      // el modo desarrollo sin sociedad, como antes del espejo.
+      console.error("[auth] perfil local de DEBUG no disponible", {
+        name: error instanceof Error ? error.name : "unknown",
+      });
+    }
+    resetPeopleNetOfflineCache();
+    return { sessionNonce: browser.sessionNonce };
   };
 
   const getValidLocalBrowserSession = async (
@@ -307,10 +340,29 @@ export const createAuthService = ({
         return null;
       }
       const touchedLocalSession = await touchLocalBrowserSession(localSession);
+      // Con el espejo local la sesión de DEBUG tiene sociedad y perfil, así
+      // que el resto de la aplicación la trata como una sesión Meta4 normal
+      // y las lecturas van al espejo en lugar de a PeopleNet.
+      const workspace = isPeopleNetOffline()
+        ? await profileRepository
+            .listAvailableSocieties(touchedLocalSession.username)
+            .then((available) =>
+              available.length > 0 ? repository.reconcileActiveWorkspace(available) : null,
+            )
+            .catch(() => null)
+        : null;
       return {
         sessionId: touchedLocalSession.id,
         cookieHash: touchedLocalSession.cookieHash,
-        authContext: createAuthContext("debug", touchedLocalSession.username),
+        authContext: workspace
+          ? createAuthContext(
+              "meta4",
+              touchedLocalSession.username,
+              workspace.society,
+              workspace.availableSocieties,
+              true,
+            )
+          : createAuthContext("debug", touchedLocalSession.username, null, [], isPeopleNetOffline()),
         expiresAt: touchedLocalSession.expiresAt,
         lastValidatedAt: null,
       };
@@ -343,6 +395,7 @@ export const createAuthService = ({
     if (!localSession) return;
     if (localSession.authMode === "debug") {
       await repository.revokeLocalBrowserSession(localSession.id);
+      resetPeopleNetOfflineCache();
       return;
     }
     await invalidate();

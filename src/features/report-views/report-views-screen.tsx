@@ -20,13 +20,14 @@ import {
 import { ReportCatalogForm } from "./report-catalog-form";
 import { ReportConceptsForm } from "./report-concepts-form";
 import { type Column, ResponsiveReportTable } from "./report-view-controls";
+import { isDebugSession } from "@/lib/auth/debug-session";
 
 type ReportView = "reports" | "concepts";
 
 export function ReportViewsScreen({ view }: { view: ReportView }) {
   const hydrated = useWorkspaceHydrated();
   const scope = useWorkspaceStore(({ activeCompanyId, auth }) =>
-    activeCompanyId && auth?.mode === "debug"
+    activeCompanyId && auth && isDebugSession(auth)
       ? JSON.stringify([activeCompanyId, auth.username])
       : null,
   );

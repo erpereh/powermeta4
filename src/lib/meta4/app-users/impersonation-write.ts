@@ -15,7 +15,8 @@ import "server-only";
  */
 import sql from "mssql";
 
-import { getPeopleNetWritePool } from "@/lib/peoplenet/client";
+import { createPeopleNetTransaction, getPeopleNetWritePool } from "@/lib/peoplenet/client";
+import type { PeopleNetRequest } from "@/lib/peoplenet/sql-surface";
 
 import type { ImpersonationPlan } from "./impersonation";
 import type { ImpersonationWriteReport } from "./types";
@@ -49,11 +50,11 @@ export const applyImpersonation = async (
   }
 
   const pool = await getPeopleNetWritePool();
-  const transaction = new sql.Transaction(pool);
+  const transaction = createPeopleNetTransaction(pool);
   await transaction.begin();
   const updatedAt = new Date();
 
-  const stamp = (request: sql.Request): void => {
+  const stamp = (request: PeopleNetRequest): void => {
     request.input("secUser", sql.VarChar(30), owner.secUser);
     request.input("appRole", sql.VarChar(30), owner.appRole);
     request.input("updatedAt", sql.DateTime, updatedAt);
@@ -61,11 +62,11 @@ export const applyImpersonation = async (
 
   const run = async (
     statement: string,
-    bindings: (request: sql.Request) => void,
+    bindings: (request: PeopleNetRequest) => void,
     description: string,
   ): Promise<void> => {
     statements.push(statement);
-    const request = new sql.Request(transaction);
+    const request = transaction.request();
     bindings(request);
     const result = await request.query(statement);
     const affected = result.rowsAffected[0] ?? 0;
@@ -74,7 +75,7 @@ export const applyImpersonation = async (
     }
   };
 
-  const user = (request: sql.Request): void => {
+  const user = (request: PeopleNetRequest): void => {
     request.input("user", sql.VarChar(30), appUserId);
   };
 

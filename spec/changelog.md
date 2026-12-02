@@ -1,5 +1,48 @@
 # Changelog
 
+## 2026-12-02 - Modo DEBUG con espejo local de PeopleNet
+
+- powermeta4 se puede usar completo fuera de la máquina y sin la base real:
+  entrar con el usuario `DEBUG` hace que las lecturas y las escrituras de
+  PeopleNet las responda un espejo local en SQLite
+  (`data/peoplenet-offline.sqlite`, fuera de git, creado y sembrado la primera
+  vez que algo lo consulta). Sin variables de entorno nuevas: lo decide la
+  sesión, y un login Meta4 borra la de `DEBUG`, así que una sesión real sigue
+  hablando con la base de verdad.
+- Esquema del espejo generado solo con metadatos ya versionados —las columnas
+  reales de `docs/portal/implementacion/evidencias-vm/contracts.json` y el
+  modelo del alta— y con las tablas que citan las sentencias del código:
+  330 tablas y 8.513 columnas (`npm run peoplenet:offline-schema`).
+- Datos inventados, ni uno real: 12 fichas de CYC y 4 de IBER con sus NIF,
+  centros de coste, puestos y categorías, 24 periodos de nómina, catálogos,
+  plantilla `RECIBO`, calendario de pagas, acumulados, seguridad del rol,
+  usuarios de aplicación y contador del alta. Las claves se generan por nombre
+  de columna, de modo que los `JOIN` de las sentencias originales encuentran
+  fila.
+- `src/lib/peoplenet/offline/tsql.ts` traduce las sentencias T-SQL del
+  repositorio a SQLite: `TOP`, `CONVERT`, `CAST`, `ISNULL`, `OUTER`/`CROSS
+  APPLY`, `DATEPART`, `EOMONTH`, `DATEFROMPARTS`, `INFORMATION_SCHEMA.COLUMNS`,
+  `NEXT VALUE FOR`, pistas de bloqueo, literales ODBC, concatenación con `+` y
+  CTE recursivos, más las funciones de SQL Server que SQLite no trae. Lo que no
+  sabe reproducir falla con un mensaje explícito en lugar de inventar datos.
+- Las fechas viajan en UTC como en el controlador de SQL Server y los enteros
+  como enteros, para que las comparaciones con columnas de texto encajen.
+- `debugLogin` resuelve el perfil y las sociedades con la misma lectura que un
+  login real, así que la sesión de DEBUG tiene workspace, sociedad e identidad
+  de portal. `authContext.offline` lo marca y la interfaz avisa con «Datos
+  locales de pruebas»; el origen se muestra como `ESPEJO LOCAL (DEBUG)`.
+- Las tres escrituras aprobadas usan el espejo con la misma fachada
+  (`src/lib/peoplenet/sql-surface.ts`): `createPeopleNetTransaction(pool)` y
+  `transaction.request()` en lugar de construir `sql.Transaction` y
+  `sql.Request`. El ensayo deshace y la grabación confirma, contra el espejo.
+- `npm run peoplenet:offline-check` construye el espejo y ejecuta las lecturas
+  reales, las pantallas con sesión DEBUG y las 145 sentencias del registro del
+  portal; solo imprime recuentos. Todas responden.
+- Límites documentados en `docs/modo-debug-espejo-peoplenet.md`: los servicios
+  SOAP del portal no tienen espejo, los PDF guardados en PeopleNet no están, el
+  Registro Retributivo responde con conceptos de muestra y el chat sigue
+  necesitando internet para el modelo.
+
 ## 2026-12-02 - Integración de `davidev` y `salvadev`
 
 - El merge reúne los avisos globales y la edición del bloqueo de cuentas,

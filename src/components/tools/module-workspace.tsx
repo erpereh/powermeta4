@@ -27,6 +27,7 @@ import { hydrateWorkspaceStore, useWorkspaceStore } from "@/stores/use-workspace
 import { createClientMutationId } from "@/lib/client-mutation-id";
 import { getWorkspaceScopeLabel } from "@/lib/workspaces/scope-label";
 import { useDevelopmentText } from "@/hooks/use-development-text";
+import { isDebugSession } from "@/lib/auth/debug-session";
 
 export function ModuleWorkspace({ module }: { module: ToolModuleDefinition }) {
   const [hideDevelopmentText] = useDevelopmentText();
@@ -37,7 +38,7 @@ export function ModuleWorkspace({ module }: { module: ToolModuleDefinition }) {
   const [feedback, setFeedback] = useState("");
   const ModuleIcon = TOOL_ICONS[module.icon];
   const headingId = `${module.id}-actions-heading`;
-  const tools = module.tools.filter((tool) => isToolVisible(tool, auth?.mode === "debug"));
+  const tools = module.tools.filter((tool) => isToolVisible(tool, isDebugSession(auth)));
   const available = tools.filter((tool) => tool.implemented).length;
 
   const handleToolVisit = (toolId: string) => {

@@ -16,6 +16,7 @@ import { DEMO_APPLICATION_USERS, type DemoApplicationUser } from "./demo-applica
 export function ApplicationUsersScreen() {
   const hydrated = useWorkspaceHydrated();
   const debug = useWorkspaceStore((state) => state.auth?.mode === "debug");
+  const offline = useWorkspaceStore((state) => state.auth?.offline === true);
   const scope = useWorkspaceStore(({ activeCompanyId, auth }) =>
     activeCompanyId && auth ? JSON.stringify([activeCompanyId, auth.mode, auth.username]) : null,
   );
@@ -26,7 +27,13 @@ export function ApplicationUsersScreen() {
         title="Usuarios de aplicación"
         icon="user-settings"
         moduleId="views"
-        description={debug ? <span className="text-xs">Datos de ejemplo</span> : undefined}
+        description={
+          debug ? (
+            <span className="text-xs">Datos de ejemplo</span>
+          ) : offline ? (
+            <span className="text-xs">Datos locales de pruebas</span>
+          ) : undefined
+        }
         contentClassName="mx-auto max-w-4xl"
       />
       <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">

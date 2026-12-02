@@ -11,6 +11,7 @@ import { useDevelopmentText } from "@/hooks/use-development-text";
 import { CHAT_ICONS, DEFAULT_CHAT_ICON } from "@/lib/chat-customization";
 import { createClientMutationId } from "@/lib/client-mutation-id";
 import { hydrateWorkspaceStore, useWorkspaceStore } from "@/stores/use-workspace-store";
+import { isDebugSession } from "@/lib/auth/debug-session";
 
 export type AppCommandPaletteMode = "actions" | "chats" | "portal";
 
@@ -39,7 +40,7 @@ export function AppCommandPaletteProvider({ children }: { children: ReactNode })
   const [mode, setMode] = useState<AppCommandPaletteMode>("chats");
 
   const activeCompanyId = useWorkspaceStore((state) => state.activeCompanyId);
-  const debugSession = useWorkspaceStore((state) => state.auth?.mode === "debug");
+  const debugSession = useWorkspaceStore((state) => isDebugSession(state.auth));
   const workspace = useWorkspaceStore((state) =>
     state.activeCompanyId ? state.workspaces[state.activeCompanyId] : undefined,
   );
