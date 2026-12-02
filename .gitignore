@@ -29,6 +29,13 @@
 /fuentes/nominaprueba.pdf
 /fuentes/desglose-retributivo-iber-2025/
 
+# Volcados de PeopleNet con datos reales de personas: nunca al repositorio,
+# que es publico. Se guardan fuera de git.
+/fuentes/registro retrib/
+/fuentes/HIRE/Hire_*_log_*.xls
+/informes nomina/
+/quinquenal/
+
 # production
 /build
 
