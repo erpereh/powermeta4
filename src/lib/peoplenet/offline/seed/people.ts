@@ -1,5 +1,7 @@
 import "server-only";
 
+import { PRIMAVERA_LEGAL_ENTITIES } from "@/lib/primavera/cuadre";
+
 /**
  * Población ficticia del espejo local. Ni un dato real de PeopleNet: los
  * nombres, documentos, matrículas y centros son inventados y las cifras están
@@ -45,8 +47,7 @@ export type DebugPerson = {
   readonly phone: string;
 };
 
-const checkLetter = (number: number): string =>
-  "TRWAGMYFPDXBNJZSQVHLCKE"[number % 23] ?? "T";
+const checkLetter = (number: number): string => "TRWAGMYFPDXBNJZSQVHLCKE"[number % 23] ?? "T";
 
 const nif = (serial: number): string => `${String(serial).padStart(8, "0")}${checkLetter(serial)}`;
 
@@ -65,6 +66,7 @@ type PersonDraft = {
   readonly birthDate: string;
   readonly hireDate: string;
   readonly society?: string;
+  readonly legalEntity?: string;
   readonly selfKey?: string;
   readonly appUser?: string;
 };
@@ -239,6 +241,7 @@ const DRAFTS: readonly PersonDraft[] = [
   },
   {
     employeeId: "90012",
+    legalEntity: PRIMAVERA_LEGAL_ENTITIES.CYC,
     firstName: "Casimiro",
     lastName1: "Oyarzabal",
     lastName2: "Trillo",
@@ -307,6 +310,7 @@ const DRAFTS: readonly PersonDraft[] = [
   {
     employeeId: "95003",
     society: "IBER",
+    legalEntity: PRIMAVERA_LEGAL_ENTITIES.IBER,
     firstName: "Obdulia",
     lastName1: "Larrañaga",
     lastName2: "Sedano",
@@ -350,7 +354,7 @@ const build = (draft: PersonDraft, index: number): DebugPerson => {
     costCentre: draft.costCentre,
     workUnit: draft.workUnit,
     workLocation: society === "IBER" ? "WL20" : "WL10",
-    legalEntity: society === "IBER" ? "CI" : "CH",
+    legalEntity: draft.legalEntity ?? (society === "IBER" ? "CI" : "CH"),
     birthDate: draft.birthDate,
     hireDate: draft.hireDate,
     gender: draft.gender,
@@ -376,9 +380,7 @@ export const debugPerson = (employeeId: string): DebugPerson | undefined =>
 export const DEBUG_MAIN_PERSON = DEBUG_PEOPLE[0];
 
 /**
- * Periodos de nómina sembrados: los doce meses de `SEED_YEAR` y diciembre del
- * anterior, suficiente para los informes y para que la siembra siga siendo
- * rápida (los acumulados tienen cientos de columnas).
+ * Periodos de nómina sembrados: el ejercicio de prueba y el anterior.
  */
 export type DebugPeriod = {
   readonly ordinal: number;
@@ -399,15 +401,16 @@ const buildPeriods = (): readonly DebugPeriod[] => {
   const periods: DebugPeriod[] = [];
   let ordinal = 100;
   for (const year of [SEED_YEAR - 1, SEED_YEAR]) {
-    for (let month = year === SEED_YEAR ? 1 : 12; month <= 12; month += 1) {
+    for (let month = 1; month <= 12; month += 1) {
       ordinal += 1;
+      const monthKey = `${year}-${String(month).padStart(2, "0")}`;
       periods.push({
         ordinal,
         year,
         month,
-        start: `${year}-${String(month).padStart(2, "0")}-01`,
+        start: `${monthKey}-01`,
         end: monthEnd(year, month),
-        payment: monthEnd(year, month),
+        payment: `${monthKey}-25`,
         label: `${String(month).padStart(2, "0")}/${year}`,
       });
     }

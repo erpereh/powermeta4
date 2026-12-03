@@ -1,5 +1,63 @@
 # Pruebas del chat de powermeta4
 
+## Sesión DEBUG · 3 de diciembre de 2026
+
+Se usó Playwright con Edge, el espejo SQLite de PeopleNet y el índice
+publicado de manuales. Las matrículas, los importes y los adjuntos eran
+ficticios. OpenRouter se usó para las respuestas del modelo configurado.
+Las pruebas con fallos provocados usan un proveedor controlado.
+
+- Un turno con las siete lecturas devolvió siete tarjetas abiertas con el
+  estado de cada consulta. Primavera usó la entidad portuguesa de la
+  sociedad activa y el certificado ofreció su PDF.
+- El chat encadenó la ficha con la lectura de dos nóminas ordinarias y
+  mostró una diferencia de cero. Otra comparación devolvió una diferencia
+  distinta de cero.
+- En un solo turno respondió con el líquido de la nómina, un código leído
+  de un PNG, la etiqueta de un TXT y la forma de cerrar un `If` de LN4.
+  Se abrió el PDF de la cita desde **Fuentes**.
+- Tras recargar una conversación, se reabrió la tarjeta de PeopleNet y
+  se comprobaron de nuevo sus filas. El chat confirmó que el certificado
+  estaba disponible y ofreció el enlace en la tarjeta. Desde Inicio se
+  abrió el PDF generado de prueba del certificado.
+- Una pregunta de nómina sin persona pidió la matrícula. Al recibir solo
+  ese dato en el siguiente turno, devolvió los recibos del mes solicitado.
+  La misma lectura para un mes sin recibos indicó que faltaban datos.
+- El seguimiento de nómina conservó la misma persona, el tipo de paga y
+  la métrica de líquido al cambiar de mes. El quinquenal devolvió la
+  retribución de ambos ejercicios solicitados. Primavera devolvió el
+  líquido de cada mes de la persona en la entidad portuguesa.
+- En Inicio se cotejaron el líquido ordinario, la retribución quinquenal
+  y la retribución fija proyectada. También se cotejó el líquido de
+  Primavera para la entidad portuguesa. Al pedir el desglose de la
+  proyección en un seguimiento, el modelo indicó las filas y la tarjeta
+  las mostró.
+- En Resultados de nómina se comprobó el listado de ejecuciones y se abrió
+  la ejecución pedida por nombre de informe y fecha. El recuento y los
+  encabezados de la tarjeta se contrastaron con el detalle de Inicio.
+- La solicitud de alta remitió a **Inicio → Usuarios → Alta de personas**.
+  Con el proveedor controlado, se detuvo el streaming después del primer
+  fragmento y la respuesta siguió cancelada al recargar.
+- El modelo leyó TXT, Markdown, CSV, XLSX y PDF y devolvió la suma esperada.
+  Leyó los códigos de PNG, JPEG y WebP. Se abrieron las fuentes de adjuntos
+  y se cotejaron los ejemplos `If…Then…Else…EndIf` y `ElseIf` con las
+  páginas 33, 35 y 36 del manual LN4.
+- La pregunta sobre la configuración de una plantilla de nómina citó
+  sus manuales. En el seguimiento sobre tipos de cálculo en esa misma
+  plantilla, el modelo indicó que la información recuperada era insuficiente.
+  La consulta por una función LN4 ficticia recibió la misma abstención.
+- Se provocó un HTTP 503 y se regeneró la respuesta desde el error
+  persistido. Se editó un turno para retirar su imagen y se recuperó la
+  rama original con la imagen. Se rechazó una imagen inválida.
+- Se pausó el planificador y se cambió de CYC a IBER durante el turno.
+  La consulta interrumpida informó del cambio de sociedad sin publicar
+  tarjetas. Una consulta nueva mostró los cuatro usuarios de IBER.
+- El modelo comparó los devengos de todo el ejercicio con la retribución
+  fija proyectada. Se abrieron las tarjetas de la suma y de la diferencia.
+  Con el proveedor controlado se comprobaron también recuento, media,
+  variación, personas distintas e intersección, y la consulta local cuando
+  el proveedor rechaza las herramientas.
+
 ## Resultado de la prueba con IA real · 1 de diciembre de 2026
 
 La prueba se hizo desde el navegador con una sesión DEBUG, el modelo
@@ -43,7 +101,7 @@ cancelación. También se comprobó que un fallo temporal conserva
 `chat:evaluate` devolvió código 1 ante un error del proveedor o una
 respuesta vacía, y código 0 ante una respuesta válida.
 
-### Casos pendientes de repetir con el modelo real
+### Casos que quedaron pendientes el 1 de diciembre
 
 OpenRouter devolvió HTTP 429 y confirmó que se había agotado la cuota diaria
 gratuita durante la repetición. El primer reintento de LN4 terminó en

@@ -71,9 +71,7 @@ const registerFunctions = (database: DatabaseSync): void => {
     return Buffer.byteLength(String(value), "utf8");
   });
   define("SPACE", (length) => " ".repeat(Math.max(0, Number(length))));
-  define("REPLICATE", (value, times) =>
-    String(value ?? "").repeat(Math.max(0, Number(times))),
-  );
+  define("REPLICATE", (value, times) => String(value ?? "").repeat(Math.max(0, Number(times))));
 };
 
 /** Al cambiar la siembra el espejo se rehace: es una base desechable. */
@@ -128,7 +126,9 @@ const fillSequences = (database: DatabaseSync): void => {
 /** Siguiente valor de una secuencia de Meta4 reproducida en el espejo. */
 export const nextSequenceValue = (database: DatabaseSync, sequence: string): number => {
   database
-    .prepare(`INSERT INTO ${SEQUENCE_TABLE} (NAME, VALUE) VALUES (?, 1) ON CONFLICT(NAME) DO NOTHING`)
+    .prepare(
+      `INSERT INTO ${SEQUENCE_TABLE} (NAME, VALUE) VALUES (?, 1) ON CONFLICT(NAME) DO NOTHING`,
+    )
     .run(sequence);
   database.prepare(`UPDATE ${SEQUENCE_TABLE} SET VALUE = VALUE + 1 WHERE NAME = ?`).run(sequence);
   const row = database.prepare(`SELECT VALUE FROM ${SEQUENCE_TABLE} WHERE NAME = ?`).get(sequence);
@@ -171,25 +171,35 @@ const mirrorGlobal = globalThis as MirrorGlobal;
 const openMirror = (databasePath: string): DatabaseSync => {
   mkdirSync(path.dirname(databasePath), { recursive: true });
   const database = new DatabaseSync(databasePath, { allowExtension: false, timeout: 5000 });
-  database.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = OFF;");
+  database.exec(
+    "PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = OFF;",
+  );
   registerFunctions(database);
-  database.exec(`CREATE TABLE IF NOT EXISTS ${MARKER_TABLE} (seed_version INTEGER NOT NULL)`);
-  const marker = database.prepare(`SELECT seed_version FROM ${MARKER_TABLE}`).get() as
-    | { seed_version?: number }
-    | undefined;
-  if (marker?.seed_version !== SEED_VERSION) dropEverything(database);
-  createSchema(database);
-  if (marker?.seed_version !== SEED_VERSION) {
-    fillInformationSchema(database);
-    fillSequences(database);
-    seedOfflineDatabase(database);
-    database.exec(`DELETE FROM ${MARKER_TABLE}`);
-    database.prepare(`INSERT INTO ${MARKER_TABLE} (seed_version) VALUES (?)`).run(SEED_VERSION);
+  let rebuild = false;
+  try {
+    database.exec("BEGIN IMMEDIATE");
+    database.exec(`CREATE TABLE IF NOT EXISTS ${MARKER_TABLE} (seed_version INTEGER NOT NULL)`);
+    const marker = database.prepare(`SELECT seed_version FROM ${MARKER_TABLE}`).get();
+    rebuild = marker?.seed_version !== SEED_VERSION;
+    if (rebuild) dropEverything(database);
+    createSchema(database);
+    if (rebuild) {
+      fillInformationSchema(database);
+      fillSequences(database);
+      seedOfflineDatabase(database);
+      database.prepare(`INSERT INTO ${MARKER_TABLE} (seed_version) VALUES (?)`).run(SEED_VERSION);
+    }
+    database.exec("COMMIT");
+  } catch (error) {
+    if (database.isTransaction) database.exec("ROLLBACK");
+    database.close();
+    throw error;
+  }
+  if (rebuild)
     console.warn("[peoplenet-offline] espejo local sembrado", {
       path: databasePath,
       seedVersion: SEED_VERSION,
     });
-  }
   return database;
 };
 

@@ -35,11 +35,7 @@ export const EMPLOYEE_COLUMNS = new Set([
 ]);
 
 /** Columnas con el ordinal del periodo de nómina. */
-export const PERIOD_COLUMNS = new Set([
-  "SCO_OR_HR_PERIOD",
-  "CSP_OR_HR_PERIOD",
-  "SSP_OR_HR_PERIOD",
-]);
+export const PERIOD_COLUMNS = new Set(["SCO_OR_HR_PERIOD", "CSP_OR_HR_PERIOD", "SSP_OR_HR_PERIOD"]);
 
 const SPANISH_SUFFIXES = ["ESP", "ENG", "BRA", "FRA", "GEN", "GER", "ITA", "POR", "CAT"];
 
@@ -52,10 +48,12 @@ const nameSuffix = (column: string): string | null => {
 
 /** Etiqueta legible de un catálogo: «Valor 001 de M4SSP_OCUPACION». */
 const catalogLabel = (context: RowContext): string =>
-  `Muestra ${String(context.index + 1).padStart(3, "0")} · ${context.table.replace(/^M4[A-Z]{3}_/, "").replaceAll("_", " ").toLowerCase()}`;
+  `Muestra ${String(context.index + 1).padStart(3, "0")} · ${context.table
+    .replace(/^M4[A-Z]{3}_/, "")
+    .replaceAll("_", " ")
+    .toLowerCase()}`;
 
-const catalogCode = (context: RowContext): string =>
-  String(context.index + 1).padStart(3, "0");
+const catalogCode = (context: RowContext): string => String(context.index + 1).padStart(3, "0");
 
 const AMOUNT_HINTS = [
   "IMPORTE",
@@ -127,11 +125,7 @@ export const columnValue = (column: OfflineColumn, context: RowContext): unknown
   if (name === "STD_SSN" || name === "STD_ID_DOCUMENT" || name === "SSP_NIF") {
     return person?.documentId ?? null;
   }
-  if (
-    name === "NUM_AFILIACION_SS" ||
-    name === "STD_SS_NUMBER" ||
-    name === "SSP_NUM_AFILIACION"
-  ) {
+  if (name === "NUM_AFILIACION_SS" || name === "STD_SS_NUMBER" || name === "SSP_NUM_AFILIACION") {
     return person?.socialSecurityNumber ?? null;
   }
   // `SCO_GB_NAME`: «apellidos, nombre», como lo escribe el alta de Meta4.
@@ -153,7 +147,9 @@ export const columnValue = (column: OfflineColumn, context: RowContext): unknown
   if (name.endsWith("_ID_LANGUAGE")) return "ESP";
 
   if (name === "STD_ID_LEG_ENT") return person?.legalEntity ?? "CH";
-  if (name === "STD_ID_JOB_CODE" || name === "ID_PUESTO") return person?.jobId ?? "J0100";
+  if (name === "STD_ID_JOB_CODE" || name === "SCO_ID_JOB_CODE" || name === "ID_PUESTO") {
+    return person?.jobId ?? "J0100";
+  }
   if (name === "SCO_ID_POSITION" || name === "ID_POSICION") return person?.positionId ?? null;
   if (name === "SSP_ID_CATEGORIA" || name === "ID_CATEGORIA") return person?.categoryId ?? "C01";
   if (name === "SSP_ID_CENT_COSTO") return person?.costCentre ?? "CC100";

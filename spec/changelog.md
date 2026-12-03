@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-03 - Pruebas del chat sobre el espejo DEBUG
+
+- El espejo incluye recibos ordinarios y revisiones, datos del quinquenal,
+  ejecuciones de nómina con detalle, proyecciones, un certificado generado
+  con el modelo 190 y el cuadre de la entidad portuguesa. El esquema y la
+  población de muestra se preparan en una transacción.
+- El chat admite encadenar la suma de una persona con otra métrica de la
+  misma persona. La tarjeta conserva el cero y vuelve a ejecutar los
+  operandos al abrirse. Las lecturas de acciones distintas conservan su
+  tarjeta aunque una quede sin datos.
+- El planificador conserva el contexto de la persona en seguimientos que
+  solo cambian el periodo. La consulta de un certificado con ejercicio
+  comprueba ese documento. La redacción puede contestar en un mismo turno
+  con datos de PeopleNet, texto de adjuntos, imágenes y manuales.
+- Al hidratar el workspace se descartan respuestas obsoletas de la carga
+  inicial. La recuperación de mensajes interrumpidos se ejecuta una vez
+  por conexión a SQLite.
+
 ## 2026-12-02 - Modo DEBUG con espejo local de PeopleNet
 
 - powermeta4 se puede usar completo fuera de la máquina y sin la base real:

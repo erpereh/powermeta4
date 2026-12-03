@@ -231,7 +231,11 @@ describe("Function Calling de PeopleNet con fixtures DEBUG", () => {
       { person: who, years: [2026], metrics: ["compensation"] },
       "reports.projections",
     ],
-    ["consultar_certificado", { person: who, years: [2025] }, "reports.certificate"],
+    [
+      "consultar_certificado",
+      { person: who, years: [2025], listYears: true },
+      "reports.certificate",
+    ],
     [
       "consultar_primavera",
       { year: 2026, months: [9, 10], mismatchesOnly: true },
@@ -379,6 +383,13 @@ describe("Function Calling de PeopleNet con fixtures DEBUG", () => {
     expect(unknown.status).toBe(404);
   });
 
+  it("remite al formulario de alta cuando el modelo detecta una petición de escritura", async () => {
+    const id = start("Da de alta en PeopleNet a una persona de prueba.");
+    stubProvider(() => reply([call("a", "aclarar_consulta", { field: "operation" })]));
+    expect(await answer(id)).toContain("Inicio → Usuarios → Alta de personas");
+    expect(callSources(id)).toHaveLength(0);
+  });
+
   it("compara dos liquidaciones y conserva el importe calculado fuera del transcript", async () => {
     const id = start("Compara lo cobrado con y sin atrasos en octubre para esta persona");
     stubProvider(({ messages }, round) => {
@@ -388,6 +399,7 @@ describe("Function Calling de PeopleNet con fixtures DEBUG", () => {
             person: who,
             periods: [{ year: 2026, month: 10 }],
             paymentType: "current-and-retroactive",
+            detail: "concepts",
             metrics: ["net"],
           }),
           call("second", "consultar_nomina", {
@@ -422,6 +434,67 @@ describe("Function Calling de PeopleNet con fixtures DEBUG", () => {
     const [source] = callSources(id);
     expect(await (await card(id, source.id)).json()).toMatchObject({
       calculations: [expect.objectContaining({ value: 120 })],
+    });
+  });
+
+  it("compara una suma de recibos con una proyección y vuelve a calcular al abrir la tarjeta", async () => {
+    const id = start(
+      "Compara los devengos de los recibos de 2026 con la retribución fija proyectada",
+    );
+    let projectedRef: string;
+    let expectedDifference = Number.NaN;
+    stubProvider(({ messages }, round) => {
+      if (round === 0)
+        return reply([
+          call("payroll", "consultar_nomina", {
+            person: who,
+            periods: [
+              { year: 2026, month: 9 },
+              { year: 2026, month: 10 },
+            ],
+            metrics: ["earnings"],
+          }),
+          call("projection", "consultar_proyecciones", {
+            person: who,
+            years: [2026],
+            metrics: ["fixed"],
+          }),
+        ]);
+      if (round === 1) {
+        const reads = messages.filter((message) => message.role === "tool");
+        const payroll = JSON.parse(reads[0].content);
+        const projection = JSON.parse(reads[1].content);
+        expect(payroll.rows).toHaveLength(2);
+        projectedRef = projection.ref;
+        const earned = payroll.rows[0].values.earnings + payroll.rows[1].values.earnings;
+        expectedDifference = Math.round((earned - projection.rows[0].values.fixed) * 100) / 100;
+        return reply([
+          call("sum", "analizar_resultados", {
+            operation: "sum",
+            left: { ref: payroll.ref, metric: "earnings", period: "2026" },
+          }),
+        ]);
+      }
+      if (round === 2)
+        return reply([
+          call("difference", "analizar_resultados", {
+            operation: "difference",
+            left: { ref: lastTool(messages).ref },
+            right: { ref: projectedRef, metric: "fixed" },
+          }),
+        ]);
+      if (round === 3) {
+        const difference = lastTool(messages);
+        expect(difference.calculation).toBe(expectedDifference);
+        return reply([call("finish", "presentar_resultados", { refs: [difference.ref] })]);
+      }
+      return reply();
+    });
+    await answer(id);
+    expect(Number.isFinite(expectedDifference)).toBe(true);
+    const [source] = callSources(id);
+    expect(await (await card(id, source.id)).json()).toMatchObject({
+      calculations: [expect.objectContaining({ value: expectedDifference })],
     });
   });
 

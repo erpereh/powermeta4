@@ -1433,9 +1433,12 @@
     "M4CSP_INF_RESULT1": [
       ["ID_ORGANIZATION", "varchar", 4],
       ["CSP_ID_INFORME", "varchar", 30],
+      ["CSP_DT_RUN", "datetime", null],
+      ["SCO_DT_ACCRUED", "datetime", null],
+      ["SCO_ID_PAY_FREQ", "varchar", 3],
       ["CSP_FECHA_EJEC", "datetime", null],
       ["CSP_ID_LINEA", "numeric", null],
-      ["CSP_RESULTADO", "text", null],
+      ["CSP_RESULTADO", "image", null],
       ["DT_LAST_UPDATE", "datetime", null]
     ],
     "M4CSP_MOD_VAR": [
@@ -1527,6 +1530,10 @@
     ],
     "M4CYC_ESTRUCTURA": [
       ["ID_ORGANIZATION", "varchar", 4],
+      ["ID_ESTRUCTURA", "varchar", 6],
+      ["N_ESTRUCTURA", "varchar", 120],
+      ["DT_START", "datetime", null],
+      ["DT_END", "datetime", null],
       ["SCO_ID_HR", "varchar", 30],
       ["CYC_ID_ESTRUCTURA", "varchar", 30],
       ["CYC_N_ESTRUCTURA", "varchar", 120],
@@ -4474,6 +4481,7 @@
     "M4SCO_PAY_FR_NUM": [
       ["ID_ORGANIZATION", "varchar", 4],
       ["SCO_ID_PAY_FREQ", "varchar", 30],
+      ["SCO_NUM_PAY_MON", "numeric", null],
       ["SCO_NUM_PAYS", "numeric", null],
       ["DT_LAST_UPDATE", "datetime", null]
     ],

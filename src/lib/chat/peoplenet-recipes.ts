@@ -126,17 +126,32 @@ export async function replayPeopleNetCall(
   const call = recipe.calls.find((item) => item.id === id);
   if (!call) return;
   if (call.kind === "read") return executePeopleNetRecipe(call, context, page);
-  const reads = [...recipe.calls, ...recipe.dependencies].filter(
-    (item): item is ReadRecipe => item.kind === "read",
-  );
-  const left = reads.find((item) => item.id === call.args.left.ref);
-  const right = reads.find((item) => item.id === call.args.right?.ref);
-  if (!left || (call.args.right && !right)) return;
-  const a = await executePeopleNetRecipe(left, context);
-  const b = right
-    ? right.id === left.id
-      ? a
-      : await executePeopleNetRecipe(right, context)
-    : undefined;
-  return analyzePeopleNet(call.args, a, b);
+  const calls = new Map([...recipe.dependencies, ...recipe.calls].map((item) => [item.id, item]));
+  const replayed = new Map<string, PeopleNetRead>();
+  const inProgress = new Set<string>();
+
+  async function replay(ref: string): Promise<PeopleNetRead | undefined> {
+    const saved = replayed.get(ref);
+    if (saved) return saved;
+    const operand = calls.get(ref);
+    if (!operand || inProgress.has(ref)) return;
+    inProgress.add(ref);
+    try {
+      if (operand.kind === "read") {
+        const result = await executePeopleNetRecipe(operand, context);
+        replayed.set(ref, result);
+        return result;
+      }
+      const left = await replay(operand.args.left.ref);
+      const right = operand.args.right ? await replay(operand.args.right.ref) : undefined;
+      if (!left || (operand.args.right && !right)) return;
+      const result = analyzePeopleNet(operand.args, left, right);
+      replayed.set(ref, result);
+      return result;
+    } finally {
+      inProgress.delete(ref);
+    }
+  }
+
+  return replay(id);
 }

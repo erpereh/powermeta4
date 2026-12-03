@@ -1,5 +1,28 @@
 # powermeta4 - estado de tareas
 
+## Validación del chat en DEBUG — 2026-12-03
+
+- [x] Sembrar datos ficticios utilizables por las siete lecturas de Inicio,
+      incluido un certificado generado en PDF y el cuadre portugués.
+- [x] Conservar los filtros del seguimiento, las referencias de la rama y el
+      valor cero de un cálculo. Permitir que una suma de una persona sea
+      operando de una comparación y que la tarjeta vuelva a cargar el cálculo.
+- [x] Abrir en el navegador un resultado mixto con datos de nómina, un
+      documento, una imagen y una página del manual LN4.
+- [x] Obtener en un turno con el modelo real las siete tarjetas de Inicio,
+      incluido Primavera para la sociedad activa y el PDF del certificado.
+- [x] Probar cada lectura por separado y cotejar las filas, los importes
+      solicitados y el PDF directamente desde el navegador.
+- [x] Probar adjuntos de texto, hoja de cálculo y PDF, visión en tres
+      formatos, citas LN4, cancelación, edición, recarga y regeneración
+      después de un error del proveedor.
+- [x] Interrumpir una consulta al cambiar de sociedad y comprobar que el
+      turno siguiente solo muestra datos de la sociedad activa.
+- [x] Pasar 91 pruebas dirigidas de chat, sesión, workspace y espejo con
+      los tiempos de Vitest ampliados en la ejecución.
+- [x] Completar la compilación, la comprobación de tipos y la revisión
+      del diff. El lint global sigue señalando formato previo.
+
 ## Modo DEBUG con espejo local de PeopleNet — 2026-12-02
 
 - [x] Esquema del espejo generado desde los metadatos ya versionados y las

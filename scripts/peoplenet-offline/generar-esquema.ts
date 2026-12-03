@@ -34,7 +34,9 @@ type HireModelColumn = {
   readonly pk?: number;
 };
 
-type HireModelFile = { readonly tables: Record<string, { readonly columns: readonly HireModelColumn[] }> };
+type HireModelFile = {
+  readonly tables: Record<string, { readonly columns: readonly HireModelColumn[] }>;
+};
 
 export type OfflineColumn = {
   readonly name: string;
@@ -95,9 +97,7 @@ export const collectReferencedTables = (
   };
   for (const file of sources) {
     const code = readFileSync(file, "utf8");
-    for (const match of code.matchAll(
-      /\b(?:FROM|JOIN|INTO|UPDATE)\s+\[?([A-Za-z0-9_]{4,})\]?/gi,
-    )) {
+    for (const match of code.matchAll(/\b(?:FROM|JOIN|INTO|UPDATE)\s+\[?([A-Za-z0-9_]{4,})\]?/gi)) {
       add(match[1], false);
     }
     for (const match of code.matchAll(/["']([A-Za-z0-9_]{4,})["']/g)) add(match[1], true);
@@ -146,9 +146,12 @@ const EXTRA_TABLES: Record<string, readonly OfflineColumn[]> = {
   M4CSP_INF_RESULT1: [
     { name: "ID_ORGANIZATION", type: "varchar", length: 4 },
     { name: "CSP_ID_INFORME", type: "varchar", length: 30 },
+    { name: "CSP_DT_RUN", type: "datetime", length: null },
+    { name: "SCO_DT_ACCRUED", type: "datetime", length: null },
+    { name: "SCO_ID_PAY_FREQ", type: "varchar", length: 3 },
     { name: "CSP_FECHA_EJEC", type: "datetime", length: null },
     { name: "CSP_ID_LINEA", type: "numeric", length: null },
-    { name: "CSP_RESULTADO", type: "text", length: null },
+    { name: "CSP_RESULTADO", type: "image", length: null },
     { name: "DT_LAST_UPDATE", type: "datetime", length: null },
   ],
   M4CSP_VPT: [
@@ -159,6 +162,10 @@ const EXTRA_TABLES: Record<string, readonly OfflineColumn[]> = {
   ],
   M4CYC_ESTRUCTURA: [
     { name: "ID_ORGANIZATION", type: "varchar", length: 4 },
+    { name: "ID_ESTRUCTURA", type: "varchar", length: 6 },
+    { name: "N_ESTRUCTURA", type: "varchar", length: 120 },
+    { name: "DT_START", type: "datetime", length: null },
+    { name: "DT_END", type: "datetime", length: null },
     { name: "SCO_ID_HR", type: "varchar", length: 30 },
     { name: "CYC_ID_ESTRUCTURA", type: "varchar", length: 30 },
     { name: "CYC_N_ESTRUCTURA", type: "varchar", length: 120 },
@@ -180,6 +187,7 @@ const EXTRA_TABLES: Record<string, readonly OfflineColumn[]> = {
   M4SCO_PAY_FR_NUM: [
     { name: "ID_ORGANIZATION", type: "varchar", length: 4 },
     { name: "SCO_ID_PAY_FREQ", type: "varchar", length: 30 },
+    { name: "SCO_NUM_PAY_MON", type: "numeric", length: null },
     { name: "SCO_NUM_PAYS", type: "numeric", length: null },
     { name: "DT_LAST_UPDATE", type: "datetime", length: null },
   ],
@@ -286,8 +294,7 @@ const main = (): void => {
       contracts: path.relative(ROOT, CONTRACTS).replaceAll("\\", "/"),
       hireModel: path.relative(ROOT, HIRE_MODEL).replaceAll("\\", "/"),
       scanned: SCAN_DIRECTORIES,
-      note:
-        "Solo metadatos: nombres de tabla, columna, tipo y longitud. Nunca datos de personas.",
+      note: "Solo metadatos: nombres de tabla, columna, tipo y longitud. Nunca datos de personas.",
     },
     sequences: SEQUENCES,
     tables,

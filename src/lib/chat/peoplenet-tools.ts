@@ -5,9 +5,9 @@ import { getTool } from "@/lib/tools/registry";
 import type { ChatToolDefinition } from "@/lib/ai/chat-provider";
 import type { PeopleNetAction, PeopleNetQuery } from "./peoplenet-query";
 
-export const MAX_TOOL_ROUNDS = 6;
 export const MAX_TOOL_CALLS = 10;
-export const TOOL_TIMEOUT_MS = 45_000;
+export const MAX_TOOL_ROUNDS = MAX_TOOL_CALLS;
+export const TOOL_TIMEOUT_MS = 90_000;
 export const MAX_TOOL_ARGUMENTS = 4096;
 
 const text = z.string().trim().min(1).max(120);
@@ -56,7 +56,7 @@ export const PEOPLE_TOOLS = {
   consultar_nomina: {
     action: "payroll.consult",
     description:
-      "Consulta recibos de una persona. Métricas posibles: earnings (devengos), deductions, net (líquido), irpf, base, ss y price (detalle).",
+      "Consulta recibos de una persona. Mostrar los recibos usa la vista resumida, sin detail. Para todo un ejercicio usa un único periodo con year; para un intervalo usa dos fechas con range=true. Para importes del recibo usa earnings, deductions, net, irpf, base o ss. Usa detail solo si piden líneas o conceptos, y price para el precio de una línea. Si piden totales y un desglose explícito, haz dos lecturas.",
     schema: z.strictObject({
       person,
       periods: z.array(period).min(1).max(5),
@@ -85,7 +85,7 @@ export const PEOPLE_TOOLS = {
   resultados_nomina: {
     action: "reports.payroll-results",
     description:
-      "Localiza ejecuciones guardadas por informe, fecha de paga o fecha de ejecución. Usa listRuns para listar y una ejecución única para el detalle. Métricas reconocidas cuando existan: baseSalary y net. Las demás columnas se muestran en la tarjeta.",
+      "Localiza ejecuciones por informe, fecha de paga o fecha de ejecución. Usa listRuns para listar las de la sociedad sin persona. Si se pide el detalle, omite listRuns y acota por nombre del informe y, si dicen fecha de ejecución, por runDate en formato AAAA-MM-DD. Métricas reconocidas cuando existan: baseSalary y net. Las demás columnas se muestran en la tarjeta.",
     schema: z.strictObject({
       person: person.optional(),
       report: text.optional(),
@@ -100,7 +100,7 @@ export const PEOPLE_TOOLS = {
   consultar_proyecciones: {
     action: "reports.projections",
     description:
-      "Consulta proyecciones de una persona. Métricas: compensation, direct, fixed, variable o amount para conceptos.",
+      "Consulta proyecciones de una persona. Para desglosar conceptos usa detail=true y amount, o deja metrics vacío si solo piden el desglose. Para totales usa compensation, direct, fixed o variable.",
     schema: z.strictObject({
       person,
       years,
@@ -113,7 +113,7 @@ export const PEOPLE_TOOLS = {
   consultar_certificado: {
     action: "reports.certificate",
     description:
-      "Consulta ejercicios, importes y disponibilidad de PDF de retenciones. Métrica amount, con concept para seleccionar el concepto que se quiere interpretar.",
+      "Consulta importes y disponibilidad de PDF de retenciones. Para comprobar un PDF usa el ejercicio en years y omite listYears. Usa listYears solo para enumerar los ejercicios disponibles. Métrica amount, con concept para seleccionar el concepto que se quiere interpretar.",
     schema: z.strictObject({
       person,
       years,
@@ -126,7 +126,7 @@ export const PEOPLE_TOOLS = {
   consultar_primavera: {
     action: "reports.primavera",
     description:
-      "Consulta el cuadre de Portugal de la sociedad activa. Métricas: earnings, earningsConcepts, deductions, deductionsConcepts, net, earningsDifference, deductionsDifference y netDifference.",
+      "Consulta el cuadre de Portugal. Si piden el de la sociedad activa, omite person aunque otras lecturas del turno sean de una persona. Métricas: earnings, earningsConcepts, deductions, deductionsConcepts, net, earningsDifference, deductionsDifference y netDifference.",
     schema: z.strictObject({
       person: person.optional(),
       year,
@@ -289,6 +289,13 @@ export function buildToolQuery(
     return;
   const range = "range" in input && input.range === true;
   if (range && periods.length !== 2) return;
+  const requestedMetrics = "metrics" in input ? (input.metrics ?? []) : [];
+  const hasReceiptTotals =
+    action === "payroll.consult" &&
+    !("concept" in input && input.concept) &&
+    requestedMetrics.some((metric) => ["net", "irpf", "base", "ss"].includes(metric));
+  const hasProjectionTotals =
+    action === "reports.projections" && requestedMetrics.some((metric) => metric !== "amount");
   return {
     action,
     person: selector,
@@ -305,11 +312,12 @@ export function buildToolQuery(
     payGroup: ("payGroup" in input && input.payGroup) || "all",
     paymentType: ("paymentType" in input && input.paymentType) || "current",
     structured: {
-      metrics: "metrics" in input ? (input.metrics ?? []) : [],
-      detail: "detail" in input && Boolean(input.detail),
+      metrics: requestedMetrics,
+      detail:
+        "detail" in input && Boolean(input.detail) && !hasReceiptTotals && !hasProjectionTotals,
       informative: "detail" in input && input.detail === "informative",
       listRuns: "listRuns" in input && input.listRuns === true,
-      listYears: "listYears" in input && input.listYears === true,
+      listYears: "listYears" in input && input.listYears === true && !periods.length,
       showEmail: "showEmail" in input && input.showEmail === true,
     },
   };
