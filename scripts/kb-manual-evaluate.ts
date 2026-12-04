@@ -23,6 +23,7 @@ import {
   manualSystem,
   NO_ANSWER_SENTENCE,
 } from "../src/lib/knowledge/manuals/grounding";
+import { exactTableAnswer, parseTableLookup } from "../src/lib/knowledge/manuals/manual-tables";
 import {
   retrieveManuals,
   searchQuestion,
@@ -352,7 +353,11 @@ async function main() {
             console.log("Evaluadas " + outputs.size + "/" + samples.length);
             continue;
           }
-          if (search?.needsLiveData || (!evidence.length && search?.isDocumental)) {
+          const tableAnswer = exactTableAnswer(parseTableLookup(sample.question), evidence);
+          if (tableAnswer) {
+            raw = tableAnswer;
+            sources = citedSources(raw, evidence);
+          } else if (search?.needsLiveData || (!evidence.length && search?.isDocumental)) {
             raw = NO_ANSWER_SENTENCE;
           } else {
             const messages: ChatMessage[] = [

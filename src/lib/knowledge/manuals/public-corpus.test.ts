@@ -1,10 +1,33 @@
 import { describe, expect, it } from "vitest";
 
+import { calendarPassages } from "./public-calendars";
 import { extractPublicPassages } from "./public-extraction";
 import { publicInventory, reuseDecision } from "./public-inventory";
 import { detectPublicFilters, isPublicQuestion, taxEditionApplies } from "./public-search";
 
 describe("documentación pública del RAG", () => {
+  it("conserva los festivos textuales, el año y la página territorial del calendario", () => {
+    expect(
+      calendarPassages(
+        [
+          { label: "Página 1", anchor: "page=1", text: "NIPO: 000-00-000-0" },
+          {
+            label: "Página 3",
+            anchor: "page=3",
+            text: "Comunidad de Madrid\nMayo 2026\nL M X J V S D\n1 2 3\n2 de Mayo, Fiesta de la Comunidad de Madrid",
+          },
+        ],
+        "2026",
+      ),
+    ).toEqual([
+      {
+        label: "madrid · Página 3",
+        anchor: "page=3",
+        text: "Calendario laboral 2026 · madrid\nComunidad de Madrid\n2 de Mayo, Fiesta de la Comunidad de Madrid",
+      },
+    ]);
+    expect(isPublicQuestion("¿Qué festivos hay en Navarra en 2026?")).toBe(true);
+  });
   it("respeta la fecha civil escrita por el usuario y el territorio del turno más reciente", () => {
     expect(detectPublicFilters("Texto en vigor a 12/03/2019").fecha).toBe("2019-03-12");
     expect(detectPublicFilters("Texto en vigor a 3 de marzo de 2019").fecha).toBe("2019-03-03");

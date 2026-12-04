@@ -9,6 +9,16 @@ const acceptanceIndex = {
   generation: z.string().regex(GENERATION_ID),
   inventoryHash: z.string().regex(SHA256),
   indexSha256: z.string().regex(SHA256),
+  peopleNetEquivalence: z
+    .strictObject({
+      priorIndexSha256: z.string().regex(SHA256),
+      sameEvidence: z.number().int().positive(),
+      priorGrounded: z.number().int().nonnegative(),
+      priorAbstentions: z.number().int().nonnegative(),
+      localAnswers: z.number().int().nonnegative(),
+      rateLimited: z.number().int().positive(),
+    })
+    .optional(),
   public: z
     .strictObject({
       inventoryHash: z.string().regex(SHA256),
@@ -36,7 +46,15 @@ export const acceptanceSchema = z
       insufficient: z.number().int().min(9).max(10),
     }),
   ])
-  .refine(({ correct, grounded, insufficient }) => correct === grounded + insufficient);
+  .refine(
+    ({ correct, grounded, insufficient, peopleNetEquivalence: proof }) =>
+      correct === grounded + insufficient &&
+      (!proof ||
+        (proof.sameEvidence >= correct &&
+          proof.priorGrounded + proof.localAnswers === grounded &&
+          proof.priorAbstentions === insufficient &&
+          proof.priorGrounded + proof.priorAbstentions <= proof.rateLimited)),
+  );
 
 export const validationSchema = z.strictObject({
   acceptance: acceptanceSchema,

@@ -1,0 +1,279 @@
+{
+  "version": 1,
+  "groups": [
+    {
+      "id": "aepd-guias",
+      "territory": "espana",
+      "disposition": "external",
+      "notice": "https://www.boe.es/buscar/act.php?id=BOE-A-2011-17560#a2",
+      "evidence": [
+        "https://www.aepd.es/guias-y-herramientas/guias",
+        "https://www.aepd.es/la-agencia/datos-abiertos",
+        "https://www.boe.es/buscar/act.php?id=BOE-A-2011-17560#a8"
+      ],
+      "reason": "Documentos propios de orientación pública de la AEPD, sin una reserva específica en los originales revisados. Se aplica el régimen general estatal con atribución y conservación de la fecha disponible.",
+      "files": [
+        {
+          "route": "organismos/AEPD/privacidad-laboral-e-ia/2026/sistemas-algoritmicos-en-el-ambito-laboral-transparencia-y-garantias-d-original-332183d430dc.pdf",
+          "sha256": "332183d430dc1a29c60e28c3bc591319af366b736fbf6d2f27f8d72ecc4aaf64",
+          "date": "2026-10-07"
+        },
+        {
+          "route": "organismos/AEPD/privacidad-laboral-e-ia/exactitud-idoneidad-y-calidad-de-los-datos-en-tratamientos-de-datos-pe-original-8129a9894ad1.pdf",
+          "sha256": "8129a9894ad1eb287a4b3c40f9155cb402eba38466ea3012aa413c3f3ecd233d",
+          "date": "2026-07-21"
+        },
+        {
+          "route": "organismos/AEPD/privacidad-laboral-e-ia/guia-sobre-el-uso-de-videocamaras-para-seguridad-y-otras-finalidades-e-original-3a0015de101e.pdf",
+          "sha256": "3a0015de101e057b8c62b39eeb112cf1589539fe8e4b5ee2a33914894f31f7dc"
+        },
+        {
+          "route": "organismos/AEPD/privacidad-laboral-e-ia/guia-sobre-tratamientos-de-datos-biometricos-en-sistemas-de-control-de-original-15ff14f74a9f.pdf",
+          "sha256": "15ff14f74a9f3109d92d76b0762e593053b7457238f41a56e4f1767855fecce1",
+          "date": "2026-12-03"
+        },
+        {
+          "route": "organismos/AEPD/privacidad-laboral-e-ia/la-proteccion-de-datos-en-las-relaciones-laborales-original-c1739f008b18.pdf",
+          "sha256": "c1739f008b18d57cf5a5144f38ba6c8c2ee83788f708630d14cf7191b930ed52",
+          "date": "2025-12-17"
+        },
+        {
+          "route": "organismos/AEPD/privacidad-laboral-e-ia/recomendaciones-para-proteger-los-datos-personales-en-situaciones-de-m-original-3447c3161920.pdf",
+          "sha256": "3447c316192000f1649d403e9e569c8967c3de470ae232cba6afbe37187d626b",
+          "date": "2020-04-07"
+        }
+      ]
+    },
+    {
+      "id": "aepd-rss",
+      "disposition": "excluded",
+      "notice": "https://www.aepd.es/guias-y-herramientas/guias/feed.xml",
+      "evidence": ["https://www.aepd.es/guias-y-herramientas/guias"],
+      "reason": "El RSS es un canal de descubrimiento con titulares y enlaces. Las guías se citan desde sus propios documentos.",
+      "files": [
+        {
+          "route": "organismos/AEPD/privacidad-laboral-e-ia/rss-original-5639378a4e07.xml",
+          "sha256": "5639378a4e07957bf78dea6fb9fdc46184bf0246228854f03c2fe84f00d364c2"
+        }
+      ]
+    },
+    {
+      "id": "calendarios-pag",
+      "territory": "espana",
+      "disposition": "external",
+      "notice": "https://administracion.gob.es/avisolegal",
+      "evidence": [
+        "https://administracion.gob.es/informacion/calendarios/laborales",
+        "https://www.boe.es/buscar/act.php?id=BOE-A-2011-17560#a2"
+      ],
+      "reason": "Calendarios oficiales de consulta publicados por el PAG. Se reutilizan las listas textuales de fiestas con atribución, año y página territorial. El gráfico y los enlaces a fiestas locales permanecen en la fuente.",
+      "profile": "calendar",
+      "files": [
+        {
+          "route": "organismos/Punto de Acceso General/calendarios-laborales/2019/calendario-laboral-de-2019-original-fd40b812c633.pdf",
+          "sha256": "fd40b812c633ea048d3d6c8e71ff79e083643350127158df4a089282ab4e7452"
+        },
+        {
+          "route": "organismos/Punto de Acceso General/calendarios-laborales/2020/calendario-laboral-de-2020-original-b298be1bb7ff.pdf",
+          "sha256": "b298be1bb7ff5f39341ad9b2f1dea5c1a2b95e9a43b3364537ec0329fcde1bd0"
+        },
+        {
+          "route": "organismos/Punto de Acceso General/calendarios-laborales/2021/calendario-laboral-de-2021-original-035fa60033bf.pdf",
+          "sha256": "035fa60033bfcec48576fa8c4ec346eacb95fd5e62d7b4eea77dc43a8450a85d"
+        },
+        {
+          "route": "organismos/Punto de Acceso General/calendarios-laborales/2022/calendario-laboral-de-2022-original-a00e081e0366.pdf",
+          "sha256": "a00e081e03665167ec47ca1d496d31a75251ced5ed8e85bdfa8a179d8682833f"
+        },
+        {
+          "route": "organismos/Punto de Acceso General/calendarios-laborales/2023/calendario-laboral-de-2023-original-5aa815bfda0c.pdf",
+          "sha256": "5aa815bfda0c9e32b74b3e9831b53407be4f6d4932f64a7d0946ee16b04a2b26"
+        },
+        {
+          "route": "organismos/Punto de Acceso General/calendarios-laborales/2025/calendario-laboral-de-2025-original-ea9d3e3cec1b.pdf",
+          "sha256": "ea9d3e3cec1b7ac3c624c745bdf07d6de49aba07eb97610622be25a8b918315e"
+        },
+        {
+          "route": "organismos/Punto de Acceso General/calendarios-laborales/2026/calendario-laboral-de-2026-original-2f3cbdcfb12c.pdf",
+          "sha256": "2f3cbdcfb12c43799f2568b11069aaa2ce66b1db368f06b531ba0d8cb1dcc4cc"
+        },
+        {
+          "route": "organismos/Punto de Acceso General/calendarios-laborales/2027/calendario-laboral-de-2027-original-12c920f61aa3.pdf",
+          "sha256": "12c920f61aa325948bc72cbb1692b8c9b3697c7a42ae7543b81f7ceac5b09977"
+        }
+      ]
+    },
+    {
+      "id": "itss-archivo",
+      "disposition": "local",
+      "notice": "https://oeitss.gob.es/aviso-legal.html",
+      "evidence": ["https://www.boe.es/buscar/act.php?id=BOE-A-2011-17560#a2"],
+      "reason": "Guías atribuidas a la Inspección en las copias cotejadas del antiguo portal del Ministerio. Se conserva el enlace de archivo y se aplica la reproducción con atribución en consulta local. Son material histórico de inspección.",
+      "historical": true,
+      "files": [
+        {
+          "route": "organismos/INSST/normativa-y-fichas/guia-itss-actuacion-sector-maritimo-pesquero-copia-de-archivo-ea3d30e5e855.pdf",
+          "sha256": "ea3d30e5e8558a212c90f32e253ac749c8862957f942aeaca78601eb5e5e7cb6"
+        },
+        {
+          "route": "organismos/INSST/normativa-y-fichas/guia-itss-andamios-colgados-moviles-copia-de-archivo-37c72ea1eba3.pdf",
+          "sha256": "37c72ea1eba3b684ba1c6c6862aa7ef08c63976515ff7301fe383f476abd5975"
+        },
+        {
+          "route": "organismos/INSST/normativa-y-fichas/guia-itss-visita-a-buques-de-pesca-copia-de-archivo-bd9d2edca8b2.pdf",
+          "sha256": "bd9d2edca8b24b096ed875fc56a09ef77fec719a8147d9e95c885c065e1e6591"
+        },
+        {
+          "route": "organismos/INSST/normativa-y-fichas/guia-itss-zanjas-y-vaciados-copia-de-archivo-f77834accbbd.pdf",
+          "sha256": "f77834accbbd22b92f4ff4347012f0f396a1078ad3fcc104c361b6dc0e347839"
+        }
+      ]
+    },
+    {
+      "id": "sepe-catalogo-pdf",
+      "disposition": "external",
+      "notice": "https://www.sepe.es/HomeSepe/mas-informacion-contacto/aviso-legal.html",
+      "evidence": [
+        "https://servicios.mpr.es/VisorPublicaciones/visordocumentosicopo.aspx?NIPO=120200266&SUBNIPO=0001&IDPUBLICACION=004012020",
+        "https://www.boe.es/buscar/act.php?id=BOE-A-2011-17560#a2"
+      ],
+      "reason": "Guía íntegra de julio de 2020 con el SEPE como editor. La autorización del SEPE comprende sus publicaciones informativas. Se recupera como edición histórica.",
+      "historical": true,
+      "files": [
+        {
+          "route": "organismos/SEPE/contratacion/historico/120200266-guia-de-bonificaciones-reducciones-a-la-contratacion-laboral-2020-edicion-historica-oficial-ffbe79376846.pdf",
+          "sha256": "ffbe793768466b91285cacf90698b250431582d8732de3440b721186c3cd5f12"
+        }
+      ]
+    },
+    {
+      "id": "sepe-catalogo-web",
+      "disposition": "external",
+      "notice": "https://www.sepe.es/HomeSepe/mas-informacion-contacto/aviso-legal.html",
+      "evidence": [
+        "https://cpage.mpr.gob.es/publicacion/guia-de-contratos-2024-120240371-0001/",
+        "https://servicios.mpr.es/VisorPublicaciones/visordocumentosicopo.aspx?NIPO=120240324&SUBNIPO=0001&IDPUBLICACION=000512024"
+      ],
+      "reason": "Capturas de las páginas de presentación del SEPE alojadas en el Catálogo. Se conserva únicamente la descripción editorial archivada. Los capítulos enlazados no están incluidos en estas copias.",
+      "historical": true,
+      "profile": "description",
+      "files": [
+        {
+          "route": "organismos/SEPE/contratacion/historico/120240324-bonificaciones-reducciones-a-la-contratacion-laboral-pagina-archivada--edicion-historica-oficial-a9cce467b5de.zip",
+          "sha256": "a9cce467b5def95db4b9a5ba83db0e7b4c1cdae3dc5f0d446a56faf2765a2aef"
+        },
+        {
+          "route": "organismos/SEPE/contratacion/historico/120240324-bonificaciones-reducciones-a-la-contratacion-laboral-pagina-archivada--edicion-historica-oficial-bf3ca1d8fae4.zip",
+          "sha256": "bf3ca1d8fae41e09a1e42e8c3b72ab1131dbd68219243544222c07f315de0026"
+        },
+        {
+          "route": "organismos/SEPE/contratacion/historico/120240371-guia-de-contratos-pagina-archivada-de-2024-edicion-historica-oficial-83a919337c39.zip",
+          "sha256": "83a919337c391ffd8e367f700248c46e794d8b28d465a0e3754cdbdde4594cf2"
+        },
+        {
+          "route": "organismos/SEPE/contratacion/historico/120240371-guia-de-contratos-pagina-archivada-de-2025-edicion-historica-oficial-8b649e687c00.zip",
+          "sha256": "8b649e687c007370f6b4f4681729dc0702524f397aa1abc56d0e59c9fc0996c2"
+        }
+      ]
+    },
+    {
+      "id": "delt-guia",
+      "territory": "espana",
+      "attribution": "MITES",
+      "disposition": "external",
+      "notice": "https://www.boe.es/buscar/act.php?id=BOE-A-2011-17560#a2",
+      "evidence": [
+        "https://deltaseg.mites.gob.es/Delta2Web/main/principal.jsp",
+        "https://www.mites.gob.es/ficheros/ministerio/datosabiertos/AVISO_LEGAL.pdf"
+      ],
+      "reason": "Guía técnica pública del Ministerio de Trabajo, edición abril de 2026. Se incorporan los pasajes del original ministerial y su cita por página.",
+      "files": [
+        {
+          "route": "organismos/INSST/normativa-y-fichas/sistema-delt-guia-de-cumplimentacion-del-parte-de-accidente-de-trabajo-original-46d3ca486593.pdf",
+          "sha256": "46d3ca4865939f7386d770d90a06d6fcdcc14903efa9e394264759330b90b477"
+        }
+      ]
+    },
+    {
+      "id": "orden-1956",
+      "territory": "espana",
+      "attribution": "BOE",
+      "disposition": "external",
+      "notice": "https://www.boe.es/buscar/act.php?id=BOE-A-1996-8930#a13",
+      "evidence": ["https://www.boe.es/buscar/doc.php?id=BOE-A-1956-2077"],
+      "reason": "Publicación oficial de la Orden en la Gazeta del BOE. Se clasifica como fuente histórica sin inferir su vigencia actual a partir del escaneo.",
+      "historical": true,
+      "files": [
+        {
+          "route": "organismos/INSST/normativa-y-fichas/orden-de-20-de-enero-de-1956-por-la-que-se-aprueba-el-reglamento-de-hi-original-f8b3161a413c.pdf",
+          "sha256": "f8b3161a413c5d488cd428b7369e4dbe0ea1592a97d17d0562981e6367f89546",
+          "date": "1956-02-02"
+        }
+      ]
+    },
+    {
+      "id": "dogv-auto",
+      "territory": "comunitat valenciana",
+      "disposition": "external",
+      "notice": "https://www.boe.es/buscar/act.php?id=BOE-A-1996-8930#a13",
+      "evidence": ["https://dogv.gva.es/datos/2025/02/28/pdf/2025_3566_es.pdf"],
+      "reason": "Auto oficial de corrección material. Se indizan exclusivamente los fundamentos y la parte dispositiva, con el alcance de esta corrección.",
+      "profile": "ruling",
+      "files": [
+        {
+          "route": "jurisprudencia/tribunales-superiores/2025/dogv-2025-3566-publicacion-de-resolucion-laboral-del-tribunal-superior-de-justicia-co-publicacion-oficial-5d0e8bc48841.pdf",
+          "sha256": "5d0e8bc48841369dc01c875979edf1890b5de96dbc2ab8b711516c7f6f3c79ec",
+          "date": "2025-02-28"
+        }
+      ]
+    },
+    {
+      "id": "boja-bocm-identificacion",
+      "disposition": "excluded",
+      "notice": "https://www.boe.es/buscar/act.php?id=BOE-A-1985-12666#a235bis",
+      "evidence": ["https://www.boe.es/buscar/act.php?id=BOE-A-2007-19814#a3"],
+      "reason": "Las publicaciones reproducen datos identificativos de personas en el procedimiento. La edición original queda como referencia oficial y requeriría una versión disociada revisada para incorporarse al RAG.",
+      "files": [
+        {
+          "route": "jurisprudencia/tribunales-superiores/2017/boja-2017-95-31-publicacion-de-resolucion-laboral-del-tribunal-superior-de-justicia-an-publicacion-oficial-21aa226c478f.html",
+          "sha256": "21aa226c478fbaaa4b622ba5cd8121ff5fdb5c60e5c8981e206ac2d983ac50c7"
+        },
+        {
+          "route": "jurisprudencia/tribunales-superiores/2023/bocm-20230412-31-publicacion-de-resolucion-laboral-del-tribunal-superior-de-justicia-ma-publicacion-oficial-4d66a11289cb.pdf",
+          "sha256": "4d66a11289cbf6f610150c4285d1288f400f8367c741036502c080a33330e6b0"
+        }
+      ]
+    },
+    {
+      "id": "osalan-titularidad",
+      "disposition": "excluded",
+      "notice": "https://www.osalan.euskadi.eus/informacion/publicaciones-historicas-de-osalan/webosa00-contsec/es/",
+      "evidence": [
+        "https://www.euskadi.eus/web01-bopv/es/p43aBOPVWebWar/VerParalelo.do?BOPV_HIDE_CALENDAR=true&cd2023003141="
+      ],
+      "reason": "El libro está firmado también por autores de empresas privadas y acredita diseño externo. La ficha de descarga no acredita una licencia de reutilización del libro ni la cesión suficiente de los derechos de terceros.",
+      "files": [
+        {
+          "route": "organismos/Osalan/guias-tecnicas/seguridad-en-los-trabajos-en-zanjas-original-afd0068e5277.pdf",
+          "sha256": "afd0068e52776b3a1820c2c92aacd776725b126d6636b0d415a08810678740e8"
+        }
+      ]
+    },
+    {
+      "id": "reglamento-883-boe",
+      "disposition": "equivalent",
+      "notice": "https://www.boe.es/buscar/act.php?id=BOE-A-1996-8930#a13",
+      "evidence": [
+        "https://www.boe.es/buscar/doc.php?id=DOUE-L-2004-81111",
+        "https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX%3A32004R0883"
+      ],
+      "reason": "La publicación española del DOUE en el BOE corresponde al mismo acto 32004R0883 ya cubierto por la edición PDF del DOUE enlazada desde EUR-Lex.",
+      "files": [
+        {
+          "route": "normativa/legislacion-europea/2004/32004r0883-reglamento-sobre-coordinacion-de-los-sistemas-de-seguridad-social-publicacion-oficial-4677ff652f4c.html",
+          "sha256": "4677ff652f4c8ddd566fca366ff1f5f731873db44a3f0a3d8fcd83cf0af2cf04"
+        }
+      ]
+    }
+  ]
+}

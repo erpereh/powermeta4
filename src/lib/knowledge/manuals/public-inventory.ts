@@ -54,6 +54,38 @@ export const publicPublication = z.object({
   bytesPublicados: z.number().int(),
   exclusiones: z.array(z.object({ rutas: z.array(text), motivo: text, aviso: text })),
 });
+const reviewLink = z.string().refine((value) => httpsUrl(value) !== null);
+export const reuseReview = z.strictObject({
+  version: z.literal(1),
+  groups: z
+    .array(
+      z.strictObject({
+        id: text,
+        disposition: z.enum(["external", "local", "excluded", "equivalent"]),
+        notice: reviewLink,
+        evidence: z.array(reviewLink).min(1),
+        reason: text,
+        historical: z.boolean().optional(),
+        profile: z.enum(["calendar", "description", "ruling"]).optional(),
+        attribution: text.optional(),
+        territory: text.optional(),
+        files: z
+          .array(
+            z.strictObject({
+              route: text,
+              sha256: file.shape.sha256,
+              date: z.string().date().optional(),
+            }),
+          )
+          .min(1),
+      }),
+    )
+    .min(1),
+});
+
+export type ReuseReviewEntry = Omit<z.infer<typeof reuseReview>["groups"][number], "files"> & {
+  date?: string;
+};
 
 export type PublicFile = z.infer<typeof file>;
 export type PublicDocument = z.infer<typeof document>;

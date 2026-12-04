@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-04 - Cierre de la revisión de reutilización del RAG
+
+- El registro de revisión resuelve los 31 originales por hash. Hay 26 altas, cuatro exclusiones y una representación equivalente. El índice activo cuenta 1.927 archivos indexados, 381 equivalentes, 87 excluidos y cero pendientes. Git LFS distribuye 2.309 originales. Los tres retirados se conservan localmente con el motivo en el manifiesto.
+- Los calendarios del PAG tienen edición anual y citas por territorio. Los textos históricos requieren una fecha o una referencia histórica. Se confirmaron 18/18 casos públicos en modo léxico y 18/18 en híbrido, con cuatro abstenciones en cada modo. El proveedor de embeddings filtró un pasaje ya registrado y el candidato guarda 115.799 pasajes públicos vectorizados.
+- Los 439 PDF, pasajes y vectores de PeopleNet se conservaron. Las 20 preguntas mantuvieron la misma evidencia y citas. OpenRouter limitó 19 llamadas de redacción. El acta registra 14 respuestas fundamentadas y cinco abstenciones de la base anterior, más la respuesta local de la tabla comprobada en la generación nueva.
+- Se verificó la recuperación en la generación nueva y se restauró la anterior en un ensayo aislado. La producción activa `sealed-ecd9496603d4f0edfd3c7603572e0f6f29c2b42456fcd648f79f1e679f8ee777`. La reversión queda disponible mediante `sealed-341062afed3841cdbc3d7934b7a2f9c32a0b46d13fa3728d7de9900f61be778e`.
+- El paquete portátil conserva el mismo SHA-256 del índice activo tras instalarlo en una raíz vacía. Se distribuye en 22 partes de Git LFS. Pasaron el tipado, la compilación, la comprobación de espacios y el lint de los archivos de código modificados. Los dos casos de alta que agotaron el tiempo en la suite general pasaron en una ejecución dirigida.
+
 ## 2026-12-04 - Ajustes de recuperación e instalación portátil del RAG
 
 - `consultar_manual` conserva tablas y texto procedentes de una misma página. Las consultas explícitas de identificadores se resuelven desde la fila correspondiente cuando la tabla aporta una coincidencia inequívoca. El caso de la muestra de PeopleNet da 6 para Brasileño y 8 para Genérico y cita la página 11.

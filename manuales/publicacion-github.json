@@ -1,8 +1,25 @@
 {
   "version": 1,
-  "archivosPublicados": 2312,
-  "bytesPublicados": 1566562667,
+  "archivosPublicados": 2309,
+  "bytesPublicados": 1561439903,
   "exclusiones": [
+    {
+      "fuente": "BOJA y BOCM. Resoluciones judiciales",
+      "motivo": "Los originales incluyen datos identificativos de personas en el procedimiento. Se conserva el enlace oficial. La reutilización documental requeriría una edición disociada revisada.",
+      "aviso": "https://www.boe.es/buscar/act.php?id=BOE-A-1985-12666#a235bis",
+      "rutas": [
+        "jurisprudencia/tribunales-superiores/2017/boja-2017-95-31-publicacion-de-resolucion-laboral-del-tribunal-superior-de-justicia-an-publicacion-oficial-21aa226c478f.html",
+        "jurisprudencia/tribunales-superiores/2023/bocm-20230412-31-publicacion-de-resolucion-laboral-del-tribunal-superior-de-justicia-ma-publicacion-oficial-4d66a11289cb.pdf"
+      ]
+    },
+    {
+      "fuente": "Osalan. Seguridad en los trabajos en zanjas",
+      "motivo": "El crédito editorial identifica a autores de empresas privadas y diseño externo. La ficha de descarga no acredita cesión suficiente de sus derechos para redistribuir el libro.",
+      "aviso": "https://www.osalan.euskadi.eus/informacion/publicaciones-historicas-de-osalan/webosa00-contsec/es/",
+      "rutas": [
+        "organismos/Osalan/guias-tecnicas/seguridad-en-los-trabajos-en-zanjas-original-afd0068e5277.pdf"
+      ]
+    },
     {
       "fuente": "Biblioteca Jurídica Digital del BOE",
       "motivo": "Las compilaciones están sujetas a CC BY-NC-ND y la biblioteca se prepara para uso empresarial. Consultar o descargar las ediciones oficiales y respetar sus condiciones.",

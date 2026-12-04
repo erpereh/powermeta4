@@ -16,8 +16,10 @@ import {
   publicInventory,
   publicPublication,
   reuseDecision,
+  reuseReview,
   type PublicDocument,
   type PublicFile,
+  type ReuseReviewEntry,
 } from "./public-inventory";
 import { createOcrLanguageDirectory, createPdfReader } from "./pdf";
 import { createPublicIndex, publicIndexStatus } from "./public-store";
@@ -125,10 +127,11 @@ function passageUrl(document: PublicDocument, file: PublicFile, passage: Officia
 }
 
 async function loadInventory(root: string) {
-  const [inventory, coverage, publication] = await Promise.all([
+  const [inventory, coverage, publication, review] = await Promise.all([
     JSON_FILE(root, "inventario-oficial").then((value) => publicInventory.parse(value)),
     JSON_FILE(root, "cobertura-oficial").then((value) => publicCoverage.parse(value)),
     JSON_FILE(root, "publicacion-github").then((value) => publicPublication.parse(value)),
+    JSON_FILE(root, "reutilizacion-revisada").then((value) => reuseReview.parse(value)),
   ]);
   const excluded = new Map(
     publication.exclusiones.flatMap(({ motivo, aviso, rutas }) =>
@@ -155,7 +158,15 @@ async function loadInventory(root: string) {
     fileList.some((file) => file.sha256 !== files.get(file.ruta)?.sha256)
   )
     throw new Error("El inventario, la cobertura y la publicación no coinciden.");
-  return { inventory, excluded, published };
+  const reuseByRoute = new Map<string, ReuseReviewEntry>();
+  for (const { files: reviewFiles, ...group } of review.groups) {
+    for (const { route, sha256, date } of reviewFiles) {
+      if (files.get(route)?.sha256 !== sha256 || reuseByRoute.has(route))
+        throw new Error("La revisión de reutilización no coincide con un original único: " + route);
+      reuseByRoute.set(route, { ...group, date });
+    }
+  }
+  return { inventory, excluded, published, review, reuseByRoute };
 }
 
 export async function ingestPublicCorpus(
@@ -163,7 +174,7 @@ export async function ingestPublicCorpus(
   source: string,
   log: (line: string) => void,
 ) {
-  const { inventory, excluded, published } = await loadInventory(source);
+  const { inventory, excluded, published, review, reuseByRoute } = await loadInventory(source);
   const originals = new Map<string, string>();
   const tasks = published.entries();
   await Promise.all(
@@ -181,6 +192,7 @@ export async function ingestPublicCorpus(
       GRANADA_DATE_RECIPE,
       inventory,
       [...excluded],
+      review,
     ]),
   );
   writeMeta(database, "publicInventoryHash", "");
@@ -206,8 +218,10 @@ export async function ingestPublicCorpus(
     decision: Decision,
     passages: OfficialPassage[] = [],
   ) {
-    const updated = officialDate(document.actualizacion);
-    const published = gazetteDate(document, passages);
+    const review = reuseByRoute.get(file.ruta);
+    const updated = officialDate(document.actualizacion) ?? review?.date ?? null;
+    const published = gazetteDate(document, passages) ?? review?.date ?? null;
+    const authority = review?.attribution ?? document.organismo;
     transaction(database, () => {
       remove.run(document.clave, file.ruta);
       save.run(
@@ -217,16 +231,20 @@ export async function ingestPublicCorpus(
         file.sha256,
         document.categoria,
         file.formato,
-        documentTerritory(document),
+        review?.territory ?? documentTerritory(document),
         published,
         officialDate(document.entradaEnVigor),
         updated,
-        document.vigencia ?? null,
+        review?.historical ? "histórica" : (document.vigencia ?? null),
         file.representacion,
         document.identificador ?? null,
-        document.organismo,
+        authority,
         document.titulo,
-        document.tipo,
+        review?.profile === "description"
+          ? "presentación archivada"
+          : review?.profile === "ruling"
+            ? "auto de corrección material"
+            : document.tipo,
         file.url,
         file.representacion === "copia-de-archivo" ? file.urlFinal : null,
         decision.notice,
@@ -238,6 +256,7 @@ export async function ingestPublicCorpus(
           archivos: undefined,
           archivo: file,
           finDeVigencia: passages[0]?.documentEnd,
+          reutilizacion: review,
         }),
       );
       for (const [position, passage] of passages.entries()) {
@@ -262,7 +281,7 @@ export async function ingestPublicCorpus(
           [
             document.clave,
             document.identificador,
-            document.organismo,
+            authority,
             document.subcategoria,
             document.ambito,
           ].join(" "),
@@ -286,7 +305,19 @@ export async function ingestPublicCorpus(
         );
         for (const file of files) {
           const restriction = excluded.get(file.ruta);
-          const reuse = reuseDecision(document, file);
+          const review = reuseByRoute.get(file.ruta);
+          const reviewedState =
+            review?.disposition === "excluded" || review?.disposition === "equivalent"
+              ? present(review.disposition, review.reason, review.notice)
+              : null;
+          const reuse = review
+            ? {
+                local: !reviewedState,
+                external: review.disposition === "external",
+                reason: review.reason,
+                notice: review.notice,
+              }
+            : reuseDecision(document, file);
           const group = preferredGroup(file);
           const recipe =
             file.representacion === "consolidado-versionado"
@@ -303,14 +334,15 @@ export async function ingestPublicCorpus(
               recipe,
               { ...document, archivos: undefined },
               file,
-              restriction ?? reuse,
+              review ?? restriction ?? reuse,
             ]),
           );
           seen.add(id);
           const old = current.get(id)?.state;
-          if (restriction || !reuse.local || (group && groups.has(group))) {
+          if (restriction || reviewedState || !reuse.local || (group && groups.has(group))) {
             const decision =
               restriction ??
+              reviewedState ??
               (!reuse.local
                 ? present("pending", reuse.reason, reuse.notice)
                 : present(
@@ -340,8 +372,16 @@ export async function ingestPublicCorpus(
             const raw = await readFile(local);
             if (sha256(raw) !== file.sha256)
               throw new Error("El original cambió desde la verificación.");
-            let passages = await extractPublicPassages(raw, file.formato);
-            if (!passages.length && file.formato === "pdf" && file.bytes <= 20 * 1024 ** 2) {
+            let passages = await extractPublicPassages(raw, file.formato, {
+              profile: review?.profile,
+              edition: document.edicion ?? undefined,
+            });
+            if (
+              !passages.length &&
+              !review?.profile &&
+              file.formato === "pdf" &&
+              file.bytes <= 20 * 1024 ** 2
+            ) {
               const languages = await createOcrLanguageDirectory();
               const reader = createPdfReader(languages.directory);
               try {
@@ -414,6 +454,14 @@ export async function ingestPublicCorpus(
     for (const row of database.prepare("SELECT id FROM public_files").all()) {
       if (!seen.has(String(row.id))) stale.run(String(row.id));
     }
+    if (
+      database
+        .prepare(`SELECT 1 FROM public_files f WHERE f.state='equivalent'
+      AND json_extract(f.metadata,'$.reutilizacion.disposition')='equivalent'
+      AND NOT EXISTS (SELECT 1 FROM public_files p WHERE p.document=f.document AND p.state='indexed')`)
+        .get()
+    )
+      throw new Error("Falta la edición indexada de una representación equivalente revisada.");
     writeMeta(database, "publicInventoryHash", snapshot);
     writeMeta(database, "publicInventoryFiles", String(inventory.totales.archivos));
     writeMeta(database, "publicInventoryDocuments", String(inventory.totales.documentos));

@@ -1,5 +1,13 @@
 # powermeta4 - estado de tareas
 
+## Cierre de la revisión de reutilización del RAG — 2026-12-04
+
+- [x] Resolver los 31 originales pendientes por SHA-256. Incorporar 22 a la recuperación ordinaria y cuatro a la consulta local. Conservar una edición equivalente y documentar cuatro exclusiones. Dejar los tres originales restringidos fuera de la distribución actual.
+- [x] Confirmar 18/18 casos públicos léxicos y 18/18 híbridos, las cuatro abstenciones, los calendarios por territorio y año y la recuperación local de ITSS.
+- [x] Verificar los 439 PDF, pasajes y vectores de PeopleNet y la misma evidencia y citas en las 20 consultas. Registrar el límite del proveedor de chat y la respuesta local comprobada en el acta de equivalencia.
+- [x] Ensayar la reversión en una raíz aislada y activar `sealed-ecd9496603d4f0edfd3c7603572e0f6f29c2b42456fcd648f79f1e679f8ee777` con cero originales públicos pendientes.
+- [x] Reconstruir e instalar el paquete portátil en una raíz vacía. Verificar los 22 objetos de Git LFS y la coincidencia del SHA-256 restaurado con el índice activo.
+
 ## Ajustes de recuperación e instalación portátil del RAG — 2026-12-04
 
 - [x] Conservar los pasajes distintos de una misma página en el planificador. Resolver las consultas explícitas de identificadores desde la tabla de PeopleNet mediante su fila y cita cuando la correspondencia es inequívoca.

@@ -23,6 +23,7 @@ type Case = {
   place?: string;
   published?: string;
   versionFrom?: string;
+  release?: string;
 };
 
 const cases: Case[] = [
@@ -98,6 +99,57 @@ const cases: Case[] = [
   },
 ];
 
+const reviewedCases: Case[] = [
+  {
+    id: "calendario-madrid",
+    question: "Calendario laboral de Madrid 2026 Día de la Comunidad de Madrid festivos",
+    authority: "Punto de Acceso General",
+    release: "2026",
+    place: "madrid",
+    section: /^madrid · Página/,
+  },
+  {
+    id: "calendario-navarra",
+    question: "Calendario laboral de Navarra 2022 San Francisco Javier festivos",
+    authority: "Punto de Acceso General",
+    release: "2022",
+    place: "navarra",
+    section: /^navarra · Página/,
+  },
+  {
+    id: "aepd-biometria",
+    question:
+      "AEPD guía diciembre 2026 tratamiento datos biométricos en sistemas de control de acceso físico",
+    authority: "AEPD",
+    title: /tratamientos de datos biométricos/i,
+    release: "2026-12-03",
+    section: /^Página/,
+  },
+  {
+    id: "delt-parte",
+    question: "MITES guía Delt@ cumplimentación Parte Accidente Trabajo PAT",
+    authority: "MITES",
+    title: /cumplimentación del parte de accidente/i,
+    section: /^Página/,
+  },
+  {
+    id: "sepe-edicion-2020",
+    question: "SEPE guía histórica bonificaciones contratación edición 2020",
+    authority: "SEPE",
+    title: /bonificaciones\/reducciones/i,
+    release: "2020",
+    section: /^Página/,
+  },
+  {
+    id: "dogv-correccion-material",
+    question:
+      "DOGV auto corrección de errores sentencia 374/2025 convenio industria azulejos pavimentos baldosas cerámicas",
+    authority: "Tribunales superiores de justicia",
+    place: "comunitat valenciana",
+    section: /Fundamentos y parte dispositiva/,
+  },
+];
+
 export async function evaluatePublic(
   root: string,
   generation: string,
@@ -109,9 +161,17 @@ export async function evaluatePublic(
   const before = lexical ? null : await digestFile(index);
   try {
     const inventoryHash = readMeta(database, "publicInventoryHash");
-    if (!inventoryHash) throw new Error("No hay inventario público completo en el candidato.");
+    if (!inventoryHash)
+      throw new Error("No hay inventario público completo en la generación seleccionada.");
+    const activeCases = database
+      .prepare(
+        "SELECT 1 FROM public_files WHERE json_extract(metadata,'$.reutilizacion.id') IS NOT NULL LIMIT 1",
+      )
+      .get()
+      ? [...cases, ...reviewedCases]
+      : cases;
     if (!lexical) assertComplete(database);
-    const expected = cases.filter(({ authority }) => authority);
+    const expected = activeCases.filter(({ authority }) => authority);
     const quota = lexical ? null : await getEmbeddingQuota(1, root);
     if (!lexical && !quota) throw new Error("No hay cuota de consulta para la evaluación híbrida.");
     const vectors = quota
@@ -123,7 +183,7 @@ export async function evaluatePublic(
         )
       : [];
     const results = [];
-    for (const test of cases) {
+    for (const test of activeCases) {
       const {
         id,
         question,
@@ -156,6 +216,7 @@ export async function evaluatePublic(
           (!title || title.test(item.title)) &&
           (!section || section.test(item.section)) &&
           (!place || item.country === place) &&
+          (!test.release || item.release === test.release) &&
           (!versionFrom || item.publicSource.versionEffective === versionFrom) &&
           (!published || item.publicSource.published === published),
       );
@@ -198,7 +259,7 @@ export async function evaluatePublic(
     };
     if (output) await writeFile(path.resolve(output), JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report, null, 2));
-    if (report.passed !== cases.length) process.exitCode = 1;
+    if (report.passed !== activeCases.length) process.exitCode = 1;
   } finally {
     database.close();
   }

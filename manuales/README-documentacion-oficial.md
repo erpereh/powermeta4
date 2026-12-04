@@ -38,7 +38,9 @@ En `condiciones` figura el aviso de reutilización cuando se ha identificado. Un
 
 ### Biblioteca disponible en GitHub
 
-El repositorio contiene el inventario y el informe completos. Git LFS almacena los 2.312 originales redistribuidos, que suman 1.566.562.667 bytes. `publicacion-github.json` relaciona las 83 copias que se conservaron localmente, identifica el motivo por grupo y permite localizar en el inventario el enlace oficial de cada una. Una descarga completada en el informe indica disponibilidad en la biblioteca local.
+El repositorio contiene el inventario y el informe completos. Git LFS almacena 2.309 originales redistribuidos, que suman 1.561.439.903 bytes. `publicacion-github.json` relaciona las 86 copias conservadas fuera de la distribución actual, identifica el motivo por grupo y permite localizar el enlace oficial de cada una. Una descarga completada en el informe indica disponibilidad en la biblioteca local.
+
+[`reutilizacion-revisada.json`](reutilizacion-revisada.json) registra la decisión, las fuentes y el SHA-256 de los 31 archivos revisados. Los calendarios del PAG conservan las listas textuales y la página de cada territorio. Cuatro copias de guías de la ITSS se recuperan desde el índice local con atribución. Las capturas históricas del SEPE documentan la presentación de las guías. El RSS queda como referencia de descubrimiento y la edición BOE del reglamento europeo está cubierta por su representación PDF. Los dos originales judiciales con datos identificativos y el libro de Osalan con derechos de terceros sin verificar quedan fuera de la distribución actual y del índice.
 
 En un checkout de GitHub, instala Git LFS si hace falta y ejecuta estos comandos desde la raíz:
 

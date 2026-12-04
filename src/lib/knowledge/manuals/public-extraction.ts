@@ -5,6 +5,8 @@ import { read, utils } from "xlsx";
 import { validateZipEntries } from "@/lib/backups/zip-safety";
 import { redact } from "./layout";
 import { openManualPdf } from "./pdf";
+import { calendarPassages } from "./public-calendars";
+import type { ReuseReviewEntry } from "./public-inventory";
 
 export const MAX_PUBLIC_FILE_BYTES = 90 * 1024 ** 2;
 const MAX_SECTION = 2100;
@@ -289,7 +291,14 @@ async function container(bytes: Uint8Array, format: string) {
   }
 }
 
-export async function extractPublicPassages(bytes: Uint8Array, format: string) {
+export async function extractPublicPassages(
+  bytes: Uint8Array,
+  format: string,
+  review?: {
+    profile?: ReuseReviewEntry["profile"];
+    edition?: string;
+  },
+) {
   if (bytes.byteLength > MAX_PUBLIC_FILE_BYTES)
     throw new Error("El original supera el límite de extracción.");
   const decode = () => {
@@ -325,6 +334,22 @@ export async function extractPublicPassages(bytes: Uint8Array, format: string) {
       break;
     default:
       throw new Error("Formato documental sin extractor.");
+  }
+  if (review?.profile === "calendar") {
+    if (format !== "pdf" || !/^\d{4}$/.test(review.edition ?? ""))
+      throw new Error("El calendario revisado debe conservar su edición anual y sus páginas PDF.");
+    passages = calendarPassages(passages, review.edition ?? "");
+  }
+  if (review?.profile === "ruling") {
+    passages = passages.flatMap((passage) => {
+      const operative =
+        /Fundamentos de derecho\b[\s\S]+?(?=\n\s*(?:CVE:|Así lo acuerda|Lo acuerdan|València,)|$)/iu.exec(
+          passage.text,
+        )?.[0];
+      return operative && /Parte dispositiva/iu.test(operative)
+        ? [{ ...passage, label: "Fundamentos y parte dispositiva", text: operative }]
+        : [];
+    });
   }
   const splitPassages = passages.flatMap(split);
   if (splitPassages.length > MAX_PASSAGES)

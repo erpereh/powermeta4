@@ -9,20 +9,22 @@ import { z } from "zod";
 import { importKnowledge } from "../src/lib/knowledge/manuals/bundle";
 import { digestFile, knowledgeRoot, SHA256 } from "../src/lib/knowledge/manuals/config";
 
-const PART_BYTES = 950 * 1024 ** 2;
+const DEFAULT_PART_BYTES = 96 * 1024 ** 2;
+const MAX_PARTS = 64;
 const MANIFEST = "manifest.json";
 const DEFAULT_DIRECTORY = "data/rag-publico";
 const digest = { bytes: z.number().int().positive(), checksum: z.string().regex(SHA256) };
 const manifestSchema = z.strictObject({
   version: z.literal(1),
   archive: z.strictObject(digest),
-  parts: z.array(z.strictObject(digest)).min(1).max(64),
+  parts: z.array(z.strictObject(digest)).min(1).max(MAX_PARTS),
 });
 
 const partName = (index: number) => `rag-${String(index + 1).padStart(2, "0")}.part`;
 
 async function splitArchive(archive: string, directory: string) {
   const identity = await digestFile(archive);
+  const partBytes = Math.max(DEFAULT_PART_BYTES, Math.ceil(identity.bytes / MAX_PARTS));
   const parent = path.dirname(directory);
   await mkdir(parent, { recursive: true });
   const existing = await stat(directory).catch((error: NodeJS.ErrnoException) => {
@@ -32,9 +34,9 @@ async function splitArchive(archive: string, directory: string) {
   const staging = await mkdtemp(path.join(parent, ".rag-split-"));
   try {
     const parts = [];
-    for (let start = 0; start < identity.bytes; start += PART_BYTES) {
+    for (let start = 0; start < identity.bytes; start += partBytes) {
       const file = path.join(staging, partName(parts.length));
-      const end = Math.min(start + PART_BYTES, identity.bytes) - 1;
+      const end = Math.min(start + partBytes, identity.bytes) - 1;
       await pipeline(createReadStream(archive, { start, end }), createWriteStream(file));
       parts.push(await digestFile(file));
     }

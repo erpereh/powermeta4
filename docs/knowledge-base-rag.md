@@ -105,7 +105,9 @@ vectores, páginas citables y revisiones sobreviven al traslado.
 y su ZIP son independientes de las copias del workspace y del chat.
 
 Para instalar el índice público y PeopleNet desde otro checkout de `davidev`,
-usa Node.js 24 y Git LFS. La instalación verifica cada parte, el archivo
+usa Node.js 24 y Git LFS. En Windows, usa una ruta corta o clona con
+`git clone -c core.longpaths=true` para los nombres largos del corpus.
+La instalación verifica cada parte, el archivo
 reconstruido, el acta y los PDF antes de activar la copia en el destino. Usa el
 índice sellado y sus embeddings ya calculados. La configuración de IA del
 nuevo servidor se carga desde su propio entorno. El paquete anterior de
@@ -121,6 +123,7 @@ npm run kb:status -- --active
 Las partes en `data/rag-publico/` se generan desde `kb:export` con
 `npm run kb:portable -- split archivo.zip directorio-nuevo`. El manifiesto de
 partes garantiza que la copia reconstruye los bytes del paquete exportado.
+El tamaño habitual de las partes es de 96 MiB para facilitar su descarga.
 
 Referencias del proveedor. [Modelo y dimensiones](https://openrouter.ai/nvidia/nemotron-3.5-embed-8b%3Afree) ·
 [Límites y consulta de cuota](https://openrouter.ai/docs/api_reference/limits).
@@ -131,8 +134,10 @@ Cada edición conserva el SHA-256, la procedencia y las condiciones verificadas.
 El estado de cada archivo y los recuentos por materia y formato se consultan
 con `kb:status` en la raíz candidata. La autorización del origen y la de
 envío a los proveedores se comprueban antes de incorporar los pasajes. Las
-83 referencias de `manuales/publicacion-github.json` conservan su exclusión
-y los orígenes que requieren revisión quedan pendientes. Los originales
+86 referencias de `manuales/publicacion-github.json` conservan su exclusión
+de la distribución actual. El registro `manuales/reutilizacion-revisada.json`
+vincula las decisiones de los 31 archivos revisados con sus fuentes y sus
+huellas. Los originales
 públicos se mantienen en `manuales/`. El paquete del RAG lleva el índice y
 los PDF de PeopleNet. Las citas de la biblioteca pública abren la edición
 oficial o archivada desde el panel **Fuentes**.
@@ -141,6 +146,10 @@ oficial o archivada desde el panel **Fuentes**.
 la recuperación local. Las publicaciones del OEITSS con reproducción
 autorizada se consultan localmente con atribución y quedan fuera de los
 proveedores externos mientras se verifica ese uso. [Aviso del OEITSS](https://oeitss.gob.es/aviso-legal.html)
+
+Los calendarios revisados usan el año solicitado y la página del territorio.
+Los materiales marcados como históricos requieren una fecha o una referencia
+histórica en la consulta. Las capturas de presentación se citan como tales.
 
 Guarda primero el identificador de `kb:status -- --active`. Exporta la
 generación anterior desde la raíz activa y prepara el candidato por separado.
@@ -171,6 +180,11 @@ muestra de 20 de PeopleNet en esa misma copia. Añade al acta el objeto
 `hybridPassed` y `abstentions`, además de los campos del acta de PeopleNet.
 Usa `kb:evaluate -- --holdout --snapshot` para cotejar la muestra de PeopleNet
 directamente en la copia y vincular el resultado a la huella del índice.
+El campo `peopleNetEquivalence` del acta identifica el índice de referencia
+cuando el proveedor limita el chat y la nueva generación conserva los mismos
+manuales, vectores, pasajes y citas en la muestra. Registra los resultados
+previos reutilizados, las respuestas locales comprobadas y las llamadas
+limitadas por el proveedor.
 Usa `--candidate-root` para que la publicación valide el puntero de la
 raíz separada y `--evaluated-root` para que tome los bytes de la evaluación.
 

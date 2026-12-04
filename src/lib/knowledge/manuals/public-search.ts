@@ -1,6 +1,7 @@
 import { z } from "zod/v4";
 
 import { GENERATION_ID, knowledgeRoot, readPointer } from "./config";
+import { calendarTerritory } from "./public-calendars";
 import { httpsUrl, territoryKey } from "./public-inventory";
 import { hasPublicIndex } from "./public-store";
 import type { ManualEvidence, RetrievalReport } from "./retrieve";
@@ -25,9 +26,12 @@ export const publicFilters = {
 
 type Filters = { fecha?: string; territorio?: string };
 const PUBLIC_QUERY =
-  /\b(?:sepe|tgss|insst|aeat|boe|tjue|jurisprudencia|sentencia|estatuto de los trabajadores|seguridad social|cotizaci[oó]n|noticias red|convenio (?:colectivo|provincial|sectorial|de)|tablas salariales|registro retributivo|prevenci[oó]n de riesgos|plan(?:es)? de igualdad|retenciones (?:del )?irpf|real decreto|ley org[aá]nica|diario oficial)\b/i;
+  /\b(?:sepe|tgss|insst|aepd|aeat|boe|tjue|jurisprudencia|sentencia|estatuto de los trabajadores|seguridad social|cotizaci[oó]n|noticias red|convenio (?:colectivo|provincial|sectorial|de)|tablas salariales|registro retributivo|prevenci[oó]n de riesgos|plan(?:es)? de igualdad|retenciones (?:del )?irpf|real decreto|ley org[aá]nica|diario oficial)\b|\bdelt@|\b(?:datos|control de acceso) biom[eé]tric[oa]s?\b/i;
+const calendarQuestion =
+  /\b(?:calendarios? laborales?|festivos?|fiestas (?:laborales|nacionales|auton[oó]micas))\b/i;
 export const isPublicQuestion = (question: string) =>
-  !/\b(?:peoplenet|meta4|ln4)\b/i.test(question) && PUBLIC_QUERY.test(question);
+  !/\b(?:peoplenet|meta4|ln4)\b/i.test(question) &&
+  (PUBLIC_QUERY.test(question) || calendarQuestion.test(question));
 
 const stop = new Set(
   "que cual cuales como cuanto cuando donde por para con del las los una uno unos unas sobre que al es de en y o un la el se me aplica dice dice".split(
@@ -48,7 +52,7 @@ function requestedDate(question: string) {
   const [, day, , month, year] = question.match(/\b(\d{1,2})([/.-])(\d{1,2})\2(\d{4})\b/) ?? [];
   const [, writtenDay, writtenMonth, writtenYear] = writtenDate.exec(question) ?? [];
   const exercise = question.match(
-    /\b(?:en|durante|ano|ejercicio|a fecha de)\s+((?:19|20)\d{2})\b/,
+    /\b(?:en|durante|ano|ejercicio|edicion|version|a fecha de)\s+((?:19|20)\d{2})\b/,
   )?.[1];
   const date =
     iso ??
@@ -87,6 +91,8 @@ function territoryFilters(territory: string) {
       return ["comunitat valenciana", "espana", "union europea"];
     case "granada":
       return ["granada", "andalucia", "espana", "union europea"];
+    case "cuenca":
+      return ["cuenca", "castilla-la mancha", "espana", "union europea"];
     case "andalucia":
       return ["andalucia", "espana", "union europea"];
     case "union europea":
@@ -139,24 +145,38 @@ export async function searchPublic(
   });
   const terms = [...new Set(words(question).filter((term) => !stop.has(term)))].slice(0, 20);
   if (!terms.length) return finish([]);
+  const normalizedQuestion = territoryKey(question);
   const requestedArticles = new Set(
-    [...territoryKey(question).matchAll(articleReference)].map((match) => match[1]),
+    [...normalizedQuestion.matchAll(articleReference)].map((match) => match[1]),
   );
   const database = openIndex(root, generation);
   try {
     if (!hasPublicIndex(database)) return finish([]);
     const detected = detectPublicFilters(question);
     if (detected.fecha === null) return finish([]);
-    const territory = options.territorio ?? detected.territorio;
+    const calendarQuery = calendarQuestion.test(question);
+    const calendarYear = calendarQuery ? question.match(/\b(?:19|20)\d{2}\b/g)?.at(-1) : undefined;
+    const territory =
+      options.territorio ??
+      detected.territorio ??
+      (calendarQuery ? calendarTerritory(question) : undefined);
+    const dated =
+      options.fecha ?? detected.fecha ?? (calendarYear ? `${calendarYear}-12-31` : undefined);
     const fecha = z.iso.date().parse(
-      options.fecha ??
-        detected.fecha ??
+      dated ??
         new Intl.DateTimeFormat("sv-SE", {
           timeZone: "Europe/Madrid",
           dateStyle: "short",
         }).format(new Date()),
     );
     const territories = territory ? territoryFilters(territory) : [];
+    const region = territories.map(calendarTerritory).find((area) => area !== undefined);
+    const historical = Boolean(
+      dated ||
+      /\b(?:historic[oa]s?|archivad[oa]s?|derogad[oa]s?|redaccion original|1956)\b/.test(
+        normalizedQuestion,
+      ),
+    );
     const identifiers = [
       ...new Set(
         question.match(
@@ -189,6 +209,12 @@ export async function searchPublic(
         AND json_extract(r.metadata,'$.finDeVigencia') <= ?)
       AND (p.valid_from IS NOT NULL OR f.representation <> 'consolidado-versionado')
       AND (${territories.length ? "f.territory IN (" + placeholders(territories) + ")" : "1"})
+      AND (coalesce(json_extract(f.metadata,'$.reutilizacion.historical'),0)=0 OR ?=1)
+      AND (coalesce(json_extract(f.metadata,'$.reutilizacion.profile'),'')<>'calendar'
+        OR (json_extract(f.metadata,'$.edicion')=? AND (? IS NULL OR p.label LIKE ? OR p.label LIKE 'espana · %')))
+      AND (f.authority<>'SEPE' OR coalesce(substr(json_extract(f.metadata,'$.edicion'),-4),'') NOT GLOB '[12][0-9][0-9][0-9]'
+        OR (substr(json_extract(f.metadata,'$.edicion'),-4)<=?
+          AND (coalesce(json_extract(f.metadata,'$.reutilizacion.historical'),0)=0 OR ?=0 OR substr(json_extract(f.metadata,'$.edicion'),-4)=?)))
       AND (${
         identifiers.length
           ? `upper(f.document) IN (${placeholders(identifiers)})
@@ -205,12 +231,19 @@ export async function searchPublic(
       fecha,
       fecha,
       ...territories,
+      Number(historical),
+      fecha.slice(0, 4),
+      region ?? null,
+      region ? `${region} · %` : null,
+      fecha.slice(0, 4),
+      Number(Boolean(dated)),
+      fecha.slice(0, 4),
       ...identifiers,
       ...identifiers,
       ...wrongTaxEdition,
     ];
     const columns =
-      "p.id,p.position,p.label,p.body,p.version,p.valid_from,p.valid_until,p.embedding_hash,f.id AS file,f.document,f.title,f.published,f.updated,f.validity,f.type,f.identifier,f.authority,f.representation,f.notice,f.territory,f.category,f.effective,json_extract(f.metadata,'$.edicion') AS edition";
+      "p.id,p.position,p.label,p.body,p.version,p.valid_from,p.valid_until,p.embedding_hash,f.id AS file,f.document,f.title,f.published,f.updated,f.validity,f.type,f.identifier,f.authority,f.representation,f.notice,CASE WHEN json_extract(f.metadata,'$.reutilizacion.profile')='calendar' THEN substr(p.label,1,instr(p.label,' · ')-1) ELSE f.territory END AS territory,f.category,f.effective,json_extract(f.metadata,'$.edicion') AS edition";
     const join = "public_passages p JOIN public_files f ON f.id=p.file";
     const lexical = database
       .prepare(`
@@ -291,6 +324,10 @@ export async function searchPublic(
         )
           return [];
         const exactTerritory = territories[0] && row.territory === territories[0] ? 0.12 : 0;
+        const calendarMatch =
+          calendarQuery && row.authority === "Punto de Acceso General"
+            ? 0.35 + (region && row.territory === region ? 0.2 : 0)
+            : 0;
         const versioned = row.representation === "consolidado-versionado" ? 0.08 : 0;
         const label = territoryKey(String(row.label));
         const exactArticle = [...label.matchAll(articleReference)].some((match) =>
@@ -301,6 +338,7 @@ export async function searchPublic(
           (0.18 * inBody) / Math.max(1, specific.length) +
           (exactArticle ? 0.6 : 0) +
           exactTerritory +
+          calendarMatch +
           versioned +
           (lex === undefined ? 0 : 6 / (12 + lex)) +
           (dense === undefined ? 0 : 4 / (12 + dense));
