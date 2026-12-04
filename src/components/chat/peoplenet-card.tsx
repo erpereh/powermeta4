@@ -150,7 +150,7 @@ function PeopleNetResultCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <h3 className="font-medium">{title}</h3>
-          {result ? (
+          {result && (result.total > 0 || (!result.calculations.length && !result.document)) ? (
             <p className="text-muted-foreground">
               {result.total === 1
                 ? "1 registro"
@@ -260,7 +260,7 @@ function PeopleNetTable({
             </tbody>
           </table>
         </div>
-      ) : !result.message && !result.document ? (
+      ) : !result.message && !result.document && !result.calculations.length ? (
         <p role="status">No hay resultados para esos filtros.</p>
       ) : null}
       {result.total > PEOPLENET_PAGE_SIZE ? (

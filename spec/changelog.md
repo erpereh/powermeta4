@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-04 - Integración de ramas y biblioteca
+
+- Integrados los cambios documentales de `salvadev` y la validación del chat
+  sobre el espejo DEBUG de `davidev`, con el historial de `main` como ancestro.
+- Verificada una copia local de 95.220 archivos del worktree de `davidev`,
+  incluidas las dos bases SQLite, que pasaron su comprobación de integridad.
+- Correctos la generación de tipos de rutas, el tipado, la compilación y las
+  56 pruebas dirigidas de autenticación, chat, espejo, workspace y corpus. El
+  comprobador DEBUG validó el inicio de sesión, las lecturas y el portal con
+  datos ficticios. El lint global conserva los nueve avisos y las mismas 225
+  rutas con formato pendiente que `davidev`.
+- La suite completa con datos aislados aprobó 1.971 pruebas y omitió 38.
+  La aplicación compilada respondió en `/login` y redirigió el chat sin sesión.
+- Verificados los 2.395 archivos del corpus. La importación temporal del
+  paquete RAG versionado validó el índice y sus 439 PDF sin generar embeddings.
+- El prompt de continuidad detalla la gestión de las cinco credenciales y la
+  reanudación ante límites de cuota de la cuenta o del proveedor.
+
 ## 2026-12-04 - Cierre de la recopilación documental para el RAG
 
 - Resueltas las 32 incidencias de descarga que quedaban. El SEPE aporta 22 capturas HTML con las dos guías vigentes de noviembre de 2026, sus capítulos y las fichas relacionadas de contratación y ERTE/RED.
@@ -37,6 +55,24 @@
 - Se conservan los manuales PeopleNet, el paquete RAG y la configuración del chat. Las verificaciones de esta fase no ejecutan la ingesta ni generan embeddings.
 - Verificados el tamaño y SHA-256 de los 1.962 originales y la huella conjunta de los 439 PDF de PeopleNet y su README. La copia local `data/entrada-peoplenet/` contiene los mismos 440 archivos y huellas.
 - `npm run typecheck`, `npm run build` y las cuatro pruebas del recolector correctos. El lint de los archivos nuevos es correcto. El lint global informó diferencias de formato en el repositorio. La suite general registró fallos en módulos ajenos a la recopilación y se interrumpió tras más de 40 minutos.
+
+## 2026-12-03 - Pruebas del chat sobre el espejo DEBUG
+
+- El espejo incluye recibos ordinarios y revisiones, datos del quinquenal,
+  ejecuciones de nómina con detalle, proyecciones, un certificado generado
+  con el modelo 190 y el cuadre de la entidad portuguesa. El esquema y la
+  población de muestra se preparan en una transacción.
+- El chat admite encadenar la suma de una persona con otra métrica de la
+  misma persona. La tarjeta conserva el cero y vuelve a ejecutar los
+  operandos al abrirse. Las lecturas de acciones distintas conservan su
+  tarjeta aunque una quede sin datos.
+- El planificador conserva el contexto de la persona en seguimientos que
+  solo cambian el periodo. La consulta de un certificado con ejercicio
+  comprueba ese documento. La redacción puede contestar en un mismo turno
+  con datos de PeopleNet, texto de adjuntos, imágenes y manuales.
+- Al hidratar el workspace se descartan respuestas obsoletas de la carga
+  inicial. La recuperación de mensajes interrumpidos se ejecuta una vez
+  por conexión a SQLite.
 
 ## 2026-12-02 - Modo DEBUG con espejo local de PeopleNet
 

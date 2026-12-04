@@ -412,7 +412,7 @@ export async function POST(request: Request) {
             }
             if (outcome.kind === "operational") {
               await assertScope();
-              if (outcome.calls.length) {
+              if (outcome.calls.length || (outcome.operational && outcome.needsInput)) {
                 const ciphertext = await sealPeopleNetRecipe(
                   recipeScope(authSession, companyId, conversationId, assistantMessageId),
                   {

@@ -5,6 +5,7 @@ import type { PersistedMessageStatus } from "@/types/chat";
 export const DEFAULT_ASSISTANT_ERROR_MESSAGE = "No se pudo completar la respuesta del asistente.";
 
 const ERROR_CODE_MESSAGES: Readonly<Record<string, string>> = {
+  COMPANY_MISMATCH: "La consulta ya no pertenece a la sociedad activa.",
   CHAT_CONFIG_UNAVAILABLE: "La IA no está configurada en el servidor.",
   CHAT_AUTH_FAILED: "No se pudo autenticar con el proveedor de chat.",
   CHAT_MODEL_NOT_FOUND: "El modelo configurado no está disponible.",

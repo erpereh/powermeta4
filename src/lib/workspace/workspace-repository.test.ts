@@ -298,6 +298,28 @@ describe("workspace repository", () => {
     expect(snapshot.workspaces[company.id]?.chats[0]?.headMessageId).toBe("assistant-abandoned");
   });
 
+  it("keeps a running message when the repository reloads on the same connection", async () => {
+    const { database } = createRepository();
+    const recovery = { done: false };
+    const repository = createWorkspaceRepository(database, recovery);
+    const { activeCompanyId } = await repository.getSnapshot(AUTH);
+    if (!activeCompanyId) throw new Error("Company missing");
+    const conversation = await repository.createConversation(activeCompanyId, "reload");
+    await repository.upsertMessage({
+      companyId: activeCompanyId,
+      conversationId: conversation.id,
+      id: "assistant-running",
+      role: "assistant",
+      content: [{ type: "text", text: "Parcial" }],
+      status: "running",
+      generationId: "generation-running",
+      sequence: 2,
+    });
+
+    const snapshot = await createWorkspaceRepository(database, recovery).getSnapshot(AUTH);
+    expect(snapshot.workspaces[activeCompanyId]?.chats[0]?.messages[0]?.status).toBe("running");
+  });
+
   it("links attachments to the right conversation, copies references on edit and preserves server sources", async () => {
     const { database, repository } = createRepository();
     const { activeCompanyId: first } = await repository.getSnapshot(AUTH);

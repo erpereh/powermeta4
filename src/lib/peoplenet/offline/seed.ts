@@ -16,7 +16,7 @@ import {
 import { columnValue, EMPLOYEE_COLUMNS, PERIOD_COLUMNS } from "./seed/values";
 
 /** Sube cuando cambian los datos sembrados; el espejo se vuelve a construir. */
-export const SEED_VERSION = 8;
+export const SEED_VERSION = 10;
 
 /** Tablas de datos estándar compartidos por todas las sociedades (`0000`). */
 const SHARED_TABLES = [
@@ -25,7 +25,8 @@ const SHARED_TABLES = [
   /^STD_(?:COUNTRY|GEO_DIV|SUB_GEO_DIV|GEO_PLACE|PERSON|PERSON1|HR|HR_NAT|HR_CONTACT|HR_ACAD_BACKGR|HR_LANG|HR_PREV_JOBS|FAMILY|ADDRESS|EMAIL|PHONE_FAX)$/,
 ] as const;
 
-const isShared = (table: string): boolean => SHARED_TABLES.some((pattern) => pattern.test(table));
+const isShared = (table: string): boolean =>
+  table !== "STD_HT_JOB_DEF" && SHARED_TABLES.some((pattern) => pattern.test(table));
 
 /** La auditoría nace vacía: la llenan las escrituras del propio powermeta4. */
 const startsEmpty = (table: string): boolean => table.startsWith("AUC_");
@@ -107,42 +108,34 @@ const seedTable = (
 
 /**
  * Siembra el espejo local. Los datos son inventados: reproducen la forma de las
- * tablas de PeopleNet (claves, fechas vigentes, catálogos y acumulados) con una
- * población ficticia, nunca cifras ni personas reales.
+ * tablas de PeopleNet con una población ficticia. La apertura del espejo
+ * ejecuta esta siembra en la misma transacción que el esquema y su versión.
  */
 export const seedOfflineDatabase = (database: DatabaseSync): number => {
   let inserted = 0;
-  database.exec("BEGIN");
-  try {
-    for (const table of OFFLINE_TABLES.values()) {
-      database.exec(`DELETE FROM "${table.name}"`);
-      if (startsEmpty(table.name)) continue;
-      const hasOrganization = table.columns.some((column) => column.name === "ID_ORGANIZATION");
-      if (isShared(table.name) || !hasOrganization) {
-        // Sin `ID_ORGANIZATION` la tabla es única para todas las sociedades.
-        inserted += seedTable(
-          database,
-          table,
-          hasOrganization ? SHARED_ORGANIZATION : DEBUG_SOCIETY,
-          DEBUG_PEOPLE,
-          DEBUG_PERIODS,
-        );
-        continue;
-      }
-      for (const society of DEBUG_SOCIETIES) {
-        inserted += seedTable(
-          database,
-          table,
-          society,
-          DEBUG_PEOPLE.filter((person) => person.society === society),
-          DEBUG_PERIODS,
-        );
-      }
+  for (const table of OFFLINE_TABLES.values()) {
+    if (startsEmpty(table.name)) continue;
+    const hasOrganization = table.columns.some((column) => column.name === "ID_ORGANIZATION");
+    if (isShared(table.name) || !hasOrganization) {
+      // Sin `ID_ORGANIZATION` la tabla es única para todas las sociedades.
+      inserted += seedTable(
+        database,
+        table,
+        hasOrganization ? SHARED_ORGANIZATION : DEBUG_SOCIETY,
+        DEBUG_PEOPLE,
+        DEBUG_PERIODS,
+      );
+      continue;
     }
-    database.exec("COMMIT");
-  } catch (error) {
-    database.exec("ROLLBACK");
-    throw error;
+    for (const society of DEBUG_SOCIETIES) {
+      inserted += seedTable(
+        database,
+        table,
+        society,
+        DEBUG_PEOPLE.filter((person) => person.society === society),
+        DEBUG_PERIODS,
+      );
+    }
   }
   return inserted;
 };

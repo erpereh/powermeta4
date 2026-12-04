@@ -38,7 +38,10 @@ const isWorkspaceSnapshotState = (value: unknown): value is WorkspaceSnapshotSta
   );
 };
 
+let hydrationRequest = 0;
+
 export const hydrateWorkspaceStore = async (): Promise<boolean> => {
+  const request = ++hydrationRequest;
   const response = await fetch("/api/workspace", { cache: "no-store" });
   if (!response.ok) return false;
   const payload: unknown = await response.json();
@@ -48,7 +51,8 @@ export const hydrateWorkspaceStore = async (): Promise<boolean> => {
     !("ok" in payload) ||
     payload.ok !== true ||
     !("data" in payload) ||
-    !isWorkspaceSnapshotState(payload.data)
+    !isWorkspaceSnapshotState(payload.data) ||
+    request !== hydrationRequest
   ) {
     return false;
   }

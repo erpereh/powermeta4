@@ -264,10 +264,12 @@ const recoverInterruptedMessages = (database: DatabaseSync): void => {
     .run(timestamp);
 };
 
-export const createWorkspaceRepository = (database: DatabaseSync = getDatabase()) => {
+export const createWorkspaceRepository = (
+  database: DatabaseSync = getDatabase(),
+  recovery = { done: false },
+) => {
   const companyRepository = createCompanyRepository(database);
   const getCompanies = (): Company[] => companyRepository.list();
-  let recoveredOnHydration = false;
 
   const getActiveCompanyId = async (companies: readonly Company[]): Promise<CompanyId | null> => {
     const stored = database
@@ -353,11 +355,11 @@ export const createWorkspaceRepository = (database: DatabaseSync = getDatabase()
   };
 
   const getSnapshot = async (auth: AuthView): Promise<WorkspaceSnapshot> => {
-    if (!recoveredOnHydration) {
+    if (!recovery.done) {
       await withRepositoryWrite(() => {
-        if (recoveredOnHydration) return;
+        if (recovery.done) return;
         withTransaction(database, () => recoverInterruptedMessages(database));
-        recoveredOnHydration = true;
+        recovery.done = true;
       });
     }
     const { companies, activeCompanyId } = await getScope(auth);

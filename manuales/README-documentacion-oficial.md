@@ -10,7 +10,7 @@ La biblioteca reúne originales oficiales para la futura integración documental
 | `convenios/`              | Publicaciones y revisiones de convenios, identificadas por código y ámbito cuando la fuente los facilita.                      |
 | `jurisprudencia/`         | Resoluciones oficiales seleccionadas por tribunal y año.                                                                       |
 | `inventario-oficial.json` | Catálogo de documentos y formatos con procedencia, ruta, fechas, tamaño y SHA-256.                                             |
-| `cobertura-oficial.json`  | Páginas revisadas, Noticias RED por año, alternativas oficiales y descargas pendientes con enlace, pasos y carpeta.          |
+| `cobertura-oficial.json`  | Páginas revisadas, Noticias RED por año, alternativas oficiales y descargas pendientes con enlace, pasos y carpeta.            |
 
 ### Cobertura a 4 de diciembre de 2026
 

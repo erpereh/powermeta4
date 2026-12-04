@@ -44,7 +44,7 @@ function keys(
 }
 
 function measure(data: PeopleNetDataset, rows: PeopleNetDataset["rows"], key?: string) {
-  const column = data.columns.find((item) => item.key === key);
+  const column = data.columns.find((item) => item.key === (key ?? "value"));
   if (!column?.unit || !rows.length) return;
   const values = rows.map((row) => row[column.key]);
   if (
@@ -52,6 +52,14 @@ function measure(data: PeopleNetDataset, rows: PeopleNetDataset["rows"], key?: s
   )
     return;
   return { values, label: column.label, unit: column.unit };
+}
+
+function aggregatePeriod(rows: PeopleNetDataset["rows"], period?: string) {
+  if (period) return period;
+  const periods = rows.map((row) => String(row.period ?? row.year ?? ""));
+  return [10, 7, 4]
+    .map((length) => periods[0]?.slice(0, length))
+    .find((prefix) => prefix && periods.every((item) => item.startsWith(prefix)));
 }
 
 export function analyzePeopleNet(
@@ -85,6 +93,7 @@ export function analyzePeopleNet(
   if (input.right?.period) base.filters.push(`Derecha · ${input.right.period}`);
   let value: number;
   let metricLabel = "";
+  let dataset: PeopleNetDataset | undefined;
 
   if (operation === "intersection" || operation === "distinct") {
     const byPeriod = input.match === "personPeriod";
@@ -112,6 +121,21 @@ export function analyzePeopleNet(
       if (operation === "sum" && first.unit === "coeficiente")
         return missing("El coeficiente de jornada no admite suma.");
       value = operation === "average" ? firstTotal / first.values.length : firstTotal;
+      const employeeId = identity(rows[0], a);
+      if (employeeId && rows.every((row) => identity(row, a) === employeeId)) {
+        dataset = {
+          action: a.action,
+          columns: [{ key: "value", label: first.label, aliases: [], unit: first.unit }],
+          rows: [
+            {
+              id: employeeId,
+              period: aggregatePeriod(rows, input.left.period) ?? null,
+              value: round2(value),
+            },
+          ],
+          employeeId,
+        };
+      }
     } else {
       const identifiable = (data: PeopleNetDataset, row: PeopleNetDataset["rows"][number]) =>
         identity(row, data);
@@ -143,6 +167,7 @@ export function analyzePeopleNet(
   if (!Number.isFinite(value)) return missing("No se pudo calcular un resultado finito.");
   return {
     outcome: "ok",
+    dataset,
     result: {
       ...base,
       calculations: [

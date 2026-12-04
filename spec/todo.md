@@ -1,5 +1,18 @@
 # powermeta4 - estado de tareas
 
+## Integración de ramas y biblioteca — 2026-12-04
+
+- [x] Conservar los cambios pendientes de la biblioteca y los cambios de
+      `davidev` en el chat, el workspace y el espejo DEBUG.
+- [x] Respaldar y verificar los archivos del worktree de `davidev` y comprobar
+      la integridad de sus dos bases SQLite en la copia.
+- [x] Verificar la compilación, el tipado, el chat con datos ficticios, los
+      2.395 originales del corpus y el paquete RAG versionado en una copia temporal.
+- [x] Ejecutar la suite completa con datos aislados. Pasan 1.971 pruebas y
+      quedan 38 omitidas por la configuración de la suite.
+- [x] Actualizar el prompt de integración con la ingesta reanudable, las cinco
+      credenciales autorizadas y el tratamiento de los límites compartidos.
+
 ## Biblioteca documental pública — 2026-12-04
 
 - [x] Recopilador local con descubrimiento por fuente, descarga reanudable, validación de formatos, deduplicación y verificación por SHA-256.
@@ -13,6 +26,29 @@
 - [x] Conservar los manuales PeopleNet y el paquete RAG. Entrada local preparada para el futuro mantenimiento con `--source`.
 - [ ] Ampliar los ámbitos territoriales y verificar las condiciones de reutilización del CENDOJ para el uso previsto.
 - [ ] Integrar la nueva biblioteca en el RAG en una fase posterior.
+
+## Validación del chat en DEBUG — 2026-12-03
+
+- [x] Sembrar datos ficticios utilizables por las siete lecturas de Inicio,
+      incluido un certificado generado en PDF y el cuadre portugués.
+- [x] Conservar los filtros del seguimiento, las referencias de la rama y el
+      valor cero de un cálculo. Permitir que una suma de una persona sea
+      operando de una comparación y que la tarjeta vuelva a cargar el cálculo.
+- [x] Abrir en el navegador un resultado mixto con datos de nómina, un
+      documento, una imagen y una página del manual LN4.
+- [x] Obtener en un turno con el modelo real las siete tarjetas de Inicio,
+      incluido Primavera para la sociedad activa y el PDF del certificado.
+- [x] Probar cada lectura por separado y cotejar las filas, los importes
+      solicitados y el PDF directamente desde el navegador.
+- [x] Probar adjuntos de texto, hoja de cálculo y PDF, visión en tres
+      formatos, citas LN4, cancelación, edición, recarga y regeneración
+      después de un error del proveedor.
+- [x] Interrumpir una consulta al cambiar de sociedad y comprobar que el
+      turno siguiente solo muestra datos de la sociedad activa.
+- [x] Pasar 91 pruebas dirigidas de chat, sesión, workspace y espejo con
+      los tiempos de Vitest ampliados en la ejecución.
+- [x] Completar la compilación, la comprobación de tipos y la revisión
+      del diff. El lint global sigue señalando formato previo.
 
 ## Modo DEBUG con espejo local de PeopleNet — 2026-12-02
 

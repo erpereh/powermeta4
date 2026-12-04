@@ -9,6 +9,7 @@ const globalForWorkspace = globalThis as {
   __powermeta4WorkspaceRepository?: ReturnType<typeof createWorkspaceRepository>;
   __powermeta4WorkspaceDatabase?: ReturnType<typeof getDatabase>;
   __powermeta4WorkspaceFactory?: typeof createWorkspaceRepository;
+  __powermeta4WorkspaceRecovery?: { done: boolean };
 };
 
 const getRepository = () => {
@@ -18,7 +19,12 @@ const getRepository = () => {
     globalForWorkspace.__powermeta4WorkspaceDatabase !== database ||
     globalForWorkspace.__powermeta4WorkspaceFactory !== createWorkspaceRepository
   ) {
-    globalForWorkspace.__powermeta4WorkspaceRepository = createWorkspaceRepository(database);
+    if (globalForWorkspace.__powermeta4WorkspaceDatabase !== database)
+      globalForWorkspace.__powermeta4WorkspaceRecovery = { done: false };
+    globalForWorkspace.__powermeta4WorkspaceRepository = createWorkspaceRepository(
+      database,
+      (globalForWorkspace.__powermeta4WorkspaceRecovery ??= { done: false }),
+    );
     globalForWorkspace.__powermeta4WorkspaceDatabase = database;
     globalForWorkspace.__powermeta4WorkspaceFactory = createWorkspaceRepository;
   }
@@ -34,4 +40,5 @@ export const resetWorkspaceRepository = (): void => {
   delete globalForWorkspace.__powermeta4WorkspaceRepository;
   delete globalForWorkspace.__powermeta4WorkspaceDatabase;
   delete globalForWorkspace.__powermeta4WorkspaceFactory;
+  delete globalForWorkspace.__powermeta4WorkspaceRecovery;
 };

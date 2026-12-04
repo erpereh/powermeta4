@@ -1,7 +1,18 @@
 import "server-only";
 
+import { PRIMAVERA_LEGAL_ENTITIES, PRIMAVERA_MONTHS } from "@/lib/primavera/cuadre";
+import { roundCents } from "@/lib/quinquenal/calc";
+
 import { OFFLINE_TABLES, type OfflineTable } from "../schema";
-import { DEBUG_SOCIETY, OPEN_END_DATE, SEED_TODAY, type DebugPeriod, type DebugPerson } from "./people";
+import {
+  DEBUG_SOCIETY,
+  OPEN_END_DATE,
+  SEED_TODAY,
+  SEED_YEAR,
+  type DebugPeriod,
+  type DebugPerson,
+} from "./people";
+import { REPORT_SEED_PLANS } from "./reports";
 
 export type TableContext = {
   readonly table: OfflineTable;
@@ -84,13 +95,12 @@ export const DOMAINS = [
 const catalogRows = (
   entries: readonly (readonly string[])[],
   build: (entry: readonly string[], index: number) => Record<string, unknown>,
-): readonly RowPlan[] =>
-  entries.map((entry, index) => ({ index, values: build(entry, index) }));
+): readonly RowPlan[] => entries.map((entry, index) => ({ index, values: build(entry, index) }));
 
-const personRow = (
-  person: DebugPerson,
-  values: Record<string, unknown>,
-): RowPlan => ({ person, values });
+const personRow = (person: DebugPerson, values: Record<string, unknown>): RowPlan => ({
+  person,
+  values,
+});
 
 /**
  * Filas explícitas de las tablas cuyos códigos deben encajar con la población
@@ -98,6 +108,7 @@ const personRow = (
  * tablas las siembra el motor genérico con las reglas por nombre de columna.
  */
 export const OFFLINE_SEED_PLANS: Record<string, SeedPlan> = {
+  ...REPORT_SEED_PLANS,
   M4ORO_EMPLEADOS: (context) =>
     context.people.map((person) =>
       personRow(person, {
@@ -129,8 +140,7 @@ export const OFFLINE_SEED_PLANS: Record<string, SeedPlan> = {
         ID_TIPO_PUESTO: "PUE",
         N_TIPO_PUESTO: "Puesto estructural",
         ID_CENT_TRAB_FIS: person.workLocation,
-        N_CENT_TRAB_FIS:
-          WORK_LOCATIONS.find(([id]) => id === person.workLocation)?.[1] ?? "Centro",
+        N_CENT_TRAB_FIS: WORK_LOCATIONS.find(([id]) => id === person.workLocation)?.[1] ?? "Centro",
         ID_CENTRO_TRABAJO: person.workLocation,
         N_CENTRO_TRABAJO:
           WORK_LOCATIONS.find(([id]) => id === person.workLocation)?.[1] ?? "Centro",
@@ -277,6 +287,13 @@ export const OFFLINE_SEED_PLANS: Record<string, SeedPlan> = {
       STD_DT_START: "2006-01-01",
       STD_DT_END: OPEN_END_DATE,
     })),
+  STD_HT_JOB_DEF: () =>
+    catalogRows(JOBS, ([id]) => ({
+      STD_ID_JOB_CODE: id,
+      STD_ID_JOB_CATEGOR: "II3",
+      STD_DT_START: "2006-01-01",
+      STD_DT_END: OPEN_END_DATE,
+    })),
   STD_WORK_UNIT: () =>
     catalogRows(WORK_UNITS, ([id, name]) => ({
       STD_ID_WORK_UNIT: id,
@@ -297,19 +314,29 @@ export const OFFLINE_SEED_PLANS: Record<string, SeedPlan> = {
       STD_DT_START: "2006-01-01",
       STD_DT_END: OPEN_END_DATE,
     })),
-  STD_LEG_ENT: () =>
-    catalogRows(LEGAL_ENTITIES, ([id, name, document]) => ({
-      STD_ID_LEG_ENT: id,
-      STD_N_LEG_ENT: name,
-      STD_DESCRIPTION: name,
-      SSP_ID_LEGAL: document,
-      STD_NID_ENT: document,
-      SSP_CARGO_CERT_HAB: "Dirección de Personas",
-      SSP_FIRMT_CERT_HAB: "Firma de muestra",
-      SSP_NUM_TRAB_EMPR: 15,
-      STD_DT_START: "2006-01-01",
-      STD_DT_END: OPEN_END_DATE,
-    })),
+  STD_LEG_ENT: ({ organization }) =>
+    catalogRows(
+      [
+        ...LEGAL_ENTITIES,
+        [
+          organization === "IBER" ? PRIMAVERA_LEGAL_ENTITIES.IBER : PRIMAVERA_LEGAL_ENTITIES.CYC,
+          "Entidad portuguesa de muestra",
+          "PT000000000",
+        ],
+      ],
+      ([id, name, document]) => ({
+        STD_ID_LEG_ENT: id,
+        STD_N_LEG_ENT: name,
+        STD_DESCRIPTION: name,
+        SSP_ID_LEGAL: document,
+        STD_NID_ENT: document,
+        SSP_CARGO_CERT_HAB: "Dirección de Personas",
+        SSP_FIRMT_CERT_HAB: "Firma de muestra",
+        SSP_NUM_TRAB_EMPR: 15,
+        STD_DT_START: "2006-01-01",
+        STD_DT_END: OPEN_END_DATE,
+      }),
+    ),
   STD_HR_PERIOD: (context) =>
     context.people.map((person) =>
       personRow(person, {
@@ -378,7 +405,7 @@ export const RECEIPT_LINES: readonly ReceiptSeedLine[] = [
     column: "SSP_P_PLUS_TRANSP",
     level: "role",
     role: "earning",
-    amount: () => 60,
+    amount: (gross) => Math.min(60, roundCents(gross * 0.02)),
   },
   {
     row: 40,
@@ -386,7 +413,7 @@ export const RECEIPT_LINES: readonly ReceiptSeedLine[] = [
     column: "SSP_P_PLUS_ASIST",
     level: "role",
     role: "earning",
-    amount: () => 45,
+    amount: (gross) => Math.min(45, roundCents(gross * 0.015)),
   },
   {
     row: 50,
@@ -394,7 +421,22 @@ export const RECEIPT_LINES: readonly ReceiptSeedLine[] = [
     column: "SSP_COMPL_DEVENGOS",
     level: "period",
     role: "earning",
-    amount: (gross) => Math.round(gross * 0.12 * 100) / 100,
+    amount: (gross) =>
+      roundCents(
+        gross -
+          roundCents(gross * 0.7) -
+          roundCents(gross * 0.08) -
+          Math.min(60, roundCents(gross * 0.02)) -
+          Math.min(45, roundCents(gross * 0.015)),
+      ),
+  },
+  {
+    row: 65,
+    label: "Cotización",
+    column: "SSP_TOTAL_REG_GEN",
+    level: "period",
+    role: "deduction",
+    amount: (gross) => roundCents(gross * 0.1),
   },
   {
     row: 60,
@@ -411,21 +453,18 @@ export const RECEIPT_LINES: readonly ReceiptSeedLine[] = [
     column: "SSP_LIQUIDO",
     level: "period",
     role: "earning",
-    amount: (gross) => Math.round(gross * 0.72 * 100) / 100,
+    amount: (gross) => roundCents(gross - roundCents(gross * 0.18) - roundCents(gross * 0.1)),
   },
 ];
 
 const RECEIPT_NODES = { period: "SSP_RP_AC_PER", role: "SSP_RP_AC_ROLE" } as const;
 
 /** Importes de los conceptos del recibo en los acumulados del espejo. */
-export const receiptAmounts = (
-  level: "period" | "role",
-  person: DebugPerson,
-): Record<string, number> => {
+const receiptAmounts = (level: "period" | "role", gross: number): Record<string, number> => {
   const values: Record<string, number> = {};
   for (const line of RECEIPT_LINES) {
     if (line.level !== level) continue;
-    values[line.column] = line.amount(person.monthlyGross);
+    values[line.column] = line.amount(gross);
     if (line.units) values[line.units] = 18;
   }
   return values;
@@ -490,21 +529,41 @@ OFFLINE_SEED_PLANS.M4SCO_ROW_COL_DEF = () =>
     ];
   });
 
-/** Calendario de pagas: una ordinaria por mes sembrado. */
+const samplePays = (periods: readonly DebugPeriod[]) =>
+  periods.flatMap((period) => {
+    const regular = {
+      period,
+      payment: period.payment,
+      name: `${PRIMAVERA_MONTHS[period.month - 1]} ${period.year}`,
+      revision: false,
+    };
+    if (period.year !== SEED_YEAR || period.month !== 9) return [regular];
+    return [
+      regular,
+      {
+        ...regular,
+        payment: `${period.payment.slice(0, -2)}26`,
+        name: `Revisión de convenio ${period.year}`,
+        revision: true,
+      },
+    ];
+  });
+
 OFFLINE_SEED_PLANS.M4SCO_HT_PAYS = (context) =>
-  context.periods.map((period) => ({
+  samplePays(context.periods).map(({ period, payment, name, revision }) => ({
     period,
     values: {
-      SCO_DT_ACCRUED: period.payment,
+      SCO_DT_ACCRUED: payment,
       SCO_ID_PAY_FREQ: "MES",
       SCO_NUM_PAY_MON: period.month,
       SCO_DT_START: period.start,
       SCO_DATE_END: period.end,
       SCO_DAYS_NUMBER: 30,
-      SCO_ID_PAY_TYPE: "N",
-      SCO_NM_PAYESP: `Nómina mensual ${period.label}`,
-      SCO_NM_PAYENG: `Monthly payroll ${period.label}`,
-      SCO_ID_PAY_STATUS: "C",
+      SCO_ID_PAY_TYPE: "1",
+      SCO_NM_PAYESP: name,
+      SCO_NM_PAYENG: name,
+      SCO_ID_PAY_STATUS: "03",
+      SCO_ID_PAY_PUB_ST: !revision && payment <= SEED_TODAY ? "02" : null,
       SCO_DT_LOCK: null,
       SCO_DT_START_LOCK: null,
       SCO_DT_END_LOCK: null,
@@ -515,23 +574,38 @@ const accrualPlan =
   (level: "period" | "role"): SeedPlan =>
   (context) =>
     context.people.flatMap((person) =>
-      context.periods.map((period) => ({
-        person,
-        period,
-        values: {
-          SCO_IND_MAIN_CURR: 1,
-          // La paga corriente imputa en su fecha de pago (`allocationFilter`).
-          SCO_DT_ALLOC: period.payment,
-          SCO_DT_PAYMENT: period.payment,
-          SCO_DT_START_SLICE: period.start,
-          SCO_DT_END_SLICE: period.end,
-          SCO_PAY_FREQ_ALLOC: "MES",
-          SCO_PAY_FREQ_PAY: "MES",
-          SCO_ID_PAY_TYPE: "N",
-          ID_CURRENCY: "EUR",
-          ...receiptAmounts(level, person),
-        },
-      })),
+      samplePays(context.periods).map(({ period, payment, revision }) => {
+        const adjustment = period.year === SEED_YEAR && period.month === 11 ? 25 : 0;
+        const gross = revision
+          ? roundCents(person.monthlyGross * 0.1)
+          : roundCents(person.monthlyGross + adjustment);
+        const deductions = roundCents(roundCents(gross * 0.18) + roundCents(gross * 0.1));
+        return {
+          person,
+          period,
+          values: {
+            SCO_IND_MAIN_CURR: 1,
+            SCO_OR_HR_PERIOD: 1,
+            SCO_DT_ALLOC: payment,
+            SCO_DT_PAYMENT: payment,
+            SCO_DT_START_SLICE: period.start,
+            SCO_DT_END_SLICE: period.end,
+            SCO_PAY_FREQ_ALLOC: "MES",
+            SCO_PAY_FREQ_PAY: "MES",
+            SCO_ID_PAY_TYPE: "1",
+            ID_CURRENCY: "EUR",
+            ...receiptAmounts(level, gross),
+            SSP_TOTAL_DEVENGOS: gross,
+            SSP_TOTAL_RETENIDO: deductions,
+            SSP_TOTAL_P_COMPL: gross,
+            SSP_P_PAGA_EX_1: gross,
+            SSP_P_PAGA_EX_2: gross,
+            SSP_COEF_JORNADA: 1,
+            CSP_PT_VENCIMIENTO: gross,
+            CSP_TOTAL_RETENIDO: deductions,
+          },
+        };
+      }),
     );
 
 OFFLINE_SEED_PLANS.M4SCO_AC_HR_PERIOD = accrualPlan("period");

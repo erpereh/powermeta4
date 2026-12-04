@@ -516,7 +516,7 @@ export async function readProjections(query: PeopleNetQuery, context: ReadContex
         : context.debug
           ? debugSelection().actor
           : undefined),
-    columns: detail
+    columns: (detail
       ? [
           yearColumn,
           column("section", "Bloque"),
@@ -530,7 +530,8 @@ export async function readProjections(query: PeopleNetQuery, context: ReadContex
           amount("direct", "Retribución directa"),
           amount("fixed", "Retribución fija", ["fija", "rbfa"]),
           amount("variable", "Retribución variable", ["variable"]),
-        ],
+        ]
+    ).map((item) => (item.unit === "importe" ? { ...item, unit: "EUR" } : item)),
     rows: reports.flatMap((report): Row[] =>
       !detail
         ? [

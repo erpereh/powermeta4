@@ -57,6 +57,15 @@ const idPattern =
   /\b(?:matricula|id de empleado|empleado con id)\s*[:#]?\s*(?!de\b|y\b)([a-z0-9][a-z0-9._-]{0,19})\b/;
 const excluded =
   /\b(?:da(?:me)? de alta|dar de alta|alta de personas|(?:crea|crear|modifica|modificar|actualiza|actualizar|desactiva|desactivar|elimina|eliminar) (?:a |el |la |un |una )?(?:usuario|persona|emplead[oa]|nomina|paga)|genera(?:r)? (?:una? )?(?:paga|nomina)|ejecuta(?:r)? (?:el )?(?:alta|proceso|informe)|programa(?:r)? (?:un )?informe)\b/;
+const hireRequest =
+  /\b(?:de alta|alta de personas|crea(?:r)? (?:una )?(?:ficha de emplead[oa]|persona|emplead[oa]))\b/;
+
+export function peopleNetWriteHelp(input: string): string {
+  const intro = "Desde el chat puedes consultar datos de PeopleNet.";
+  return hireRequest.test(normalizeUsersSearch(input))
+    ? intro + " Para dar de alta a una persona, abre Inicio → Usuarios → Alta de personas."
+    : intro + " Las escrituras se gestionan en sus pantallas.";
+}
 const manual =
   /\b(?:segun (?:el |los )?manual|(?:en|segun) la documentacion|(?:segun|presenta|describe|indica) la guia|(?:en|segun) (?:la (?:tabla|figura)|el diagrama)|plantillas? de consulta de nomina|tipos de calculo se seleccionan|service pack|sp\d{5}sp\d{3}|pnsp[a-z]?\d{5}_hf\d{3}|ram-?dl|que significa|que es (?:el|la|un|una)|como (?:puedo|se|hacer|funciona|configur\w*|consult[oa]r?|obtengo|saco|genero)|paso a paso|explica como|procedimiento para|en (?:lenguaje )?ln4|del (?:archivo|documento|adjunto)|(?:payroll|nomina) adjunt[ao]|esta nomina)\b/;
 const explanatoryQuestion =
@@ -78,7 +87,8 @@ const actionPatterns: Record<PeopleNetAction, RegExp> = {
   "reports.quinquenal": /\bquinquenal\b/,
   "reports.payroll-results":
     /\b(?:resultados? de (?:la )?nomina|ejecucion(?:es)? guardadas?|informe de nomina)\b/,
-  "reports.projections": /\b(?:proyeccion(?:es)?|compensacion total proyectada)\b/,
+  "reports.projections":
+    /\b(?:proyeccion(?:es)?|compensacion total proyectada|retribucion (?:fija |variable )?proyectada)\b/,
   "reports.certificate":
     /\b(?:certificados? de (?:retenciones|haberes)|certificado (?:irpf|fiscal))\b/,
   "reports.primavera": /\bprimavera\b/,
@@ -218,6 +228,15 @@ function buildQuery(
     : /\b(?:cuenta|cuantos?|cuantas?|recuento)\b/.test(text)
       ? "count"
       : undefined;
+  const report = namedValue(
+    text,
+    /\b(?:ejecucion guardada|ejecuciones guardadas|informe)\s+(?:de\s+)?/,
+  );
+  const namedReport =
+    report &&
+    !/^(?:de\s+)?(?:resultados? de (?:la )?nomina|nomina|(?:la )?sociedad activa)\b/.test(report)
+      ? report
+      : undefined;
   return {
     action,
     person,
@@ -236,11 +255,7 @@ function buildQuery(
       ) ?? []),
       ...filters,
     ],
-    report:
-      namedValue(
-        text,
-        /\b(?:ejecucion guardada|ejecuciones guardadas|informe)\s+(?:de\s+)?(?!de nomina\b|nomina\b)/,
-      ) ?? previous?.report,
+    report: namedReport ?? previous?.report,
     runDate: runDate ?? previous?.runDate,
     aggregation: aggregation ?? previous?.aggregation,
     compare,
@@ -311,10 +326,7 @@ export function detectPeopleNetTurn(input: string, previous?: PeopleNetQuery): P
     excluded.test(text) &&
     (explicitScope || /\b(?:da(?:me|r)? de alta|alta de personas)\b/.test(text))
   )
-    return {
-      kind: "clarify",
-      text: "Desde el chat puedes consultar datos de PeopleNet. El alta y las demás escrituras se gestionan en sus pantallas.",
-    };
+    return { kind: "clarify", text: peopleNetWriteHelp(text) };
   if (text.length > 1400 && (actions.length || forced || previous || idPattern.test(text)))
     return { kind: "clarify", text: "Acota la consulta de PeopleNet a una acción y sus filtros." };
   const specific = actions.filter(
@@ -347,6 +359,7 @@ export function detectPeopleNetTurn(input: string, previous?: PeopleNetQuery): P
     (/^(?:[¿¡]+\s*)?(?:y\s+)?(?:compar|mejor\b|solo\b|(?:cuantos|cuantas) tienen\b|(?:sumame|suma|filtra)\b|(?:para |en |de )?(?:el |la )?(?:matricula|empleado|\d{4}|mes anterior|ano anterior))/.test(
       text,
     ) ||
+      /^(?:[¿¡]+\s*)?y (?:el|la) de (?:19|20)\d{2}[?!.]*$/.test(text) ||
       new RegExp("^(?:y en |en |de )?(?:" + monthNames.join("|") + ")\\b").test(text) ||
       findPerson(text, previous.action) ||
       bareName ||
