@@ -12,6 +12,7 @@ import {
   sha256,
 } from "./config";
 import { redact } from "./layout";
+import { hasPublicIndex, publicIndexStatus, publicVectorsSql } from "./public-store";
 
 export type PageStatus = "text" | "ocr" | "mixed" | "blank" | "review";
 export type Passage = {
@@ -355,13 +356,17 @@ export function applyPageReviews(database: DatabaseSync, reviews: readonly PageR
 export function pendingVectors(database: DatabaseSync, limit: number) {
   return database
     .prepare(`
-    SELECT p.embedding_hash AS hash, min(p.id) AS passage, d.title, d.release, p.section, p.text, coalesce(q.level,0) AS level
+    WITH inputs AS (
+      SELECT p.id, p.embedding_hash, d.title, d.release, p.section, p.text
       FROM passages p JOIN documents d ON d.id = p.document
-      LEFT JOIN embedding_partitions q ON q.hash=p.embedding_hash
-     WHERE p.embedding_hash IS NOT NULL
-       AND NOT EXISTS (SELECT 1 FROM vectors v WHERE v.hash = p.embedding_hash)
-       AND NOT EXISTS (SELECT 1 FROM screened_vectors s WHERE s.hash = p.embedding_hash)
-     GROUP BY p.embedding_hash ORDER BY level, passage LIMIT ?
+      ${publicVectorsSql(database)}
+    ) SELECT i.embedding_hash AS hash, min(i.id) AS passage, i.title, i.release, i.section, i.text,
+      coalesce(q.level,0) AS level
+      FROM inputs i LEFT JOIN embedding_partitions q ON q.hash=i.embedding_hash
+     WHERE i.embedding_hash IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM vectors v WHERE v.hash = i.embedding_hash)
+       AND NOT EXISTS (SELECT 1 FROM screened_vectors s WHERE s.hash = i.embedding_hash)
+     GROUP BY i.embedding_hash ORDER BY level, passage, hash LIMIT ?
   `)
     .all(limit)
     .map((row) => ({
@@ -449,6 +454,21 @@ export function assertComplete(database: DatabaseSync) {
   }
   if (Number(readMeta(database, "inventoryCount")) !== counts.documents) {
     throw new Error("El índice RAG no coincide con el inventario de archivos.");
+  }
+  if (hasPublicIndex(database)) {
+    const totals = publicIndexStatus(database)?.totals;
+    if (
+      !readMeta(database, "publicInventoryHash") ||
+      !totals?.passages ||
+      totals.errors ||
+      totals.files !== Number(readMeta(database, "publicInventoryFiles")) ||
+      totals.documents !== Number(readMeta(database, "publicInventoryDocuments")) ||
+      Number(totals.eligible) !== Number(totals.vectorized) + Number(totals.screened) ||
+      database.prepare("SELECT count(*) AS n FROM public_search").get()?.n !== totals.passages
+    )
+      throw new Error(
+        "El índice público tiene originales o embeddings pendientes o inconsistentes.",
+      );
   }
   if (
     database.prepare("PRAGMA integrity_check").get()?.integrity_check !== "ok" ||

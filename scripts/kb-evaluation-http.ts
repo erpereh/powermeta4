@@ -45,6 +45,19 @@ export async function createHttpEvaluation(url: string) {
     "INSERT INTO messages (id, conversation_id, parent_message_id, role, content_json, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)",
   );
 
+  async function checkAnonymousSource(url: URL) {
+    const anonymous = await fetch(url, {
+      signal: AbortSignal.timeout(25_000),
+      redirect: "manual",
+    });
+    if (
+      anonymous.status !== 401 &&
+      !(anonymous.status === 307 && anonymous.headers.get("location")?.includes("/login"))
+    ) {
+      throw new Error("La fuente se pudo abrir sin sesión.");
+    }
+  }
+
   return {
     async run(sample: EvaluationCase) {
       const conversationId = randomUUID();
@@ -135,16 +148,21 @@ export async function createHttpEvaluation(url: string) {
       if (!response.ok || !pdf.subarray(0, 5).equals(Buffer.from("%PDF-"))) {
         throw new Error("La fuente autenticada no devolvió un PDF.");
       }
-      const anonymous = await fetch(url, {
-        signal: AbortSignal.timeout(25_000),
+      await checkAnonymousSource(url);
+    },
+    async verifyPublicSource(source: { id: string; generation: string }) {
+      const url = new URL("/api/chat/sources", endpoint);
+      url.search = new URLSearchParams({ id: source.id, generation: source.generation }).toString();
+      const response = await fetch(url, {
+        headers,
         redirect: "manual",
+        signal: AbortSignal.timeout(25_000),
       });
-      if (
-        anonymous.status !== 401 &&
-        !(anonymous.status === 307 && anonymous.headers.get("location")?.includes("/login"))
-      ) {
-        throw new Error("La fuente se pudo abrir sin sesión.");
-      }
+      const location = response.headers.get("location");
+      if (response.status !== 302 || !location || URL.parse(location)?.protocol !== "https:")
+        throw new Error("La cita pública autenticada no abrió un enlace oficial HTTPS.");
+      await checkAnonymousSource(url);
+      return location;
     },
   };
 }

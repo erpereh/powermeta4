@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { constants, createWriteStream, openAsBlob } from "node:fs";
 import { copyFile, mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { backup } from "node:sqlite";
+import { backup, DatabaseSync } from "node:sqlite";
 import { Writable } from "node:stream";
 
 import { BlobReader, TextReader, TextWriter, ZipReader, ZipWriter } from "@zip.js/zip.js";
@@ -69,15 +69,61 @@ async function activateSeal(root: string, generation: string) {
 export const activatePreparedKnowledge = (root: string, generation: string) =>
   withKnowledgeWriter(root, () => activateSeal(root, generation));
 
+export async function snapshotKnowledge(root: string, destination: string) {
+  if (path.resolve(root) === path.resolve(destination))
+    throw new Error("La evaluación requiere una raíz aislada.");
+  return withKnowledgeWriter(root, async () => {
+    const generation = await readPointer(root, "candidate");
+    if (!generation) throw new Error("No hay candidato para la copia de evaluación.");
+    const database = openIndex(root, generation);
+    try {
+      assertComplete(database);
+      const inventoryHash = readMeta(database, "inventoryHash");
+      if (!inventoryHash || !SHA256.test(inventoryHash))
+        throw new Error("Falta la huella del inventario de PeopleNet.");
+      const publicInventoryHash = readMeta(database, "publicInventoryHash") ?? undefined;
+      const target = indexPath(destination, generation);
+      await mkdir(destination, { recursive: false });
+      await mkdir(path.dirname(target), { recursive: true });
+      await backup(database, target);
+      const standalone = new DatabaseSync(target, { allowExtension: false });
+      try {
+        standalone.exec("PRAGMA journal_mode=DELETE");
+      } finally {
+        standalone.close();
+      }
+      await mkdir(path.join(destination, "originals"));
+      for (const { checksum } of database
+        .prepare("SELECT DISTINCT checksum FROM source_history")
+        .iterate()) {
+        await copyFile(
+          originalPath(root, String(checksum)),
+          originalPath(destination, String(checksum)),
+        );
+      }
+      const { checksum: indexSha256 } = await digestFile(target);
+      const snapshot = { generation, inventoryHash, publicInventoryHash, indexSha256 };
+      await writeFile(path.join(destination, "snapshot.json"), JSON.stringify(snapshot, null, 2), {
+        flag: "wx",
+      });
+      await writePointer(destination, "active", generation);
+      return snapshot;
+    } finally {
+      database.close();
+    }
+  });
+}
+
 export async function publishKnowledge(
   root: string,
   reportFile: string,
   evaluatedRoot: string,
   activate = true,
+  candidateRoot = root,
 ) {
   const report = acceptanceSchema.parse(JSON.parse(await readFile(reportFile, "utf8")));
   return withKnowledgeWriter(root, async () => {
-    if ((await readPointer(root, "candidate")) !== report.generation)
+    if ((await readPointer(candidateRoot, "candidate")) !== report.generation)
       throw new Error("La evaluación no corresponde al candidato.");
     const generation = "sealed-" + report.indexSha256;
     const destination = indexPath(root, generation);
@@ -96,6 +142,9 @@ export async function publishKnowledge(
       if (database.prepare("PRAGMA journal_mode").get()?.journal_mode !== "delete")
         throw new Error("El índice evaluado debe ser un SQLite autónomo.");
       const counts = assertComplete(database);
+      const publicHash = readMeta(database, "publicInventoryHash");
+      if (publicHash && publicHash !== report.public?.inventoryHash)
+        throw new Error("El acta no valida el inventario público del candidato.");
       if (readMeta(database, "inventoryHash") !== report.inventoryHash)
         throw new Error("El inventario ha cambiado desde la evaluación.");
       for (const row of database

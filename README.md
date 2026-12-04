@@ -104,8 +104,9 @@ activa cuando la pregunta se refiere a ellas. Para usar visión, configura un
 modelo global que admita imágenes, Function Calling y streaming. En OpenRouter
 se ha comprobado `nvidia/nemotron-3.5-super-vl:free` con una imagen ficticia.
 `npm run kb:ingest` prepara el índice de manuales y reanuda los embeddings
-pendientes. La generación publicada se puede trasladar mediante los comandos
-`kb:export` y `kb:import`.
+pendientes. Desde un checkout nuevo con Node.js 24, ejecuta `npm ci`,
+`git lfs pull` y `npm run kb:portable -- install` para activar una copia
+del índice publicado con la biblioteca pública y los PDF de PeopleNet.
 Configuración y evaluación en la [guía del RAG](docs/knowledge-base-rag.md).
 
 El chat puede consultar usuarios, recibos de nómina, quinquenal, resultados de

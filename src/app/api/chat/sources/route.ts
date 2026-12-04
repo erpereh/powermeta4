@@ -2,6 +2,7 @@ import { getCurrentAuthContext } from "@/lib/auth/session";
 import { downloadChatFile } from "@/lib/chat/download-response";
 import { resolveManagedFile } from "@/lib/chat/file-storage";
 import { digestFile } from "@/lib/knowledge/manuals/config";
+import { resolvePublicSource } from "@/lib/knowledge/manuals/public-search";
 import { resolveManualSource } from "@/lib/knowledge/manuals/sources";
 import { getDatabase } from "@/server/database/client";
 import { createKnowledgeRepository } from "@/server/database/repositories/knowledge-repository";
@@ -13,6 +14,13 @@ export async function GET(request: Request): Promise<Response> {
     return new Response("Inicia sesión para abrir la fuente.", { status: 401 });
   const params = new URL(request.url).searchParams;
   const id = params.get("id");
+  const generation = params.get("generation");
+  if (generation && id) {
+    const source = await resolvePublicSource(id, generation).catch(() => null);
+    return source
+      ? Response.redirect(source, 302)
+      : new Response("La fuente pública no está disponible.", { status: 404 });
+  }
   const version = Number(params.get("version"));
   if (id && /^rag-[a-f0-9]{64}$/.test(id)) {
     if (version !== 1) return new Response("La versión de la fuente no coincide.", { status: 409 });

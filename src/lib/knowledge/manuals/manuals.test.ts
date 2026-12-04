@@ -1,7 +1,6 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { backup, DatabaseSync } from "node:sqlite";
 
 import { PDFDocument } from "pdf-lib";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +10,7 @@ import {
   exportKnowledge,
   importKnowledge,
   publishKnowledge,
+  snapshotKnowledge,
 } from "./bundle";
 import {
   DIMENSIONS,
@@ -22,10 +22,11 @@ import {
   sha256,
   writePointer,
 } from "./config";
-import { embedTexts } from "./embedding";
+import { embedTexts, getEmbeddingQuota } from "./embedding";
 import { citedSources, groundedAnswer } from "./grounding";
 import { ingestCorpus } from "./ingestion";
 import { hasBrokenPdfEncoding, redact } from "./layout";
+import { exactTableAnswer, parseTableLookup } from "./manual-tables";
 import { retrieveManuals, searchQuestion, type ManualEvidence } from "./retrieve";
 import {
   applyPageReviews,
@@ -67,6 +68,44 @@ it("resuelve las referencias agrupadas y mantiene el respaldo exigido para figur
   expect(citedSources("Texto. [[R1, R99]]", evidence)).toHaveLength(1);
   expect(groundedAnswer("Texto. [[R99]]", evidence, true, true)).toMatch(
     /^No tengo información suficiente/,
+  );
+});
+
+it("cita la tabla y toma los identificadores de la misma fila que cada idioma", () => {
+  const question =
+    "Según la tabla de identificadores del idioma de ejecución, ¿qué número corresponde a Brasileño y cuál a Genérico?";
+  const lookup = parseTableLookup(question);
+  const prose: ManualEvidence = {
+    id: 14,
+    documentId: "idiomas",
+    documentName: "Idiomas.pdf",
+    title: "Configuración de idiomas",
+    release: "",
+    page: 11,
+    language: "es",
+    module: "",
+    country: "",
+    section: "Identificadores de los idiomas de ejecución",
+    text: "Hay siete identificadores, del 2 al 8.",
+    score: 1,
+    kind: "prose",
+  };
+  const table = {
+    ...prose,
+    id: 15,
+    kind: "table",
+    text: "ID | Descripción\n5 | Portugués\n6 | Brasileño\n8 | Genérico",
+  };
+  const answer = exactTableAnswer(lookup, [prose, table]);
+  expect(searchQuestion(question).isDocumental).toBe(true);
+  expect(answer).toBe("Brasileño: 6.\nGenérico: 8. [[R2]]");
+  expect(citedSources(answer, [prose, table])).toMatchObject([{ kind: "manual", page: 11 }]);
+  expect(exactTableAnswer(lookup, [prose])).toBe("");
+  expect(
+    exactTableAnswer(lookup, [table, { ...table, text: "ID | Descripción\n7 | Brasileño" }]),
+  ).toBe("");
+  expect(exactTableAnswer(lookup, [{ ...table, section: "Idiomas de un informe distinto" }])).toBe(
+    "",
   );
 });
 
@@ -128,8 +167,9 @@ describe("rotación de credenciales de OpenRouter", () => {
         const slot = credentials.indexOf(key) + 1;
         if (url.endsWith("/key")) {
           requests.push(`cuota ${slot}`);
+          if (slot === 2) return Response.json({}, { status: 401 });
           return Response.json({
-            data: { free_model_daily_requests: { remaining: slot === 2 ? 0 : 1 } },
+            data: { free_model_daily_requests: { remaining: 1 } },
           });
         }
         requests.push(`lote ${slot}`);
@@ -140,8 +180,8 @@ describe("rotación de credenciales de OpenRouter", () => {
               data: [{ index: 0, embedding: embedding.toString("base64") }],
             })
           : Response.json(
-              { error: { message: "Rate limit exceeded: free-models-per-day" } },
-              { status: 429 },
+              { error: { metadata: { limit_source: "openrouter_key_limit" } } },
+              { status: 402 },
             );
       }),
     );
@@ -189,6 +229,84 @@ describe("rotación de credenciales de OpenRouter", () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     },
   );
+
+  it("comparte el reinicio entre raíces y no envía un segundo lote antes del plazo", async () => {
+    const active = await root();
+    const candidate = await root();
+    embeddingCredentials("compartida-");
+    vi.stubEnv("EMBEDDING_QUOTA_DIR", active);
+    const reset = Date.now() + 180_000;
+    const fetchMock = vi.fn(() =>
+      Response.json(
+        { error: { message: "Rate limit exceeded upstream" } },
+        { status: 429, headers: { "X-RateLimit-Reset": String(reset) } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(embedTexts(candidate, ["Texto de prueba"], "document")).rejects.toMatchObject({
+      kind: "quota",
+      retryAt: reset,
+    });
+    await expect(embedTexts(active, ["Otra consulta"], "query")).rejects.toMatchObject({
+      kind: "quota",
+      retryAt: reset,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("repite un lote con la siguiente clave tras confirmar los contadores diarios", async () => {
+    const folder = await root();
+    const credentials = embeddingCredentials("limite-diario-");
+    const embedding = Buffer.alloc(DIMENSIONS * 4);
+    embedding.writeFloatLE(1);
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) => {
+        const slot =
+          credentials.indexOf(new Headers(init?.headers).get("Authorization")?.slice(7) ?? "") + 1;
+        if (url.endsWith("/key")) {
+          calls.push(`cuota ${slot}`);
+          return Response.json({
+            data: { free_model_daily_requests: { remaining: slot === 1 ? 0 : 50 } },
+          });
+        }
+        calls.push(`lote ${slot}`);
+        return slot === 1
+          ? Response.json(
+              { error: { message: "Rate limit exceeded: free-models-per-day" } },
+              { status: 429 },
+            )
+          : Response.json({
+              model: EMBEDDING_MODEL,
+              data: [{ index: 0, embedding: embedding.toString("base64") }],
+            });
+      }),
+    );
+    await expect(getEmbeddingQuota(1, folder)).resolves.toEqual({ slot: 2, remaining: 50 });
+    calls.length = 0;
+    expect(await embedTexts(folder, ["Texto de prueba"], "query")).toHaveLength(1);
+    expect(calls).toEqual(["lote 1", "cuota 1", "cuota 2", "lote 2"]);
+  });
+
+  it("pausa todas las claves si un rechazo diario contradice el contador de la clave", async () => {
+    const folder = await root();
+    embeddingCredentials("límite-no-confirmado-");
+    const fetchMock = vi.fn((url: string) =>
+      url.endsWith("/key")
+        ? Response.json({ data: { free_model_daily_requests: { remaining: 50 } } })
+        : Response.json(
+            { error: { message: "Rate limit exceeded: free-models-per-day" } },
+            { status: 429 },
+          ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(embedTexts(folder, ["Texto de prueba"], "query")).rejects.toMatchObject({
+      kind: "quota",
+    });
+    await expect(getEmbeddingQuota(2, folder)).rejects.toMatchObject({ kind: "quota" });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("índice independiente de manuales", () => {
@@ -238,7 +356,7 @@ describe("índice independiente de manuales", () => {
   it("mantiene el progreso tras reabrir SQLite y traslada una generación verificada", async () => {
     const origin = await root();
     const target = await root();
-    const evaluated = await root();
+    const evaluated = path.join(await root(), "snapshot");
     const generation = "prueba";
     const source = "oficiales/configuracion/Ejemplo.pdf";
     const pdf = await PDFDocument.create();
@@ -283,18 +401,13 @@ describe("índice independiente de manuales", () => {
     expect(() => assertComplete(restarted)).toThrow(/pendientes/);
     saveVectors(restarted, pendingVectors(restarted, 1), [vector]);
     expect(assertComplete(restarted)).toMatchObject({ pdfs: 1, vectorized: 2 });
-    const snapshotPath = indexPath(evaluated, generation);
-    await mkdir(path.dirname(snapshotPath), { recursive: true });
-    await backup(restarted, snapshotPath);
     restarted.close();
-    const snapshot = new DatabaseSync(snapshotPath);
-    snapshot.exec("PRAGMA journal_mode = DELETE");
-    snapshot.close();
-    const { checksum: indexSha256 } = await digestFile(snapshotPath);
 
     await mkdir(path.dirname(originalPath(origin, checksum)), { recursive: true });
     await writeFile(originalPath(origin, checksum), body);
     await writePointer(origin, "candidate", generation);
+    const { indexSha256 } = await snapshotKnowledge(origin, evaluated);
+    expect(await readPointer(evaluated, "active")).toBe(generation);
     const evaluation = path.join(origin, "evaluation.json");
     const report = {
       generation,
@@ -331,6 +444,17 @@ describe("índice independiente de manuales", () => {
       lexicalOnly: true,
     });
     expect(result.evidence[0]).toMatchObject({ documentName: source, page: 1 });
+    const fromSeparateRoot = await publishKnowledge(target, evaluation, evaluated, false, origin);
+    expect(await readPointer(target, "active")).toBe(installed.generation);
+    await activatePreparedKnowledge(target, fromSeparateRoot.generation);
+    expect(await readPointer(target, "active")).toBe(fromSeparateRoot.generation);
+    await activatePreparedKnowledge(target, installed.generation);
+    expect(await readPointer(target, "active")).toBe(installed.generation);
+    const afterRollback = await retrieveManuals("¿Qué indica ARG_DIRECTION?", {
+      root: target,
+      lexicalOnly: true,
+    });
+    expect(afterRollback.evidence).toEqual(result.evidence);
 
     const invalid = path.join(origin, "archivo-corrupto.zip");
     await writeFile(invalid, "corrupto");

@@ -6,6 +6,9 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/chat/run": ["./scripts/kb-vector-worker.cjs"],
   },
+  outputFileTracingExcludes: {
+    "/*": ["./data/**/*"],
+  },
 };
 
 export default withAui(nextConfig);

@@ -16,6 +16,7 @@ import {
 import { embedTexts, getEmbeddingQuota, RagEmbeddingError } from "./embedding";
 import { catalogPassages, hasBrokenPdfEncoding, redact } from "./layout";
 import { createOcrLanguageDirectory, createPdfReader } from "./pdf";
+import { hasPublicIndex, publicIndexStatus } from "./public-store";
 import {
   applyPageReviews,
   deferEmbeddingBatch,
@@ -23,6 +24,7 @@ import {
   openIndex,
   pendingVectors,
   publishManual,
+  readMeta,
   reconcileRedaction,
   recordScreenedVector,
   refreshDocumentContext,
@@ -139,6 +141,7 @@ export async function ingestCorpus(options: {
   lexical: boolean;
   fresh: boolean;
   vectorsOnly: boolean;
+  publicCorpus?: boolean;
   reviewFile?: string;
   maxRequests?: number;
   workers: number;
@@ -154,7 +157,19 @@ export async function ingestCorpus(options: {
     let quotaPaused = false;
     try {
       log("Generación candidata " + generation);
-      if (!options.vectorsOnly) {
+      if (
+        options.vectorsOnly &&
+        hasPublicIndex(database) &&
+        (!readMeta(database, "publicInventoryHash") || publicIndexStatus(database)?.totals?.errors)
+      )
+        throw new Error("Reanuda primero la preparación léxica de la colección pública.");
+      if (options.publicCorpus && !options.vectorsOnly) {
+        if (!(await readPointer(root, "active")))
+          throw new Error("Importa primero el respaldo de PeopleNet en la raíz candidata.");
+        const { ingestPublicCorpus } = await import("./public-ingestion");
+        const publicStatus = await ingestPublicCorpus(database, options.source, log);
+        errors += Number(publicStatus?.totals?.errors ?? 0);
+      } else if (!options.vectorsOnly) {
         const files = await listCorpus(options.source);
         const inventory = new Map<string, string>();
         await mkdir(path.join(root, "originals"), { recursive: true });
@@ -261,7 +276,25 @@ export async function ingestCorpus(options: {
         refreshDocumentContext(database);
       }
       if (!options.lexical && !errors && pendingVectors(database, 1).length > 0) {
-        let quota = await getEmbeddingQuota();
+        const recordFailure = (error: RagEmbeddingError) => {
+          vectorFailure = error.message;
+          quotaPaused =
+            error.kind === "quota" ||
+            error.kind === "account-quota" ||
+            (error.kind === "key-quota" && Boolean(error.retryAt));
+          const next = error.retryAt ?? (error.kind === "transient" ? Date.now() + 60_000 : null);
+          retryAt = next ? new Date(next).toISOString() : null;
+        };
+        const selectQuota = async (slot = 1, dailyRejection?: RagEmbeddingError) => {
+          try {
+            return await getEmbeddingQuota(slot, root, dailyRejection);
+          } catch (error) {
+            if (!(error instanceof RagEmbeddingError)) throw error;
+            recordFailure(error);
+            return null;
+          }
+        };
+        let quota = await selectQuota();
         const requestLimit = options.maxRequests ?? Infinity;
         let remaining = quota?.remaining ?? null;
         let requests = 0;
@@ -272,13 +305,14 @@ export async function ingestCorpus(options: {
           if (!batch.length) break;
           if (quota && requests > 0 && (requests % 5 === 0 || remaining === 0)) {
             const previous = quota.slot;
-            quota = await getEmbeddingQuota(previous);
+            quota = await selectQuota(previous);
             remaining = quota?.remaining ?? null;
             if (quota && quota.slot !== previous)
               log("Ingesta con la clave de embeddings " + quota.slot);
           }
           if (!quota) {
-            quotaPaused = true;
+            if (!vectorFailure)
+              vectorFailure = "Se agotaron las credenciales autorizadas disponibles.";
             break;
           }
           const slot = quota.slot;
@@ -312,11 +346,21 @@ export async function ingestCorpus(options: {
             );
           } catch (error) {
             if (!(error instanceof RagEmbeddingError)) throw error;
-            if (error.kind === "account-quota" || error.kind === "credential") {
-              quota = await getEmbeddingQuota(slot + 1);
+            if (error.kind === "account-quota") {
+              quota = await selectQuota(slot, error);
+              remaining = quota?.remaining ?? null;
+              if (!quota) {
+                if (!vectorFailure) recordFailure(error);
+                break;
+              }
+              log("Ingesta con la clave de embeddings " + quota.slot);
+              continue;
+            }
+            if (error.kind === "key-quota" || error.kind === "credential") {
+              quota = await selectQuota(slot + 1);
               remaining = quota?.remaining ?? null;
               if (quota) log("Ingesta con la clave de embeddings " + quota.slot);
-              else quotaPaused = true;
+              else if (!vectorFailure) recordFailure(error);
               continue;
             }
             if ((error.kind === "size" || error.kind === "screened") && filtered.length > 1) {
@@ -326,15 +370,10 @@ export async function ingestCorpus(options: {
             const blocked = filtered[0];
             if (error.kind === "screened" && blocked) {
               recordScreenedVector(database, blocked.hash);
-              log(
-                "Fragmento reservado para consulta local por el filtro del proveedor. Huella " +
-                  blocked.hash.slice(0, 12),
-              );
+              log("Un fragmento quedó excluido del envío por el filtro del proveedor.");
               continue;
             }
-            vectorFailure = error.message;
-            quotaPaused = error.kind === "quota";
-            retryAt = error.retryAt ? new Date(error.retryAt).toISOString() : null;
+            recordFailure(error);
             break;
           }
         }
@@ -343,18 +382,30 @@ export async function ingestCorpus(options: {
             ? "Quedan vectores pendientes para la siguiente ventana de cuota."
             : "La ejecución terminó con vectores pendientes.";
       }
-      database.exec(
-        "DELETE FROM vectors WHERE NOT EXISTS (SELECT 1 FROM passages WHERE embedding_hash = vectors.hash)",
-      );
-      database.exec(
-        "DELETE FROM screened_vectors WHERE NOT EXISTS (SELECT 1 FROM passages WHERE embedding_hash = screened_vectors.hash)",
-      );
-      database.exec(
-        "DELETE FROM embedding_partitions WHERE NOT EXISTS (SELECT 1 FROM passages WHERE embedding_hash = embedding_partitions.hash) OR EXISTS (SELECT 1 FROM vectors WHERE hash=embedding_partitions.hash) OR EXISTS (SELECT 1 FROM screened_vectors WHERE hash=embedding_partitions.hash)",
-      );
+      const publicIndex = hasPublicIndex(database);
+      for (const table of ["vectors", "screened_vectors", "embedding_partitions"]) {
+        const orphan =
+          `NOT EXISTS (SELECT 1 FROM passages WHERE embedding_hash = ${table}.hash)` +
+          (publicIndex
+            ? ` AND NOT EXISTS (SELECT 1 FROM public_passages WHERE embedding_hash = ${table}.hash)`
+            : "");
+        const completed =
+          table === "embedding_partitions"
+            ? " OR EXISTS (SELECT 1 FROM vectors WHERE hash=embedding_partitions.hash) OR EXISTS (SELECT 1 FROM screened_vectors WHERE hash=embedding_partitions.hash)"
+            : "";
+        database.exec(`DELETE FROM ${table} WHERE (${orphan})${completed}`);
+      }
       database.exec("PRAGMA wal_checkpoint(TRUNCATE)");
       const counts = indexCounts(database);
-      return { generation, errors, vectorFailure, retryAt, quotaPaused, ...counts };
+      return {
+        generation,
+        errors,
+        vectorFailure,
+        retryAt,
+        quotaPaused,
+        ...counts,
+        public: publicIndexStatus(database),
+      };
     } finally {
       database.close();
     }

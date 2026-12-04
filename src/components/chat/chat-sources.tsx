@@ -88,6 +88,42 @@ export function ChatSources({ chat, companyId }: { chat: Chat; companyId: string
               );
             })}
             {sources
+              .filter((source) => source.kind === "public-document")
+              .map((source) => (
+                <li key={source.id}>
+                  <a
+                    href={`/api/chat/sources?${new URLSearchParams({ id: source.id, generation: source.generation })}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-start gap-2 rounded-lg border border-border px-2.5 py-2 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                  >
+                    <BookOpen
+                      className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 flex-1 wrap-anywhere">
+                      <span className="block">{source.name}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {[
+                          source.authority,
+                          source.date,
+                          source.updated && source.updated !== source.date
+                            ? `Actualización ${source.updated}`
+                            : "",
+                          source.locator,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </span>
+                    <ExternalLink
+                      className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                  </a>
+                </li>
+              ))}
+            {sources
               .filter((source) => source.kind === "attachment")
               .map((source) => {
                 const Icon = isChatImageName(source.name) ? FileImage : FileText;

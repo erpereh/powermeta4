@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-04 - Ajustes de recuperación e instalación portátil del RAG
+
+- `consultar_manual` conserva tablas y texto procedentes de una misma página. Las consultas explícitas de identificadores se resuelven desde la fila correspondiente cuando la tabla aporta una coincidencia inequívoca. El caso de la muestra de PeopleNet da 6 para Brasileño y 8 para Genérico y cita la página 11.
+- La búsqueda vectorial carga solamente la colección solicitada. La copia reinstalada conserva la revisión del índice sellado y supera los 12 casos públicos en modo léxico y los 12 en híbrido, con cuatro abstenciones en cada uno.
+- Las preguntas públicas aceptan fechas numéricas en orden día, mes y año y fechas escritas en español. El seguimiento da prioridad a la fecha y al territorio nuevos. La búsqueda prioriza la coincidencia del artículo en el anclaje. La evaluación histórica comprueba que la versión aplicable aparece en primer lugar a partir de una pregunta sin identificador ni filtro de fecha separados.
+- `kb:portable -- install` reconstruye el paquete desde tres objetos Git LFS, comprueba los SHA-256 antes de activar e instala los 439 PDF de PeopleNet y el índice publicado con sus vectores. La instalación se probó en una raíz independiente vacía.
+
+## 2026-12-04 - Publicación del índice de documentación jurídico-laboral
+
+- Verificados por tamaño y SHA-256 los 2.312 originales publicados. El inventario contabiliza 2.395 archivos y 1.919 documentos y ediciones. El candidato incluye 1.901 originales indexados de 1.837 documentos y 380 representaciones equivalentes. Incluye 23 originales de consulta solo local. Registra 83 exclusiones del manifiesto y 31 archivos pendientes de verificar sus condiciones.
+- La ingesta conservó los lotes confirmados. Al agotarse el límite propio de la clave 1, se comprobó la cuota independiente de la clave 2 y se reanudó con ella. El índice contiene 114.937 pasajes públicos vectorizados con Nemotron de 4.096 dimensiones, un pasaje filtrado por el proveedor y cero pasajes elegibles pendientes.
+- Pasaron los 12 casos léxicos y los 12 híbridos en la copia sellada, con cuatro abstenciones en cada modo. Se verificaron vigencia histórica, derogación, edición fiscal, territorio y las citas autenticadas a BOE, boletín provincial y PeopleNet.
+- Se conservaron los 439 PDF de PeopleNet. La muestra sellada acertó 19/20 casos, incluidas las cinco abstenciones. El único fallo fue el código de configuración regional de Brasil. La prueba adicional del chat por HTTP alcanzó el límite diario de la credencial de chat.
+- La reversión del candidato real restauró la recuperación de PeopleNet en una raíz separada. Se activó `sealed-341062afed3841cdbc3d7934b7a2f9c32a0b46d13fa3728d7de9900f61be778e` y se verificó la recuperación de ambos orígenes en la raíz activa. `sealed-57de8f019d194db7617697531886437fe9dee2f1c41974bf4c211f567835c046` queda disponible para revertir.
+- Pasaron el tipado, la compilación, el control de espacios del diff y 2.014 pruebas con los tiempos de espera ampliados. Dos pruebas se omitieron. El lint de los archivos TypeScript modificados pasó. El lint global señala errores de formato preexistentes.
+
 ## 2026-12-04 - Biblioteca disponible desde GitHub
 
 - Añadidos el inventario y el informe completos y 2.312 archivos originales

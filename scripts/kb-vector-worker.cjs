@@ -8,11 +8,13 @@ const database = new DatabaseSync(workerData.file, {
   timeout: 5000,
 });
 database.exec("PRAGMA trusted_schema = OFF");
-const { count } = database.prepare("SELECT count(*) AS count FROM vectors").get();
+const scope = workerData.collection === "public" ? "public_passages" : "passages";
+const selection = `FROM vectors v WHERE EXISTS (SELECT 1 FROM ${scope} p WHERE p.embedding_hash=v.hash)`;
+const { count } = database.prepare(`SELECT count(*) AS count ${selection}`).get();
 const vectors = new Float32Array(count * width);
 const hashes = [];
 for (const { hash, embedding } of database
-  .prepare("SELECT hash, embedding FROM vectors ORDER BY rowid")
+  .prepare(`SELECT v.hash, v.embedding ${selection} ORDER BY v.rowid`)
   .iterate()) {
   const aligned = embedding.byteOffset % 4 === 0 ? embedding : new Uint8Array(embedding);
   const values = new Float32Array(aligned.buffer, aligned.byteOffset, width);
@@ -21,9 +23,11 @@ for (const { hash, embedding } of database
 }
 database.close();
 
-parentPort.on("message", ({ id, query, top }) => {
+parentPort.on("message", ({ id, query, top, allowed }) => {
   const ranked = [];
+  const eligible = allowed ? new Set(allowed) : null;
   for (let row = 0; row < hashes.length; row += 1) {
+    if (eligible && !eligible.has(hashes[row])) continue;
     const offset = row * width;
     let score = 0;
     for (let column = 0; column < width; column += 1) {

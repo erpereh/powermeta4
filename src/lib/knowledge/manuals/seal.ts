@@ -9,6 +9,14 @@ const acceptanceIndex = {
   generation: z.string().regex(GENERATION_ID),
   inventoryHash: z.string().regex(SHA256),
   indexSha256: z.string().regex(SHA256),
+  public: z
+    .strictObject({
+      inventoryHash: z.string().regex(SHA256),
+      lexicalPassed: z.number().int().min(12),
+      hybridPassed: z.number().int().min(12),
+      abstentions: z.number().int().min(4),
+    })
+    .optional(),
 };
 
 export const acceptanceSchema = z

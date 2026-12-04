@@ -99,6 +99,14 @@ async function main() {
   if (!generation) throw new Error("No hay una generación RAG para evaluar.");
   const calibrate = args.includes("--calibrate");
   const lexical = args.includes("--lexical");
+  if (args.includes("--public")) {
+    return (await import("./kb-public-evaluate")).evaluatePublic(
+      root,
+      generation,
+      lexical,
+      option("--out"),
+    );
+  }
   const holdoutSamples = [
     ["--holdout-release", releaseHoldout],
     ["--holdout-reserve", reserveHoldout],
@@ -165,7 +173,7 @@ async function main() {
   if (!calibrate && !providerStatus.configured)
     throw new Error("El modelo de chat no está configurado.");
   const server = option("--server");
-  const sealed = Boolean(server && isHoldout);
+  const sealed = isHoldout && Boolean(server || args.includes("--snapshot"));
   const indexFile = indexPath(root, generation);
   const indexSha256 = sealed ? (await digestFile(indexFile)).checksum : undefined;
   if (sealed) {

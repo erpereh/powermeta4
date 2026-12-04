@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod/v4";
 import { getTool } from "@/lib/tools/registry";
 import type { ChatToolDefinition } from "@/lib/ai/chat-provider";
+import { publicFilters } from "@/lib/knowledge/manuals/public-search";
 import type { PeopleNetAction, PeopleNetQuery } from "./peoplenet-query";
 
 export const MAX_TOOL_CALLS = 10;
@@ -188,6 +189,7 @@ export const clarificationSchema = z.strictObject({
 });
 export const MAX_MANUAL_LOOKUPS = 3;
 export const manualSchema = z.strictObject({
+  ...publicFilters,
   pregunta: z
     .string()
     .trim()
@@ -221,7 +223,7 @@ export function toolDefinitions(): ChatToolDefinition[] {
     ),
     publicSchema(
       "consultar_manual",
-      "Busca pasajes en los manuales internos de PeopleNet y Meta4. Úsalo para preguntas documentales, para explicar la sintaxis LN4 y para interpretar lo que devuelven las lecturas. Puede combinarse con ellas en el mismo turno.",
+      "Busca pasajes en manuales internos de PeopleNet y Meta4 o en documentación pública jurídico-laboral. Indica la colección y conserva la fecha y el territorio cuando se pidan. Puede combinarse con las lecturas del mismo turno.",
       manualSchema,
     ),
     publicSchema(

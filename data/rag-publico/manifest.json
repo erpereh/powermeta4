@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "archive": {
+    "bytes": 2107239917,
+    "checksum": "d8b8268f16cf9a63dc33154a9f9c189b9013ce7c4fbf40c0511a23370f0e56a2"
+  },
+  "parts": [
+    {
+      "bytes": 996147200,
+      "checksum": "dcb3c5449a710d52159fd630a49e22fdac606491e38c07e073ee8b12d0e5700e"
+    },
+    {
+      "bytes": 996147200,
+      "checksum": "7b492b4cd9af7893998ec335c7af948a4a8af8483062bb41c0b0cff5996fc4b1"
+    },
+    {
+      "bytes": 114945517,
+      "checksum": "c9e3f060a34d16bb56ebf82e2e009240f504a89bee7a7c6f96c4b747929abd81"
+    }
+  ]
+}

@@ -23,6 +23,18 @@ type PdfLine = LayoutLine & { columns: [number, number][] };
 const require = createRequire(import.meta.url);
 const pdfRoot = path.dirname(require.resolve("pdfjs-dist/package.json"));
 const assetPath = (dir: string) => path.join(pdfRoot, dir).replaceAll("\\", "/") + "/";
+
+export function openManualPdf(bytes: Uint8Array) {
+  return getDocument({
+    data: new Uint8Array(bytes),
+    verbosity: 0,
+    useSystemFonts: true,
+    standardFontDataUrl: assetPath("standard_fonts"),
+    cMapUrl: assetPath("cmaps"),
+    wasmUrl: assetPath("wasm"),
+    useWorkerFetch: false,
+  });
+}
 const visualCue =
   /\b(?:figura|imagen|captura|diagrama|gr[aá]fic[oa]|pantalla|screenshot|figure|screen|fluxograma)\b/i;
 
@@ -230,15 +242,7 @@ export function createPdfReader(languagePath: string) {
       bytes: Uint8Array,
       input: Omit<ManualInput, "pages" | "passages">,
     ): Promise<ManualInput> {
-      const task = getDocument({
-        data: bytes.slice(),
-        verbosity: 0,
-        useSystemFonts: true,
-        standardFontDataUrl: assetPath("standard_fonts"),
-        cMapUrl: assetPath("cmaps"),
-        wasmUrl: assetPath("wasm"),
-        useWorkerFetch: false,
-      });
+      const task = openManualPdf(bytes);
       try {
         const pdf = await task.promise;
         const pages: ManualInput["pages"] = [];

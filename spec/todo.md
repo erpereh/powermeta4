@@ -1,5 +1,23 @@
 # powermeta4 - estado de tareas
 
+## Ajustes de recuperación e instalación portátil del RAG — 2026-12-04
+
+- [x] Conservar los pasajes distintos de una misma página en el planificador. Resolver las consultas explícitas de identificadores desde la tabla de PeopleNet mediante su fila y cita cuando la correspondencia es inequívoca.
+- [x] Cargar en el worker los vectores de la colección consultada. Comprobar la respuesta de los idiomas Brasileño y Genérico con la tabla de la página 11 del manual.
+- [x] Interpretar fechas escritas y numéricas en formato español y reconocer consultas de convenios sectoriales. Añadir a la evaluación pública una fecha histórica en la propia pregunta y comprobar la versión del artículo.
+- [x] Empaquetar el índice validado con los 439 PDF de PeopleNet y probar su instalación en una raíz vacía. La copia mantiene el SHA-256 del índice y pasa 12/12 casos públicos léxicos y 12/12 híbridos.
+
+## Integración del RAG público — 2026-12-04
+
+- [x] Actualizar `davidev` a la publicación de la biblioteca y verificar con Git LFS y SHA-256 los 2.312 originales publicados.
+- [x] Exportar el índice activo de PeopleNet e importarlo en una raíz separada. El candidato conserva 439 PDF y la misma evidencia léxica de PeopleNet en las 20 consultas de control.
+- [x] Contabilizar 2.395 archivos y 1.919 documentos y ediciones. El índice léxico admite 1.901 archivos, incluidos 23 de consulta solo local, cubre 380 mediante otra representación, excluye 83 y deja 31 pendientes de verificar sus condiciones de reutilización.
+- [x] Validar 12 casos de recuperación léxica, incluidas cuatro abstenciones, los enlaces oficiales y los filtros por vigencia, derogación, edición fiscal y territorio.
+- [x] Implementar el progreso atómico por lote, la clasificación de cuota y la reversión de generaciones. Probar con respuestas simuladas la rotación por límite propio, una credencial revocada, la pausa compartida y la reanudación. La prueba de publicación desde raíces separadas comprueba el regreso al índice previo.
+- [x] Completar la ingesta con el mismo modelo de 4.096 dimensiones. La clave 2 tenía cuota propia disponible cuando se agotó la clave 1. Se confirmaron 114.937 vectores públicos y un pasaje filtrado por el proveedor.
+- [x] Evaluar la copia sellada. La recuperación pública pasó 12/12 casos en modo léxico y 12/12 en modo híbrido, con cuatro abstenciones en cada modo. PeopleNet acertó 19/20, incluidas las cinco abstenciones esperadas.
+- [x] Comprobar las citas autenticadas y ensayar la reversión con el candidato real. Después del ensayo, activar `sealed-341062afed3841cdbc3d7934b7a2f9c32a0b46d13fa3728d7de9900f61be778e` y verificar en la raíz activa los 439 PDF, el inventario público y la recuperación de ambos orígenes.
+
 ## Publicación de la biblioteca en GitHub — 2026-12-04
 
 - [x] Versionar el inventario y la cobertura completos y preparar 2.312

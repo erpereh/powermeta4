@@ -16,6 +16,8 @@ type Task = "document" | "query";
 type ErrorKind =
   | "config"
   | "credential"
+  | "key-quota"
+  | "credit"
   | "account-quota"
   | "quota"
   | "transient"
@@ -61,6 +63,7 @@ function keys() {
 }
 
 function quotaDatabase(root: string) {
+  root = process.env.EMBEDDING_QUOTA_DIR?.trim() || root;
   mkdirSync(root, { recursive: true });
   const database = new DatabaseSync(path.join(root, "quota.sqlite"), {
     timeout: 2000,
@@ -112,35 +115,89 @@ function setCooldown(root: string, until: number) {
 
 export async function getEmbeddingQuota(
   firstSlot = 1,
+  root?: string,
+  afterDailyRejection?: RagEmbeddingError,
 ): Promise<{ slot: number; remaining: number | null } | null> {
   endpoint();
-  let accepted = false;
+  if (root) {
+    const database = quotaDatabase(root);
+    try {
+      const until = Number(
+        database.prepare("SELECT until FROM cooldown WHERE id=1").get()?.until ?? 0,
+      );
+      if (until > Date.now())
+        throw new RagEmbeddingError("quota", "Cuota compartida en pausa.", until);
+    } finally {
+      database.close();
+    }
+  }
+  const cooled: number[] = [];
+  const exhausted: number[] = [];
   for (const { value, slot } of keys()) {
     if (slot < firstSlot) continue;
-    const response = await fetch(`${PROVIDER}/api/v1/key`, {
-      headers: { Authorization: `Bearer ${value}` },
-      signal: AbortSignal.timeout(6000),
-    });
-    if (response.status === 401 || response.status === 403) {
+    const locallyLimited = dailyCooldowns.get(value);
+    if (locallyLimited && locallyLimited > Date.now()) {
+      cooled.push(locallyLimited);
+      continue;
+    }
+    let response: Response;
+    try {
+      response = await fetch(`${PROVIDER}/api/v1/key`, {
+        headers: { Authorization: `Bearer ${value}` },
+        signal: AbortSignal.timeout(6000),
+      });
+    } catch {
+      throw new RagEmbeddingError("transient", "No se pudo consultar la cuota de embeddings.");
+    }
+    if (response.status === 401) {
       disabledKeys.add(value);
       continue;
     }
+    if (response.status === 429) {
+      const until = retryTimestamp(response, false);
+      if (root) setCooldown(root, until);
+      throw new RagEmbeddingError("quota", "Consulta de cuota compartida en pausa.", until);
+    }
+    if (response.status === 403)
+      throw new RagEmbeddingError("credit", "OpenRouter denegó la consulta de cuota.");
     if (!response.ok)
       throw new RagEmbeddingError("transient", `Consulta de cuota HTTP ${response.status}.`);
-    accepted = true;
-    const quota = record(record(record(await response.json()).data).free_model_daily_requests);
+    const data = record(record(await response.json()).data);
+    const quota = record(data.free_model_daily_requests);
+    if (afterDailyRejection && slot === firstSlot && quota.remaining !== 0) {
+      const until = afterDailyRejection.retryAt ?? nextUtcDay();
+      if (root) setCooldown(root, until);
+      throw new RagEmbeddingError(
+        "quota",
+        "Límite compartido sin un contador diario agotado.",
+        until,
+      );
+    }
     if (quota.remaining === 0) {
-      dailyCooldowns.set(value, nextUtcDay());
+      const until = retryTimestamp(response, true);
+      exhausted.push(
+        slot === firstSlot ? Math.max(until, afterDailyRejection?.retryAt ?? 0) : until,
+      );
       continue;
     }
-    dailyCooldowns.delete(value);
-    return {
-      slot,
-      remaining:
-        typeof quota.remaining === "number" && quota.remaining > 0 ? quota.remaining : null,
-    };
+    const remaining =
+      typeof quota.remaining === "number" && quota.remaining > 0 ? quota.remaining : null;
+    if (remaining === null && (firstSlot > 1 || exhausted.length)) continue;
+    return { slot, remaining };
   }
-  if (!accepted && firstSlot === 1)
+  if (exhausted.length)
+    throw new RagEmbeddingError(
+      "account-quota",
+      "Cuotas diarias agotadas en las claves verificadas de OpenRouter.",
+      Math.min(...exhausted, ...cooled),
+    );
+  if (cooled.length)
+    throw new RagEmbeddingError(
+      "key-quota",
+      "Las credenciales consultadas están en espera.",
+      Math.min(...cooled),
+    );
+  if (firstSlot === 1)
     throw new RagEmbeddingError(
       "credential",
       "Ninguna clave autorizada puede acceder a OpenRouter.",
@@ -155,7 +212,13 @@ function nextUtcDay() {
 function retryTimestamp(response: Response, daily: boolean) {
   const now = Date.now();
   const candidates: number[] = [];
-  const reset = Number(response.headers.get("x-ratelimit-reset"));
+  const resetValue = response.headers.get("x-ratelimit-reset");
+  const resetNumber = Number(resetValue);
+  const reset = Number.isFinite(resetNumber)
+    ? resetNumber > 0 && resetNumber < 100_000_000_000
+      ? resetNumber * 1000
+      : resetNumber
+    : Date.parse(resetValue ?? "");
   if (reset > now) candidates.push(reset);
   const retry = response.headers.get("retry-after");
   if (retry) {
@@ -218,17 +281,38 @@ async function requestEmbedding(
     throw new RagEmbeddingError("transient", "Error de red o timeout de embeddings.");
   }
   const payload = record(await response.json().catch(() => null));
-  if (response.status === 401 || response.status === 403)
-    throw new RagEmbeddingError("credential", "Credencial rechazada.");
-  if (response.status === 429 || response.status === 402) {
-    const details = JSON.stringify(payload.error ?? "");
+  const error = record(payload.error);
+  const metadata = record(error.metadata);
+  const constraint = String(metadata.limit_source ?? "");
+  const reason = String(metadata.reason ?? "");
+  if (response.status === 401) throw new RagEmbeddingError("credential", "Credencial rechazada.");
+  if ([402, 403, 429].includes(response.status)) {
+    if (constraint === "openrouter_key_limit" || reason === "key_budget_exhausted") {
+      const reset = Date.parse(String(metadata.resets_at ?? ""));
+      throw new RagEmbeddingError(
+        "key-quota",
+        "Límite propio de la credencial.",
+        reset > Date.now() ? reset : retryTimestamp(response, true),
+      );
+    }
+    if (
+      (response.status === 402 && constraint !== "openrouter_in_flight_budget") ||
+      (response.status === 403 && !response.headers.get("retry-after") && !metadata.resets_at)
+    )
+      throw new RagEmbeddingError(
+        "credit",
+        "Límite de crédito, presupuesto o acceso sin reinicio confirmado.",
+      );
     const daily =
       response.status === 429 &&
-      /per[-_ ]day|\bdaily\b|daily_|free.model.*limit.*day/i.test(details);
+      !metadata.provider_code &&
+      !metadata.provider_name &&
+      /per[-_ ]day|\bdaily\b|daily_|free.model.*limit.*day/i.test(String(error.message ?? ""));
+    const budgetReset = Date.parse(String(metadata.resets_at ?? ""));
     throw new RagEmbeddingError(
       daily ? "account-quota" : "quota",
-      daily ? "Cuota diaria del proveedor." : "Límite temporal del proveedor.",
-      retryTimestamp(response, daily),
+      daily ? "OpenRouter señala un límite diario." : "Límite temporal compartido del proveedor.",
+      Math.max(retryTimestamp(response, daily), Number.isFinite(budgetReset) ? budgetReset : 0),
     );
   }
   if (response.status >= 500)
@@ -291,15 +375,21 @@ export async function embedTexts(
     );
     if (!credentials.length)
       throw new RagEmbeddingError("credential", "La clave seleccionada no está disponible.");
-    for (const { value } of credentials) {
+    let nextSlot = options.slot;
+    for (const { value, slot } of credentials) {
+      if (nextSlot !== undefined && slot !== nextSlot) continue;
       options.signal?.throwIfAborted();
       const dayCooldown = dailyCooldowns.get(value);
       if (dayCooldown && dayCooldown > Date.now()) {
         failure = new RagEmbeddingError(
-          "account-quota",
-          "Cuota diaria del proveedor.",
+          "key-quota",
+          "Límite propio de la credencial.",
           dayCooldown,
         );
+        if (options.slot !== undefined) throw failure;
+        const quota = await getEmbeddingQuota(slot + 1, root);
+        if (!quota) throw failure;
+        nextSlot = quota.slot;
         continue;
       }
       const waitUntil = reserveRequest(root);
@@ -316,14 +406,21 @@ export async function embedTexts(
         return await requestEmbedding(value, texts, task, options.signal);
       } catch (error) {
         if (!(error instanceof RagEmbeddingError)) throw error;
-        if (error.kind === "credential") {
-          disabledKeys.add(value);
+        if (error.kind === "credential" || error.kind === "key-quota") {
+          if (error.kind === "credential") disabledKeys.add(value);
+          else if (error.retryAt) dailyCooldowns.set(value, error.retryAt);
           failure = error;
+          if (options.slot !== undefined) throw error;
+          const quota = await getEmbeddingQuota(slot + 1, root);
+          if (!quota) throw error;
+          nextSlot = quota.slot;
           continue;
         }
-        if (error.kind === "account-quota" && error.retryAt) {
-          dailyCooldowns.set(value, error.retryAt);
-          failure = error;
+        if (error.kind === "account-quota") {
+          if (options.slot !== undefined) throw error;
+          const quota = await getEmbeddingQuota(slot, root, error);
+          if (!quota) throw error;
+          nextSlot = quota.slot;
           continue;
         }
         if (error.kind === "quota" && error.retryAt) setCooldown(root, error.retryAt);
@@ -332,7 +429,7 @@ export async function embedTexts(
         break;
       }
     }
-    if (failure?.kind === "credential" || failure?.kind === "account-quota") throw failure;
+    if (failure?.kind === "credential" || failure?.kind === "key-quota") throw failure;
     await setTimeout(1500 * 2 ** attempt + Math.random() * 700, undefined, {
       signal: options.signal,
     });

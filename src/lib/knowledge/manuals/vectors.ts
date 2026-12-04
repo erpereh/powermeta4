@@ -5,12 +5,13 @@ import { Worker } from "node:worker_threads";
 import { DIMENSIONS, indexPath } from "./config";
 
 export type VectorRank = { hash: string; score: number };
+type Collection = "manual" | "public";
 
-function createWorker(file: string) {
+function createWorker(file: string, collection: Collection) {
   const source = readFileSync(path.join(process.cwd(), "scripts", "kb-vector-worker.cjs"), "utf8");
   const worker = new Worker(source, {
     eval: true,
-    workerData: { file, dimensions: DIMENSIONS },
+    workerData: { file, dimensions: DIMENSIONS, collection },
     execArgv: [],
   });
   let sequence = 0;
@@ -33,7 +34,7 @@ function createWorker(file: string) {
   });
   worker.unref();
   return {
-    run(query: Float32Array, top: number, signal?: AbortSignal) {
+    run(query: Float32Array, top: number, signal?: AbortSignal, allowed?: string[]) {
       if (failure) return Promise.reject(failure);
       signal?.throwIfAborted();
       return new Promise<VectorRank[]>((resolve, reject) => {
@@ -56,26 +57,35 @@ function createWorker(file: string) {
           },
         });
         worker.ref();
-        worker.postMessage({ id, query, top });
+        worker.postMessage({ id, query, top, allowed });
       });
     },
     close: () => worker.terminate(),
   };
 }
 
-let loaded: { file: string; worker: ReturnType<typeof createWorker> } | null = null;
+let loadedFile: string | undefined;
+const workers = new Map<Collection, ReturnType<typeof createWorker>>();
 
 export async function rankVectors(
   root: string,
   generation: string,
   query: Float32Array,
   top: number,
+  collection: Collection,
   signal?: AbortSignal,
+  allowed?: string[],
 ) {
   const file = indexPath(root, generation);
-  if (loaded?.file !== file) {
-    if (loaded) void loaded.worker.close();
-    loaded = { file, worker: createWorker(file) };
+  if (loadedFile !== file) {
+    for (const worker of workers.values()) void worker.close();
+    workers.clear();
+    loadedFile = file;
   }
-  return loaded.worker.run(query, top, signal);
+  let worker = workers.get(collection);
+  if (!worker) {
+    worker = createWorker(file, collection);
+    workers.set(collection, worker);
+  }
+  return worker.run(query, top, signal, allowed);
 }

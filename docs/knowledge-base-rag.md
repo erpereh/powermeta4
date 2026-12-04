@@ -34,10 +34,12 @@ fragmentos rechazados por el proveedor permanecen en la búsqueda local
 secretos identificados antes de enviar texto de los manuales. La ingesta
 conserva cada lote completado y reanuda por huella. `--max-requests=N` acota
 una ejecución. La ingesta empieza por `EMBEDDING_API_KEY` y avanza en orden
-hasta `EMBEDDING_API_KEY5` cuando la cuota diaria de una credencial se agota o
-se deniega su acceso. Los límites temporales del proveedor se comparten entre
-las claves y se respetan antes de reintentar. Con `--wait-for-quota`, al agotar
-las claves se vuelve a comprobar la cuota para reanudar desde el último lote.
+hasta `EMBEDDING_API_KEY5` si la credencial se revoca o se confirma un límite
+propio y la clave siguiente tiene cuota positiva verificable. Ante un rechazo
+diario de OpenRouter, la ingesta comprueba el contador de la clave rechazada
+antes de cambiar. Los límites compartidos o sin alcance confirmado respetan
+el reinicio indicado. Con `--wait-for-quota`, la ingesta retoma el último lote
+confirmado al llegar ese plazo.
 `kb:status` sigue disponible.
 
 Para incorporar una transcripción contrastada o clasificar una página sin
@@ -48,7 +50,15 @@ de una transcripción visual. Aplica el archivo con
 
 La recuperación combina FTS5, coincidencias exactas y vectores calculados en
 un worker local. Limita pasajes repetidos, incluye contexto cercano cuando
-aporta evidencia y conserva variantes y versiones. Si OpenRouter no responde,
+aporta evidencia y conserva variantes y versiones. El worker carga los
+vectores de la colección consultada. El planificador conserva las tablas y
+el texto de una misma página cuando ambos pasajes aportan evidencia.
+Las consultas de identificadores con una coincidencia inequívoca en una
+tabla de PeopleNet se resuelven en el servidor con los valores de sus filas
+y su cita. La búsqueda pública interpreta fechas ISO, fechas numéricas
+en orden día, mes y año y fechas escritas en español. En un seguimiento da
+prioridad a la fecha y al territorio indicados en el último mensaje. Si
+OpenRouter no responde,
 la recuperación léxica usa coincidencias de alta confianza. El chat vincula
 las afirmaciones de los manuales a páginas del PDF exacto mediante el panel
 **Fuentes**. Indica cuándo falta evidencia para responder con seguridad.
@@ -94,8 +104,87 @@ vectores, páginas citables y revisiones sobreviven al traslado.
 `data/knowledge` dentro del directorio local de datos. Este almacenamiento
 y su ZIP son independientes de las copias del workspace y del chat.
 
+Para instalar el índice público y PeopleNet desde otro checkout de `davidev`,
+usa Node.js 24 y Git LFS. La instalación verifica cada parte, el archivo
+reconstruido, el acta y los PDF antes de activar la copia en el destino. Usa el
+índice sellado y sus embeddings ya calculados. La configuración de IA del
+nuevo servidor se carga desde su propio entorno. El paquete anterior de
+PeopleNet sigue disponible como `data/powermeta4-rag.zip`.
+
+```powershell
+npm ci
+git lfs pull
+npm run kb:portable -- install
+npm run kb:status -- --active
+```
+
+Las partes en `data/rag-publico/` se generan desde `kb:export` con
+`npm run kb:portable -- split archivo.zip directorio-nuevo`. El manifiesto de
+partes garantiza que la copia reconstruye los bytes del paquete exportado.
+
 Referencias del proveedor. [Modelo y dimensiones](https://openrouter.ai/nvidia/nemotron-3.5-embed-8b%3Afree) ·
 [Límites y consulta de cuota](https://openrouter.ai/docs/api_reference/limits).
+
+## Biblioteca pública jurídico-laboral
+
+Cada edición conserva el SHA-256, la procedencia y las condiciones verificadas.
+El estado de cada archivo y los recuentos por materia y formato se consultan
+con `kb:status` en la raíz candidata. La autorización del origen y la de
+envío a los proveedores se comprueban antes de incorporar los pasajes. Las
+83 referencias de `manuales/publicacion-github.json` conservan su exclusión
+y los orígenes que requieren revisión quedan pendientes. Los originales
+públicos se mantienen en `manuales/`. El paquete del RAG lleva el índice y
+los PDF de PeopleNet. Las citas de la biblioteca pública abren la edición
+oficial o archivada desde el panel **Fuentes**.
+
+`npm run kb:status -- --find="criterio técnico" --public` permite comprobar
+la recuperación local. Las publicaciones del OEITSS con reproducción
+autorizada se consultan localmente con atribución y quedan fuera de los
+proveedores externos mientras se verifica ese uso. [Aviso del OEITSS](https://oeitss.gob.es/aviso-legal.html)
+
+Guarda primero el identificador de `kb:status -- --active`. Exporta la
+generación anterior desde la raíz activa y prepara el candidato por separado.
+
+```powershell
+git lfs pull
+npm run corpus:oficial -- verificar --publicados
+npm run kb:status -- --active
+npm run kb:export -- data/powermeta4-rag-pre-publico.zip
+$env:EMBEDDING_QUOTA_DIR = Join-Path $PWD 'data/knowledge'
+$env:KB_DATA_DIR = Join-Path $PWD 'data/knowledge-public-candidate'
+npm run kb:import -- data/powermeta4-rag-pre-publico.zip
+npm run kb:ingest -- --public --lexical
+npm run kb:evaluate -- --public --lexical --out=data/knowledge-public-candidate/public-lexical.json
+npm run kb:ingest -- --vectors-only --wait-for-quota
+npm run kb:snapshot -- data/knowledge-public-evaluated
+```
+
+`EMBEDDING_QUOTA_DIR` apunta al directorio de cuota compartido por la aplicación
+y la ingesta. Si la raíz activa es personalizada, usa esa ruta en ambos
+procesos. La reanudación utiliza el mismo candidato y solo pide los vectores
+pendientes.
+
+Ejecuta `kb:evaluate -- --public` en la copia evaluada y comprueba los 12
+casos léxicos y los 12 híbridos, incluidas cuatro abstenciones. Coteja la
+muestra de 20 de PeopleNet en esa misma copia. Añade al acta el objeto
+`public` con `inventoryHash` del inventario público, `lexicalPassed`,
+`hybridPassed` y `abstentions`, además de los campos del acta de PeopleNet.
+Usa `kb:evaluate -- --holdout --snapshot` para cotejar la muestra de PeopleNet
+directamente en la copia y vincular el resultado a la huella del índice.
+Usa `--candidate-root` para que la publicación valide el puntero de la
+raíz separada y `--evaluated-root` para que tome los bytes de la evaluación.
+
+```powershell
+$env:KB_DATA_DIR = Join-Path $PWD 'data/knowledge'
+npm run kb:publish -- data/knowledge-public-evaluated/acceptance.json --candidate-root=data/knowledge-public-candidate --evaluated-root=data/knowledge-public-evaluated --prepare
+npm run kb:activate -- <generación-sellada>
+npm run kb:status -- --active
+```
+
+Ensaya la activación y la reversión en una raíz aislada con el respaldo
+importado antes de activar la generación nueva en la raíz del servidor.
+Para revertir ejecuta `npm run kb:activate -- <generación-anterior>` desde
+la raíz activa y confirma el resultado con `npm run kb:status -- --active`.
 
 ## Adjuntar archivos
 

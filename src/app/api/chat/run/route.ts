@@ -39,7 +39,12 @@ import {
   shownAnswer,
 } from "@/lib/knowledge/manuals/grounding";
 import { redact } from "@/lib/knowledge/manuals/layout";
-import { retrieveManuals, searchQuestion } from "@/lib/knowledge/manuals/retrieve";
+import {
+  retrieveManuals,
+  searchQuestion,
+  type ManualEvidence,
+} from "@/lib/knowledge/manuals/retrieve";
+import { exactTableAnswer, parseTableLookup } from "@/lib/knowledge/manuals/manual-tables";
 import {
   buildAnswerContext,
   buildAnswerSystemMessage,
@@ -306,6 +311,23 @@ export async function POST(request: Request) {
             return false;
           return send({ type: "sources", sources });
         };
+        const tableLookup =
+          !refs.length && !selectedImages.refs.length && turn.kind === "general"
+            ? parseTableLookup(latestInput)
+            : null;
+        const publishTableAnswer = async (
+          evidence: ManualEvidence[],
+          sources: ChatSource[] = [],
+        ) => {
+          const draft = exactTableAnswer(tableLookup, evidence);
+          if (!draft) return false;
+          if (
+            await publishSources(sourcesWithManuals(sources, citedSources(draft, evidence), []))
+          ) {
+            send({ type: "content", content: [{ type: "text", text: shownAnswer(draft, true) }] });
+          }
+          return true;
+        };
         // Cuando el planificador llega a decidir, su veredicto manda: el
         // lenguaje de consulta local solo gobierna el turno si no hubo
         // herramientas con las que consultarle.
@@ -445,6 +467,12 @@ export async function POST(request: Request) {
                 send({ type: "content", content: [{ type: "text", text: outcome.text }] });
                 return;
               }
+              if (
+                !outcome.data.length &&
+                !outcome.needsInput &&
+                (await publishTableAnswer(outcome.evidence, outcome.sources))
+              )
+                return;
               const files = await loadFiles();
               request.signal.throwIfAborted();
               if (files.sources.length) {
@@ -481,6 +509,9 @@ export async function POST(request: Request) {
                     page: hit.page,
                     section: redact(hit.section),
                     release: hit.release,
+                    kind: hit.kind,
+                    publicSource: hit.publicSource,
+                    territory: hit.country,
                     text: redact(hit.text),
                   })),
                   files.items,
@@ -610,6 +641,18 @@ export async function POST(request: Request) {
             });
             return;
           }
+        }
+        if (tableLookup) {
+          const report = await retrieveManuals(search.question, {
+            coleccion: "peoplenet",
+            lexicalOnly: true,
+            signal: request.signal,
+          }).catch((error: unknown) => {
+            if (request.signal.aborted) throw error;
+            console.error("[rag] no se pudo consultar la tabla del manual");
+            return null;
+          });
+          if (report && (await publishTableAnswer(report.evidence, legacySources))) return;
         }
         chatProvider ??= getChatProvider();
         if (!chatProvider.getStatus().configured) {

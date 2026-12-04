@@ -50,6 +50,16 @@ export const sourcesSchema = z
         version: z.number().int().positive(),
       }),
       z.object({
+        kind: z.literal("public-document"),
+        id: z.string().regex(/^[a-f0-9]{64}-\d{1,5}$/),
+        generation: z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/),
+        name: z.string(),
+        authority: z.string(),
+        locator: z.string(),
+        date: z.string(),
+        updated: z.string().optional(),
+      }),
+      z.object({
         kind: z.literal("attachment"),
         id: z.string().uuid(),
         name: z.string(),

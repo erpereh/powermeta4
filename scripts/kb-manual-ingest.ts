@@ -21,21 +21,26 @@ async function main() {
     lexical: args.includes("--lexical"),
     fresh: args.includes("--fresh"),
     vectorsOnly: args.includes("--vectors-only"),
+    publicCorpus: args.includes("--public"),
     reviewFile: valueOf("--review"),
     maxRequests: integer("--max-requests", 1000, 1000),
     workers: integer("--workers", 3, 8),
     log: console.log,
   };
+  if (options.publicCorpus && (!process.env.KB_DATA_DIR || options.fresh))
+    throw new Error(
+      "Indica un KB_DATA_DIR aislado para la colección pública y conserva el respaldo importado.",
+    );
   for (;;) {
     const result = await ingestCorpus(options);
     console.log(JSON.stringify(result, null, 2));
-    if (!result.quotaPaused || !args.includes("--wait-for-quota")) {
+    if ((!result.quotaPaused && !result.retryAt) || !args.includes("--wait-for-quota")) {
       if (result.errors || result.vectorFailure || result.review || result.contentWithoutPassage)
         process.exitCode = 1;
       return;
     }
     const next = result.retryAt ? Date.parse(result.retryAt) : Date.now() + 15 * 60_000;
-    console.log("Se comprobará la cuota de nuevo a las " + new Date(next).toISOString());
+    console.log("Se reanudará la ingesta a las " + new Date(next).toISOString());
     while (Date.now() < next) await setTimeout(Math.min(60_000, next - Date.now()));
     options.vectorsOnly = true;
     options.fresh = false;

@@ -1,13 +1,17 @@
 import path from "node:path";
 
 import {
+  activatePreparedKnowledge,
   exportKnowledge,
   importKnowledge,
   publishKnowledge,
+  snapshotKnowledge,
 } from "../src/lib/knowledge/manuals/bundle";
 import { knowledgeRoot, readPointer } from "../src/lib/knowledge/manuals/config";
 import { readValidation } from "../src/lib/knowledge/manuals/seal";
 import { indexCounts, openIndex, readMeta } from "../src/lib/knowledge/manuals/store";
+import { publicIndexStatus } from "../src/lib/knowledge/manuals/public-store";
+import { searchPublic } from "../src/lib/knowledge/manuals/public-search";
 
 const [, , command, file, ...options] = process.argv;
 const option = (name: string) =>
@@ -17,16 +21,20 @@ const requiredFile = () => {
   return path.resolve(file);
 };
 
-async function status(root: string) {
+async function status(root: string, activeOnly = file === "--active") {
   const active = await readPointer(root, "active");
   const candidate = await readPointer(root, "candidate");
-  const generation = file === "--active" ? active : (candidate ?? active);
+  const generation = activeOnly ? active : (candidate ?? active);
   if (!generation) return { active, candidate };
   const database = openIndex(root, generation);
   try {
     const search = file?.startsWith("--find=") ? file.slice("--find=".length) : "";
     const terms = search.match(/[\p{L}\p{N}_]+/gu)?.slice(0, 12);
     const validation = await readValidation(root, generation);
+    const publicMatches =
+      terms?.length && options.includes("--public")
+        ? (await searchPublic(root, generation, search, { allowLocal: true })).evidence
+        : undefined;
     return {
       active,
       candidate,
@@ -34,6 +42,9 @@ async function status(root: string) {
       validatedAt: validation?.validatedAt ?? readMeta(database, "validatedAt"),
       indexSha256: validation?.acceptance.indexSha256,
       ...indexCounts(database),
+      public: publicIndexStatus(database),
+      publicInventoryHash: readMeta(database, "publicInventoryHash") ?? undefined,
+      publicMatches,
       ...(terms?.length
         ? {
             matches: database
@@ -67,6 +78,12 @@ async function main() {
       return exportKnowledge(root, requiredFile(), option("--generation"));
     case "import":
       return importKnowledge(root, requiredFile());
+    case "snapshot":
+      return snapshotKnowledge(root, requiredFile());
+    case "activate":
+      if (!file) throw new Error("Indica la generación validada que debe activarse.");
+      await activatePreparedKnowledge(root, file);
+      return status(root, true);
     case "publish": {
       const evaluated = option("--evaluated-root");
       if (!evaluated) throw new Error("Indica --evaluated-root=<raíz de la copia evaluada>.");
@@ -75,6 +92,7 @@ async function main() {
         requiredFile(),
         path.resolve(evaluated),
         !options.includes("--prepare"),
+        option("--candidate-root") ? path.resolve(option("--candidate-root") ?? "") : root,
       );
     }
     default:

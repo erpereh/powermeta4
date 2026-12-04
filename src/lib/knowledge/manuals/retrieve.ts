@@ -8,8 +8,10 @@ import { normalizeUsersSearch } from "@/lib/meta4/users/list-filter";
 import { DIMENSIONS, knowledgeRoot, readPointer, sha256 } from "./config";
 import { embedTexts, RagEmbeddingError } from "./embedding";
 import { redact } from "./layout";
+import { parseTableLookup } from "./manual-tables";
 import { openIndex } from "./store";
 import { rankVectors } from "./vectors";
+import { isPublicQuestion, searchPublic } from "./public-search";
 
 const STOP = new Set(
   (
@@ -67,6 +69,7 @@ function requiresManuals(input: string) {
     PRODUCT_FEATURE.test(input) ||
     PRODUCT_MODULE.test(input) ||
     PRODUCT_FILE.test(input) ||
+    Boolean(parseTableLookup(input)) ||
     INTERNAL_REFERENCE.test(input) ||
     (REFERENCE.test(input) && DOCUMENTED_TOPIC.test(input)) ||
     (PROCEDURE.test(input) && HR_PROCEDURE.test(input))
@@ -108,7 +111,9 @@ export function searchQuestion(current: string, previous?: string) {
       PRACTICAL_FOLLOWUP.test(followupText) ||
       PRIOR_REFERENCE.test(normalized));
   const prior =
-    continuesTopic && previous && requiresManuals(normalizeUsersSearch(previous))
+    continuesTopic &&
+    previous &&
+    (requiresManuals(normalizeUsersSearch(previous)) || isPublicQuestion(previous))
       ? redact(previous.trim().slice(0, 850))
       : "";
   return {
@@ -119,7 +124,7 @@ export function searchQuestion(current: string, previous?: string) {
         /\b(?:mi|nuestra) (?:empresa|sociedad|instalacion)\b/.test(normalized) &&
         /\b(?:proximo|siguiente) (?:mes|ano|trimestre)\b/.test(normalized)) ||
       /\bcuantas horas (?:trabaje|he trabajado) (?:hoy|ayer)\b/.test(normalized),
-    isDocumental: Boolean(prior) || requiresManuals(normalized),
+    isDocumental: Boolean(prior) || requiresManuals(normalized) || isPublicQuestion(question),
     continuesTopic,
   };
 }
@@ -137,6 +142,23 @@ export type ManualEvidence = {
   section: string;
   text: string;
   score: number;
+  kind?: string;
+  publicSource?: {
+    id: string;
+    generation: string;
+    locator: string;
+    authority: string;
+    identifier: string;
+    type: string;
+    representation: string;
+    published: string;
+    updated: string;
+    effective: string;
+    versionEffective: string;
+    versionExpires: string;
+    validity: string;
+    notice: string;
+  };
 };
 export type RetrievalReport = {
   evidence: ManualEvidence[];
@@ -229,6 +251,10 @@ type RetrievalOptions = {
   queryVector?: Float32Array;
   localRerank?: boolean;
   minSemantic?: number;
+  coleccion?: "peoplenet" | "publica";
+  fecha?: string;
+  territorio?: string;
+  allowLocal?: boolean;
 };
 
 const queryCache = new Map<string, { until: number; vector: Float32Array }>();
@@ -293,6 +319,17 @@ export async function retrieveManuals(
   const codes = exactOf(text);
   if (!generation || (!terms.length && !codes.length)) return finish([]);
   options.signal?.throwIfAborted();
+  if (options.coleccion === "publica" || (!options.coleccion && isPublicQuestion(text))) {
+    return searchPublic(root, generation, text, {
+      ...options,
+      vector: options.lexicalOnly
+        ? undefined
+        : () =>
+            options.queryVector
+              ? Promise.resolve(options.queryVector)
+              : queryVector(root, redact(text), options.signal),
+    });
+  }
 
   const database = openIndex(root, generation);
   let embedding = 0;
@@ -306,7 +343,7 @@ export async function retrieveManuals(
         const vector = options.queryVector ?? (await queryVector(root, text, options.signal));
         embedding = performance.now() - started;
         if (vector) {
-          dense = await rankVectors(root, generation, vector, 75, options.signal);
+          dense = await rankVectors(root, generation, vector, 75, "manual", options.signal);
           mode = "hybrid";
         }
       } catch (error) {
