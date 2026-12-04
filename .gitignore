@@ -19,6 +19,12 @@
 
 # local runtime data and generated artifacts
 /data/
+/manuales/normativa/
+/manuales/organismos/
+/manuales/convenios/
+/manuales/jurisprudencia/
+/manuales/inventario-oficial.json
+/manuales/cobertura-oficial.json
 /docs/portal/implementacion/evidencias-vm/*.tmp
 
 # Private meeting recording and all audiovisual analysis derivatives

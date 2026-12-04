@@ -1,5 +1,43 @@
 # Changelog
 
+## 2026-12-04 - Cierre de la recopilación documental para el RAG
+
+- Resueltas las 32 incidencias de descarga que quedaban. El SEPE aporta 22 capturas HTML con las dos guías vigentes de noviembre de 2026, sus capítulos y las fichas relacionadas de contratación y ERTE/RED.
+- Incorporados el PDF de la NTP 1231, el directorio del CGPJ, guías preventivas del INSST y Osalan, la ficha de asignaciones RED y cinco PDF oficiales preservados por Internet Archive. El catálogo identifica como históricas las cuatro guías de la ITSS y la edición editable del FR.104 recuperada del archivo.
+- El corpus público queda en 1.919 documentos y ediciones, 2.395 archivos únicos y 2.267.773.226 bytes. El informe conserva las referencias cubiertas por formularios y ediciones alternativas. Preparado `manuales/PROMPT-INTEGRACION-RAG.md` para continuar la implementación.
+- Verificados las rutas, los tamaños y el SHA-256 de los 2.395 archivos, además del lint, el formato y el tipado del recolector y `git diff --check`. La comprobación de importación rechazó tres URL de archivo que no correspondían a la publicación oficial.
+
+## 2026-12-03 - Prestaciones, Certific@2 y Mecanismo RED
+
+- Incorporados 34 documentos y ediciones. Se recuperaron los seis pendientes de Certific@2, impresos de prestaciones y la plantilla colectiva del Mecanismo RED. Se conservaron también cinco fichas o ediciones históricas del catálogo oficial de publicaciones.
+- Cerradas 42 de las 74 incidencias, ocho por una edición alternativa del mismo impreso. La biblioteca queda en 1.887 documentos, 2.363 archivos únicos y 2.255.847.465 bytes.
+- Quedan 32 incidencias. Las guías vigentes del SEPE se abrieron en el navegador. «Crear PDF» quedó sin diálogo de guardado y la copia web quedó sin guardar al detenerse el control del navegador.
+- Verificados las rutas, los tamaños y el SHA-256 de los 2.363 archivos únicos. Comprobados el formato del cambio en la lista de fuentes y `git diff --check`.
+
+## 2026-12-03 - Recuperación de impresos del SEPE
+
+- Incorporados 64 PDF adicionales desde los controles de descarga del SEPE en el navegador integrado. La selección incluye las variantes lingüísticas de los modelos ordinarios, anexos, prórrogas y los 20 impresos de contratación del Plan de Recuperación.
+- La biblioteca alcanza 1.853 documentos y ediciones, 2.330 archivos únicos y 2.231.536.455 bytes. Quedan 74 incidencias documentadas, 67 del SEPE, cinco del INSST y dos de la TGSS.
+- La segunda prueba de «Crear PDF» llegó al control de impresión del navegador integrado. El guardado quedó pendiente por el bloqueo del diálogo. Edge no estaba disponible para control directo.
+- Verificados las rutas, los tamaños y el SHA-256 de los 2.330 originales catalogados.
+
+## 2026-12-03 - Ampliación de la biblioteca jurídico-laboral
+
+- Incorporados 301 documentos netos y 304 archivos únicos. El inventario público reúne 1.789 documentos, 2.266 archivos y 2.202.990.438 bytes.
+- La selección incluye 187 publicaciones de convenios y 85 publicaciones judiciales. REGCON permitió localizar la publicación de hostelería de Cuenca. El BOE y los boletines territoriales aportaron sentencias, fallos y decretos procesales. La selección europea procede de publicaciones oficiales del TJUE.
+- Resueltas 47 incidencias iniciales, entre ellas dos modelos del SEPE guardados mediante Brave y publicaciones alternativas de la ITSS, la Unión Europea y el TJUE. Quedan 126 incidencias iniciales y 12 páginas de la guía de incentivos registradas en esta revisión.
+- Verificados formatos en la descarga y tamaños, rutas y SHA-256 de los 2.266 archivos únicos. Comprobados el formato, el lint y el tipado del recolector.
+- Contrastados los 439 PDF de PeopleNet y su README con la copia de la fase anterior. La huella del paquete RAG coincide con la verificada en esa fase.
+
+## 2026-12-03 - Biblioteca documental pública
+
+- Incorporada la primera recopilación de originales oficiales en `manuales/`. Son 1.488 documentos y ediciones, 1.962 archivos únicos, 2.019.242.567 bytes y 142 copias idénticas evitadas. El inventario recoge formatos, procedencia, vigencia cuando consta y SHA-256.
+- `npm run corpus:oficial` descubre fuentes, reanuda descargas y verifica el inventario de forma independiente de la ingesta. Conserva los originales de Noticias RED y las notas del INSST en HTML cuando la URL del PDF devuelve la edición web íntegra.
+- La sede del SEPE aporta documentación pública de prestaciones y Certific@2. El informe de cobertura conserva los enlaces de consulta manual del portal y las limitaciones de convenios y jurisprudencia.
+- Se conservan los manuales PeopleNet, el paquete RAG y la configuración del chat. Las verificaciones de esta fase no ejecutan la ingesta ni generan embeddings.
+- Verificados el tamaño y SHA-256 de los 1.962 originales y la huella conjunta de los 439 PDF de PeopleNet y su README. La copia local `data/entrada-peoplenet/` contiene los mismos 440 archivos y huellas.
+- `npm run typecheck`, `npm run build` y las cuatro pruebas del recolector correctos. El lint de los archivos nuevos es correcto. El lint global informó diferencias de formato en el repositorio. La suite general registró fallos en módulos ajenos a la recopilación y se interrumpió tras más de 40 minutos.
+
 ## 2026-12-02 - Modo DEBUG con espejo local de PeopleNet
 
 - powermeta4 se puede usar completo fuera de la máquina y sin la base real:

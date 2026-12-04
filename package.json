@@ -19,6 +19,7 @@
     "kb:import": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/kb-maintenance.ts import",
     "kb:publish": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/kb-maintenance.ts publish",
     "kb:evaluate": "node --use-system-ca --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/kb-manual-evaluate.ts",
+    "corpus:oficial": "node --use-system-ca --import tsx scripts/corpus-oficial/cli.ts",
     "chat:evaluate": "cross-env NODE_ENV=development node --use-system-ca --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/chat/evaluate.ts",
     "peoplenet:offline-schema": "node --import tsx scripts/peoplenet-offline/generar-esquema.ts && oxfmt src/lib/peoplenet/offline/schema.generated.json",
     "peoplenet:offline-check": "cross-env NODE_ENV=development node --env-file-if-exists=.env.local --env-file-if-exists=.env --conditions=react-server --import tsx scripts/peoplenet-offline/comprobar.ts",

@@ -1,5 +1,19 @@
 # powermeta4 - estado de tareas
 
+## Biblioteca documental pública — 2026-12-04
+
+- [x] Recopilador local con descubrimiento por fuente, descarga reanudable, validación de formatos, deduplicación y verificación por SHA-256.
+- [x] Inventario jurídico-laboral ampliado a 1.919 documentos y ediciones, con 2.395 archivos únicos y 2.267.773.226 bytes.
+- [x] Ampliar la selección a 187 publicaciones sobre convenios estatales y territoriales y 85 publicaciones judiciales. Contrastar el registro provincial de hostelería de Cuenca en REGCON.
+- [x] Resolver 47 de las 173 incidencias iniciales mediante descargas directas, el navegador o ediciones oficiales alternativas. Se incorporaron los modelos del SEPE de contrato indefinido y temporal en castellano.
+- [x] Recuperar 64 impresos adicionales del SEPE mediante el navegador integrado. Incluyen modelos ordinarios, anexos, prórrogas y los 20 modelos del Plan de Recuperación.
+- [x] Recuperar los seis archivos pendientes de Certific@2, los impresos de prestaciones localizados y la plantilla colectiva del Mecanismo RED.
+- [x] Cerrar las 32 incidencias restantes del inventario. Incluye las guías vigentes del SEPE y todos sus capítulos en HTML, la NTP 1231 y cinco originales oficiales preservados como copias de archivo históricas.
+- [x] Preparar el prompt de continuidad con las entradas, restricciones y criterios de aceptación de la futura integración documental.
+- [x] Conservar los manuales PeopleNet y el paquete RAG. Entrada local preparada para el futuro mantenimiento con `--source`.
+- [ ] Ampliar los ámbitos territoriales y verificar las condiciones de reutilización del CENDOJ para el uso previsto.
+- [ ] Integrar la nueva biblioteca en el RAG en una fase posterior.
+
 ## Modo DEBUG con espejo local de PeopleNet — 2026-12-02
 
 - [x] Esquema del espejo generado desde los metadatos ya versionados y las
