@@ -19,12 +19,11 @@
 
 # local runtime data and generated artifacts
 /data/
+# Official corpus downloads are staged explicitly after reuse review.
 /manuales/normativa/
 /manuales/organismos/
 /manuales/convenios/
 /manuales/jurisprudencia/
-/manuales/inventario-oficial.json
-/manuales/cobertura-oficial.json
 /docs/portal/implementacion/evidencias-vm/*.tmp
 
 # Private meeting recording and all audiovisual analysis derivatives

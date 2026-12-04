@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-04 - Biblioteca disponible desde GitHub
+
+- Añadidos el inventario y el informe completos y 2.312 archivos originales
+  mediante Git LFS. El registro de publicación recoge 83 archivos cuyo
+  contenido se conserva localmente por condiciones de redistribución.
+- `corpus:oficial -- verificar --publicados` comprueba la selección de GitHub
+  por ruta, tamaño y SHA-256 sin depender del estado del recolector.
+- Verificados los 2.395 originales locales y los 2.312 de la selección de
+  GitHub. Pasaron el tipado, el lint dirigido y las cuatro pruebas del
+  recolector. Una copia temporal sin estado verificó la selección y detectó
+  las ausencias al solicitar la biblioteca completa.
+- El prompt del RAG permite continuar desde cualquiera de las tres ramas y
+  conserva las condiciones de uso y la configuración local de las claves.
+
 ## 2026-12-04 - Integración de ramas y biblioteca
 
 - Integrados los cambios documentales de `salvadev` y la validación del chat

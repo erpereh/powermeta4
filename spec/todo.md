@@ -1,5 +1,12 @@
 # powermeta4 - estado de tareas
 
+## Publicación de la biblioteca en GitHub — 2026-12-04
+
+- [x] Versionar el inventario y la cobertura completos y preparar 2.312
+      originales para Git LFS, con las 83 excepciones documentadas por fuente.
+- [x] Permitir la verificación de una copia de GitHub mediante el inventario,
+      sin el estado de recopilación ni descargas adicionales de las fuentes.
+
 ## Integración de ramas y biblioteca — 2026-12-04
 
 - [x] Conservar los cambios pendientes de la biblioteca y los cambios de

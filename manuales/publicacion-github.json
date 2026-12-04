@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "archivosPublicados": 2312,
+  "bytesPublicados": 1566562667,
+  "exclusiones": [
+    {
+      "fuente": "Biblioteca Jurídica Digital del BOE",
+      "motivo": "Las compilaciones están sujetas a CC BY-NC-ND y la biblioteca se prepara para uso empresarial. Consultar o descargar las ediciones oficiales y respetar sus condiciones.",
+      "aviso": "https://www.boe.es/informacion/aviso_legal/index.php",
+      "rutas": [
+        "normativa/compliance/codigos-electronicos/aeboe-codigo-214-codigo-de-cumplimiento-normativo-en-entidades-financieras-compilacion-oficial-45971c9fcabe.pdf",
+        "normativa/compliance/codigos-electronicos/aeboe-codigo-214-codigo-de-cumplimiento-normativo-en-entidades-financieras-compilacion-oficial-e81d3f6cf240.epub",
+        "normativa/derecho-mercantil/codigos-electronicos/aeboe-codigo-089-codigo-de-contabilidad-financiera-y-sociedades-compilacion-oficial-358cd4b567aa.pdf",
+        "normativa/derecho-mercantil/codigos-electronicos/aeboe-codigo-089-codigo-de-contabilidad-financiera-y-sociedades-compilacion-oficial-adf82843b757.epub",
+        "normativa/derecho-mercantil/codigos-electronicos/aeboe-codigo-106-codigo-de-derecho-de-sociedades-compilacion-oficial-0b8597b55e02.pdf",
+        "normativa/derecho-mercantil/codigos-electronicos/aeboe-codigo-106-codigo-de-derecho-de-sociedades-compilacion-oficial-3066e140fe33.epub",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-125-codigo-del-derecho-de-la-discapacidad-legislacion-estatal-compilacion-oficial-a4afae6b097b.epub",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-125-codigo-del-derecho-de-la-discapacidad-legislacion-estatal-compilacion-oficial-f72e2c5117dc.pdf",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-448-codigo-del-derecho-de-la-discapacidad-legislacion-de-castilla-la-manch-compilacion-oficial-942733293128.epub",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-448-codigo-del-derecho-de-la-discapacidad-legislacion-de-castilla-la-manch-compilacion-oficial-e865bd63a7a0.pdf",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-449-codigo-del-derecho-de-la-discapacidad-legislacion-de-castilla-y-leon-compilacion-oficial-037ea362bca5.pdf",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-449-codigo-del-derecho-de-la-discapacidad-legislacion-de-castilla-y-leon-compilacion-oficial-9cb06383401e.epub",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-450-codigo-del-derecho-de-la-discapacidad-legislacion-de-cataluna-compilacion-oficial-75d4df451691.epub",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-450-codigo-del-derecho-de-la-discapacidad-legislacion-de-cataluna-compilacion-oficial-bf2dd06dc65e.pdf",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-451-codigo-del-derecho-de-la-discapacidad-legislacion-de-la-comunidad-de-m-compilacion-oficial-55f79afd3bb2.epub",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-451-codigo-del-derecho-de-la-discapacidad-legislacion-de-la-comunidad-de-m-compilacion-oficial-b937384186c5.pdf",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-452-codigo-del-derecho-de-la-discapacidad-legislacion-de-la-comunidad-vale-compilacion-oficial-c55090df6e4c.epub",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-452-codigo-del-derecho-de-la-discapacidad-legislacion-de-la-comunidad-vale-compilacion-oficial-f2362181f648.pdf",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-453-codigo-del-derecho-de-la-discapacidad-legislacion-de-extremadura-compilacion-oficial-4088079da7e4.pdf",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-453-codigo-del-derecho-de-la-discapacidad-legislacion-de-extremadura-compilacion-oficial-d618d16a00c6.epub",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-454-codigo-del-derecho-de-la-discapacidad-legislacion-de-galicia-compilacion-oficial-451ac4652696.pdf",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-454-codigo-del-derecho-de-la-discapacidad-legislacion-de-galicia-compilacion-oficial-fd2e6593c7bb.epub",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-455-codigo-del-derecho-de-la-discapacidad-legislacion-de-las-islas-baleare-compilacion-oficial-04433682fb57.epub",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-455-codigo-del-derecho-de-la-discapacidad-legislacion-de-las-islas-baleare-compilacion-oficial-dc8b30f05507.pdf",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-456-codigo-del-derecho-de-la-discapacidad-legislacion-de-las-islas-canaria-compilacion-oficial-477b2cfc43f8.pdf",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-456-codigo-del-derecho-de-la-discapacidad-legislacion-de-las-islas-canaria-compilacion-oficial-4fa2a4caa885.epub",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-457-codigo-del-derecho-de-la-discapacidad-legislacion-de-la-rioja-compilacion-oficial-42b965b6d59d.pdf",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-457-codigo-del-derecho-de-la-discapacidad-legislacion-de-la-rioja-compilacion-oficial-6f58ba7cdaf7.epub",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-458-codigo-del-derecho-de-la-discapacidad-legislacion-de-navarra-compilacion-oficial-00c2fb868ecb.pdf",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-458-codigo-del-derecho-de-la-discapacidad-legislacion-de-navarra-compilacion-oficial-496309e41add.epub",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-459-codigo-del-derecho-de-la-discapacidad-legislacion-del-pais-vasco-compilacion-oficial-9c33c34fd8f8.pdf",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-459-codigo-del-derecho-de-la-discapacidad-legislacion-del-pais-vasco-compilacion-oficial-aecf2644d345.epub",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-460-codigo-del-derecho-de-la-discapacidad-legislacion-del-principado-de-as-compilacion-oficial-01acf09a2388.pdf",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-460-codigo-del-derecho-de-la-discapacidad-legislacion-del-principado-de-as-compilacion-oficial-1d2b6a572c08.epub",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-461-codigo-del-derecho-de-la-discapacidad-legislacion-de-la-region-de-murc-compilacion-oficial-13ee171cbe65.pdf",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-461-codigo-del-derecho-de-la-discapacidad-legislacion-de-la-region-de-murc-compilacion-oficial-b7d3c4a64bc5.epub",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-464-codigo-del-plan-de-recuperacion-transformacion-y-resiliencia-compilacion-oficial-50831dd24507.epub",
+        "normativa/discapacidad/codigos-electronicos/aeboe-codigo-464-codigo-del-plan-de-recuperacion-transformacion-y-resiliencia-compilacion-oficial-5a29853f7e86.pdf",
+        "normativa/empleo/codigos-electronicos/aeboe-codigo-071-cooperativas-sociedades-laborales-y-trabajador-autonomo-compilacion-oficial-1da9b88bbace.epub",
+        "normativa/empleo/codigos-electronicos/aeboe-codigo-071-cooperativas-sociedades-laborales-y-trabajador-autonomo-compilacion-oficial-a2ad695897c2.pdf",
+        "normativa/extranjeria/codigos-electronicos/aeboe-codigo-070-codigo-de-extranjeria-compilacion-oficial-a125e0acf6bc.epub",
+        "normativa/extranjeria/codigos-electronicos/aeboe-codigo-070-codigo-de-extranjeria-compilacion-oficial-d34b2d87866a.pdf",
+        "normativa/fiscalidad/codigos-electronicos/aeboe-codigo-030-ley-general-tributaria-y-sus-reglamentos-compilacion-oficial-0242e32365ca.pdf",
+        "normativa/fiscalidad/codigos-electronicos/aeboe-codigo-030-ley-general-tributaria-y-sus-reglamentos-compilacion-oficial-767ce2460a7b.epub",
+        "normativa/fiscalidad/codigos-electronicos/aeboe-codigo-049-codigo-de-legislacion-tributaria-compilacion-oficial-1305a91cac80.pdf",
+        "normativa/fiscalidad/codigos-electronicos/aeboe-codigo-049-codigo-de-legislacion-tributaria-compilacion-oficial-44c79fe36ef2.epub",
+        "normativa/fiscalidad/codigos-electronicos/aeboe-codigo-062-impuesto-sobre-sociedades-compilacion-oficial-9b80dc72fcd5.pdf",
+        "normativa/fiscalidad/codigos-electronicos/aeboe-codigo-062-impuesto-sobre-sociedades-compilacion-oficial-fc30c778207d.epub",
+        "normativa/fiscalidad/codigos-electronicos/aeboe-codigo-288-regimen-fiscal-de-los-trabajadores-autonomos-compilacion-oficial-493f19c2dee0.epub",
+        "normativa/fiscalidad/codigos-electronicos/aeboe-codigo-288-regimen-fiscal-de-los-trabajadores-autonomos-compilacion-oficial-cf8500577fab.pdf",
+        "normativa/igualdad/codigos-electronicos/aeboe-codigo-304-igualdad-de-genero-compilacion-oficial-9b362a3219a5.epub",
+        "normativa/igualdad/codigos-electronicos/aeboe-codigo-304-igualdad-de-genero-compilacion-oficial-c25ec15fab2f.pdf",
+        "normativa/laboral/codigos-electronicos/aeboe-codigo-093-codigo-laboral-y-de-la-seguridad-social-compilacion-oficial-64bf4f38a913.pdf",
+        "normativa/laboral/codigos-electronicos/aeboe-codigo-093-codigo-laboral-y-de-la-seguridad-social-compilacion-oficial-cdd58e800e61.epub",
+        "normativa/laboral/codigos-electronicos/aeboe-codigo-316-codigo-procesal-laboral-compilacion-oficial-711b10d8c761.pdf",
+        "normativa/laboral/codigos-electronicos/aeboe-codigo-316-codigo-procesal-laboral-compilacion-oficial-a1b5598a2da7.epub",
+        "normativa/prevencion-riesgos/codigos-electronicos/aeboe-codigo-037-prevencion-de-riesgos-laborales-compilacion-oficial-758b6c18a4c4.pdf",
+        "normativa/prevencion-riesgos/codigos-electronicos/aeboe-codigo-037-prevencion-de-riesgos-laborales-compilacion-oficial-d3aa5a1a1f5e.epub",
+        "normativa/proteccion-datos/codigos-electronicos/aeboe-codigo-055-proteccion-de-datos-de-caracter-personal-compilacion-oficial-a35d7a8355f0.pdf",
+        "normativa/proteccion-datos/codigos-electronicos/aeboe-codigo-055-proteccion-de-datos-de-caracter-personal-compilacion-oficial-af0a54c4dee3.epub",
+        "normativa/seguridad-social/codigos-electronicos/aeboe-codigo-267-trabajo-autonomo-compilacion-oficial-0bd7cf3fd152.epub",
+        "normativa/seguridad-social/codigos-electronicos/aeboe-codigo-267-trabajo-autonomo-compilacion-oficial-4d1f56713983.pdf"
+      ]
+    },
+    {
+      "fuente": "FUNDAE",
+      "motivo": "El aviso del portal remite a la autorización del titular para reproducir o distribuir los contenidos. Se conserva el acceso a la fuente oficial.",
+      "aviso": "https://www.fundae.es/aviso-legal",
+      "rutas": [
+        "organismos/FUNDAE/formacion-bonificada/2019/instrucciones-de-seguimiento-y-control-de-fpe-y-permisos-individuales--original-f9c53cfe5062.pdf",
+        "organismos/FUNDAE/formacion-bonificada/bonificacion-en-las-cuotas-de-la-seguridad-social-original-11bd65d8de69.pdf",
+        "organismos/FUNDAE/formacion-bonificada/codigo-seguro-de-verificacion-csv-original-2d26f0e7c9ce.pdf",
+        "organismos/FUNDAE/formacion-bonificada/documentacion-a-aportar-cambios-societarios-original-b5c48e9cf84a.pdf",
+        "organismos/FUNDAE/formacion-bonificada/empresas-bloqueadas-tgss-original-072b7f9b0d17.pdf",
+        "organismos/FUNDAE/formacion-bonificada/instrucciones-de-cumplimentacion-declaracion-responsable-de-inscripcio-original-97a12c1c9283.pdf",
+        "organismos/FUNDAE/formacion-bonificada/orientaciones-de-costes-original-c06cb6ebd86d.pdf",
+        "organismos/FUNDAE/formacion-bonificada/permisos-individuales-de-formacion-pif-original-7f96f68a1b61.pdf",
+        "organismos/FUNDAE/formacion-bonificada/preguntas-frecuentes-de-costes-original-a46837d70bea.pdf",
+        "organismos/FUNDAE/formacion-bonificada/supuestos-practicos-de-costes-original-b17a8a29e81c.pdf"
+      ]
+    },
+    {
+      "fuente": "Programas de ayuda de la AEAT",
+      "motivo": "Los ZIP incluyen ejecutables Java y están sujetos a condiciones especiales de cesión de programas. Los manuales y esquemas documentales se publican según su aviso.",
+      "aviso": "https://sede.agenciatributaria.gob.es/Sede/condiciones-uso-sede-electronica/aviso-legal/cesion-manuales-programas-ayuda.html",
+      "rutas": [
+        "organismos/AEAT/irpf-retenciones/2017/modulo-unico-v1-00-original-e90ba0ed961f.zip",
+        "organismos/AEAT/irpf-retenciones/2018/modulo-unico-v-1-00-original-f58660e0cac9.zip",
+        "organismos/AEAT/irpf-retenciones/2019/modulo-unico-v1-00-original-cdd709e28e0c.zip",
+        "organismos/AEAT/irpf-retenciones/2020/modulo-unico-v-1-01-original-41b373df8c3e.zip",
+        "organismos/AEAT/irpf-retenciones/2021/modulo-unico-v-1-04-original-7d0d941a2137.zip",
+        "organismos/AEAT/irpf-retenciones/2022/modulo-unico-v-1-00-original-2d00727ff40b.zip",
+        "organismos/AEAT/irpf-retenciones/2023/modulo-unico-v-1-11-original-3a8a366180b7.zip",
+        "organismos/AEAT/irpf-retenciones/2024/modulo-unico-v-1-13-original-8491619811a9.zip"
+      ]
+    },
+    {
+      "fuente": "Directorio del CGPJ",
+      "motivo": "La edición del directorio se conserva localmente mientras se comprueba la autorización de redistribución pública de esta copia.",
+      "aviso": "https://www.poderjudicial.es/",
+      "rutas": [
+        "organismos/CGPJ/violencia-de-genero/puntos-de-coordinacion-de-las-comunidades-autonomas-para-la-notificaci-original-016475e22f4b.pdf"
+      ]
+    },
+    {
+      "fuente": "Publicaciones judiciales con datos personales",
+      "motivo": "Copias con datos identificativos o de un procedimiento individual que requieren revisión de disociación antes de publicarse en otra plataforma.",
+      "aviso": "https://www.boe.es/informacion/aviso_legal/index.php",
+      "rutas": [
+        "jurisprudencia/audiencia-nacional/2025/boe-a-2025-25578-resolucion-de-24-de-noviembre-de-2025-de-la-direccion-general-de-traba-publicacion-oficial-05a38fee557d.pdf",
+        "jurisprudencia/tribunal-constitucional/2023/ecli-es-tc-2023-41-sala-segunda-sentencia-41-2023-de-8-de-mayo-de-2023-recurso-de-amparo--publicacion-oficial-7ece2e93c01f.pdf"
+      ]
+    }
+  ]
+}

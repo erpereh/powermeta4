@@ -391,11 +391,46 @@ async function descargar(fuente: string | undefined, actualizar: boolean, lote?:
   });
 }
 
-async function verificar() {
-  const { fisicos } = resultados();
-  const rutas = new Set([...fisicos.values()].map((a) => a.ruta));
+async function verificar(soloPublicados: boolean) {
+  const inventario = JSON.parse(
+    readFileSync(path.join(raiz, "inventario-oficial.json"), "utf8"),
+  ) as {
+    totales: { archivos: number; bytes: number };
+    documentos: { archivos: Archivo[] }[];
+  };
+  const porRuta = new Map(
+    inventario.documentos.flatMap((d) => d.archivos.map((a) => [a.ruta, a] as const)),
+  );
+  const sumarBytes = (lista: readonly Archivo[]) => lista.reduce((total, a) => total + a.bytes, 0);
+  const originales = [...porRuta.values()];
+  if (
+    originales.length !== inventario.totales.archivos ||
+    sumarBytes(originales) !== inventario.totales.bytes
+  )
+    throw new Error("Los totales no coinciden con las rutas del inventario oficial.");
+
+  let seleccion = originales;
+  if (soloPublicados) {
+    const publicacion = JSON.parse(
+      readFileSync(path.join(raiz, "publicacion-github.json"), "utf8"),
+    ) as {
+      archivosPublicados: number;
+      bytesPublicados: number;
+      exclusiones: { rutas: string[] }[];
+    };
+    const excluidas = new Set(publicacion.exclusiones.flatMap((grupo) => grupo.rutas));
+    if ([...excluidas].some((ruta) => !porRuta.has(ruta)))
+      throw new Error("La publicación excluye rutas que no figuran en el inventario oficial.");
+    seleccion = originales.filter((a) => !excluidas.has(a.ruta));
+    if (
+      seleccion.length !== publicacion.archivosPublicados ||
+      sumarBytes(seleccion) !== publicacion.bytesPublicados
+    )
+      throw new Error("Los totales de GitHub no coinciden con la selección publicada.");
+  }
+
   const errores: string[] = [];
-  await enParalelo([...fisicos.values()], 6, async (archivo) => {
+  await enParalelo(seleccion, 6, async (archivo) => {
     try {
       await verificarArchivo(raiz, archivo);
     } catch (error) {
@@ -411,15 +446,12 @@ async function verificar() {
         .relative(raiz, path.join(item.parentPath, item.name))
         .split(path.sep)
         .join("/");
-      if (!rutas.has(ruta)) errores.push(`Archivo fuera del inventario: ${ruta}`);
+      if (!porRuta.has(ruta)) errores.push(`Archivo fuera del inventario: ${ruta}`);
     }
-  }
-  for (const r of leerRegistros<Descarga>(archivos)) {
-    if (!fisicos.has(r.archivo.sha256)) errores.push(`Falta ${r.archivo.ruta}`);
   }
   if (errores.length) throw new Error(errores.join("\n"));
   console.log(
-    `Verificados SHA-256, tamaño e inventario de ${fisicos.size} originales validados al descargar.`,
+    `Verificados SHA-256, tamaño e inventario de ${seleccion.length} originales${soloPublicados ? " publicados" : ""}.`,
   );
 }
 
@@ -430,6 +462,7 @@ async function main() {
       fuente: { type: "string" },
       actualizar: { type: "boolean" },
       lote: { type: "string" },
+      publicados: { type: "boolean" },
     },
   });
   const comando = positionals[0] ?? "todo";
@@ -443,6 +476,12 @@ async function main() {
   const fuente = values.fuente;
   if (values.lote && comando !== "descargar")
     throw new Error("--lote solo se utiliza con descargar.");
+  if (values.publicados && comando !== "verificar")
+    throw new Error("--publicados solo se utiliza con verificar.");
+  if (comando === "verificar") {
+    await verificar(Boolean(values.publicados));
+    return;
+  }
   const lote = values.lote
     ? (JSON.parse(readFileSync(values.lote, "utf8").replace(/^\uFEFF/, "")) as Lote)
     : undefined;
@@ -482,7 +521,6 @@ async function main() {
       registrar(candidatos, pendiente.candidato);
       registrar(fallos, { ...pendiente, fecha: new Date().toISOString() } satisfies Fallo);
     }
-    if (comando === "verificar") await verificar();
     if (comando === "preparar-peoplenet") await prepararPeopleNet();
     if (comando !== "preparar-peoplenet") publicar();
   } finally {

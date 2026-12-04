@@ -32,9 +32,29 @@ La publicación oficial y el texto consolidado tienen representaciones distintas
 
 La vigencia y el ámbito de cada convenio deben comprobarse en su texto, sus revisiones y REGCON. El ámbito de publicación del diario ayuda a localizarlo. La asignación a una empresa concreta depende del ámbito funcional, territorial y personal del convenio.
 
-El inventario conserva fuentes alternativas, formatos y revisiones. Cuando dos descargas son idénticas, ambas apuntan al mismo archivo por SHA-256. El original se guarda con un nombre descriptivo y un sufijo de huella que evita colisiones. Las carpetas de originales, los dos JSON publicados y el estado de trabajo local se excluyen de Git.
+El inventario conserva fuentes alternativas, formatos y revisiones. Cuando dos descargas son idénticas, ambas apuntan al mismo archivo por SHA-256. El original se guarda con un nombre descriptivo y un sufijo de huella que evita colisiones.
 
 En `condiciones` figura el aviso de reutilización cuando se ha identificado. Un valor `null` deja pendiente esa comprobación antes de integrar la fuente. Las condiciones particulares pueden constar en el propio original.
+
+### Biblioteca disponible en GitHub
+
+El repositorio contiene el inventario y el informe completos. Git LFS almacena los 2.312 originales redistribuidos, que suman 1.566.562.667 bytes. `publicacion-github.json` relaciona las 83 copias que se conservaron localmente, identifica el motivo por grupo y permite localizar en el inventario el enlace oficial de cada una. Una descarga completada en el informe indica disponibilidad en la biblioteca local.
+
+En un checkout de GitHub, instala Git LFS si hace falta y ejecuta estos comandos desde la raíz:
+
+```powershell
+git lfs pull
+npm run corpus:oficial -- verificar --publicados
+```
+
+El verificador usa los SHA-256 del inventario y puede funcionar sin el estado de trabajo del recolector. Los comandos de actualización del inventario se ejecutan desde la copia de recopilación, que conserva dicho estado.
+
+Las copias conservan la procedencia y la fecha de edición o actualización cuando consta. Los consolidados del BOE son textos informativos. La redistribución por PowerMeta4 es independiente de los organismos de origen y cada documento conserva sus propias condiciones.
+
+- Fuente de los datos: Agencia Estatal Boletín Oficial del Estado. [Portal del BOE](https://www.boe.es/) · [Condiciones](https://www.boe.es/informacion/aviso_legal/index.php)
+- Origen de la documentación de empleo, cotización y prevención: SEPE, Seguridad Social, INSST, Ministerio de Trabajo y OEITSS. Las ediciones web conservadas se identifican en el inventario. [SEPE](https://www.sepe.es/HomeSepe/mas-informacion-contacto/aviso-legal) · [Seguridad Social](https://www.seg-social.es/wps/portal/wss/internet/InformacionUtil/596) · [INSST](https://www.insst.es/informacion-general/aviso-legal) · [Ministerio de Trabajo](https://www.mites.gob.es/es/datosabiertos/index.htm) · [OEITSS](https://oeitss.gob.es/aviso-legal.html)
+- Manual práctico cedido gratuitamente por la Agencia Tributaria. Publicación informativa cedida gratuitamente por la Agencia Tributaria. [Condiciones de cesión](https://sede.agenciatributaria.gob.es/Sede/condiciones-uso-sede-electronica/aviso-legal/cesion-manuales-programas-ayuda.html)
+- Origen del material europeo: Unión Europea y Tribunal de Justicia de la Unión Europea. [EUR-Lex](https://eur-lex.europa.eu/content/legal-notice/legal-notice.html) · [TJUE](https://curia.europa.eu/site/jcms/d2_5167/es/derechos-de-autor)
 
 ### Recopilar y verificar
 
